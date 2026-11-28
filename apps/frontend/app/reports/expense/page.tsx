@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button, Card } from "@delegolabs/ui";
 import { useOrders } from "../../../hooks/useOrders";
+import { formatDate } from "../../../lib/intl";
 import { formatXlm } from "../../../lib/orders";
 import { downloadBlob } from "../../../lib/download";
 import { downloadCsv } from "../../../lib/csv";
@@ -71,6 +73,9 @@ function toggleValue(list: string[], value: string): string[] {
  * rows, and downloads the result as a client-side generated CSV, JSON, or PDF.
  */
 export default function ExpenseReportPage() {
+  const t = useTranslations("reports.expense");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { orders, loading } = useOrders();
   const [startDate, setStartDate] = useState(() => {
     const date = new Date();
@@ -125,7 +130,7 @@ export default function ExpenseReportPage() {
       setDownloaded(true);
       setTimeout(() => setDownloaded(false), 2000);
     } catch {
-      setDownloadError("Unable to generate the PDF. Please try again.");
+      setDownloadError(t("controls.pdfError"));
     }
   }
 
@@ -136,57 +141,54 @@ export default function ExpenseReportPage() {
   }
 
   if (loading) {
-    return <div className="settings-page">Loading…</div>;
+    return <div className="settings-page">{tCommon("loading")}</div>;
   }
 
   return (
     <div className="settings-page expense-report-page">
       <header className="header no-print">
-        <h1>Expense report</h1>
-        <p>
-          Build a custom report for a date range, categories, and merchants —
-          then download it as CSV, JSON, or PDF.
-        </p>
+        <h1>{t("title")}</h1>
+        <p>{t("subtitle")}</p>
       </header>
 
       <div
         className="expense-report-presets no-print"
         role="group"
-        aria-label="Quick date ranges"
+        aria-label={t("presets.ariaLabel")}
       >
         <Button
           variant="secondary"
           type="button"
           onClick={() => applyDateRange("last-7-days")}
         >
-          Last 7 days
+          {t("presets.last7Days")}
         </Button>
         <Button
           variant="secondary"
           type="button"
           onClick={() => applyDateRange("last-30-days")}
         >
-          Last 30 days
+          {t("presets.last30Days")}
         </Button>
         <Button
           variant="secondary"
           type="button"
           onClick={() => applyDateRange("this-month")}
         >
-          This Month
+          {t("presets.thisMonth")}
         </Button>
         <Button
           variant="secondary"
           type="button"
           onClick={() => applyDateRange("quarter-to-date")}
         >
-          Quarter-to-Date
+          {t("presets.quarterToDate")}
         </Button>
       </div>
 
       <div className="report-controls no-print">
         <div className="expense-report-field">
-          <label htmlFor="report-start-date">From</label>
+          <label htmlFor="report-start-date">{t("controls.from")}</label>
           <input
             id="report-start-date"
             type="date"
@@ -196,7 +198,7 @@ export default function ExpenseReportPage() {
           />
         </div>
         <div className="expense-report-field">
-          <label htmlFor="report-end-date">To</label>
+          <label htmlFor="report-end-date">{t("controls.to")}</label>
           <input
             id="report-end-date"
             type="date"
@@ -206,7 +208,7 @@ export default function ExpenseReportPage() {
           />
         </div>
         <div className="expense-report-field">
-          <label htmlFor="report-format">Format</label>
+          <label htmlFor="report-format">{t("controls.format")}</label>
           <select
             id="report-format"
             value={format}
@@ -214,18 +216,18 @@ export default function ExpenseReportPage() {
               setFormat(event.target.value === "json" ? "json" : "csv")
             }
           >
-            <option value="csv">CSV</option>
-            <option value="json">JSON</option>
+            <option value="csv">{t("controls.formatCsv")}</option>
+            <option value="json">{t("controls.formatJson")}</option>
           </select>
         </div>
         <Button variant="primary" type="button" onClick={handleDownload}>
-          {`Download ${format.toUpperCase()}`}
+          {t("controls.downloadFormat", { format: format.toUpperCase() })}
         </Button>
         <Button variant="secondary" type="button" onClick={handleDownloadPdf}>
-          Download PDF
+          {t("controls.downloadPdf")}
         </Button>
         <span role="status" aria-live="polite" className="sr-only">
-          {downloaded ? "Report downloaded." : ""}
+          {downloaded ? t("controls.downloaded") : ""}
         </span>
         {downloadError && (
           <span role="alert" className="expense-report-error">
@@ -235,9 +237,9 @@ export default function ExpenseReportPage() {
       </div>
 
       <div className="expense-report-filters no-print">
-        <Card title="Categories">
+        <Card title={t("filters.categoriesTitle")}>
           {categories.length === 0 ? (
-            <p className="stat-label">No categories yet.</p>
+            <p className="stat-label">{t("filters.noCategories")}</p>
           ) : (
             <ul className="expense-report-checkboxes">
               {categories.map((category) => (
@@ -260,9 +262,9 @@ export default function ExpenseReportPage() {
           )}
         </Card>
 
-        <Card title="Merchants">
+        <Card title={t("filters.merchantsTitle")}>
           {merchants.length === 0 ? (
-            <p className="stat-label">No merchants yet.</p>
+            <p className="stat-label">{t("filters.noMerchants")}</p>
           ) : (
             <ul className="expense-report-checkboxes">
               {merchants.map((merchant) => (
@@ -286,35 +288,35 @@ export default function ExpenseReportPage() {
         </Card>
       </div>
 
-      <Card title={`Preview (${report.orderCount} orders)`}>
+      <Card title={t("preview.title", { count: report.orderCount })}>
         {report.rows.length === 0 ? (
-          <p className="stat-label">No orders match these filters.</p>
+          <p className="stat-label">{t("preview.empty")}</p>
         ) : (
           <table className="comparison-table">
             <thead>
               <tr>
-                <th scope="col">Order</th>
-                <th scope="col">Date</th>
-                <th scope="col">Merchant</th>
-                <th scope="col">Category</th>
-                <th scope="col">Amount</th>
+                <th scope="col">{t("preview.columns.order")}</th>
+                <th scope="col">{t("preview.columns.date")}</th>
+                <th scope="col">{t("preview.columns.merchant")}</th>
+                <th scope="col">{t("preview.columns.category")}</th>
+                <th scope="col">{t("preview.columns.amount")}</th>
               </tr>
             </thead>
             <tbody>
               {report.rows.map((row) => (
                 <tr key={row.orderId}>
                   <td>{row.orderId}</td>
-                  <td>{new Date(row.date).toLocaleDateString()}</td>
+                  <td>{formatDate(new Date(row.date), locale)}</td>
                   <td>{row.merchantId}</td>
                   <td>{row.category}</td>
-                  <td>{formatXlm(BigInt(row.amountStroops))} XLM</td>
+                  <td>{formatXlm(BigInt(row.amountStroops), locale)} XLM</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
         <p className="expense-report-total">
-          Total: {formatXlm(report.totalStroops)} XLM
+          {t("preview.total", { amount: formatXlm(report.totalStroops, locale) })}
         </p>
       </Card>
     </div>

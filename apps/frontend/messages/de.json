@@ -422,5 +422,128 @@
         }
       }
     }
+  },
+  "onboarding": {
+    "stepCounter": "Schritt {current} von {total}",
+    "stepCardAriaLabel": "Onboarding-Schritt: {title}",
+    "actions": {
+      "back": "Zurück",
+      "skip": "Überspringen",
+      "next": "Weiter",
+      "getStarted": "Loslegen"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Willkommen bei Delego",
+        "description": "Delegiere Einkäufe an KI-Agenten mit voller Ausgabenkontrolle.",
+        "body": "Mit Delego kannst du Einkaufsaufgaben an KI-Agenten delegieren und dabei die volle Kontrolle über deine Ausgaben behalten. Lege Limits fest, genehmige Transaktionen und verfolge Bestellungen — alles über ein Dashboard."
+      },
+      "wallet": {
+        "title": "Wallet verbinden",
+        "description": "Verknüpfe deine Stellar-Wallet, um Einkäufe zu delegieren.",
+        "body": "Verbinde deine Stellar-Wallet, um Ausgaben zu autorisieren und delegierte Käufe zu empfangen. Deine Schlüssel verlassen deine Wallet niemals."
+      },
+      "limits": {
+        "title": "Ausgabenlimits festlegen",
+        "description": "Konfiguriere tägliche und transaktionsbezogene Ausgabenlimits für deine Agenten.",
+        "body": "Lege tägliche Ausgabenlimits und Obergrenzen pro Transaktion fest, damit deine Agenten im Budget bleiben. Du kannst diese jederzeit in den Einstellungen anpassen.",
+        "perTransactionLabel": "Limit pro Transaktion",
+        "perTransactionHint": "Maximaler Betrag, den ein Agent für einen einzelnen Kauf ausgeben darf.",
+        "dailyLabel": "Tägliches Ausgabenlimit",
+        "dailyHint": "Gesamtbetrag, den deine Agenten innerhalb von 24 Stunden ausgeben dürfen.",
+        "validationError": "Das Tageslimit muss mindestens so hoch sein wie das Limit pro Transaktion."
+      },
+      "complete": {
+        "title": "Alles bereit",
+        "description": "Starte damit, Bestellungen an deine KI-Agenten zu delegieren.",
+        "body": "Du bist bereit loszulegen. Erstelle deine erste Delegation und überlasse deinem KI-Agenten den Rest."
+      }
+    }
+  },
+  "reports": {
+    "expense": {
+      "title": "Ausgabenbericht",
+      "subtitle": "Erstelle einen benutzerdefinierten Bericht für einen Zeitraum, Kategorien und Händler — und lade ihn als CSV, JSON oder PDF herunter.",
+      "presets": {
+        "ariaLabel": "Schnelle Zeiträume",
+        "last7Days": "Letzte 7 Tage",
+        "last30Days": "Letzte 30 Tage",
+        "thisMonth": "Dieser Monat",
+        "quarterToDate": "Quartal bis heute"
+      },
+      "controls": {
+        "from": "Von",
+        "to": "Bis",
+        "format": "Format",
+        "formatCsv": "CSV",
+        "formatJson": "JSON",
+        "downloadFormat": "{format} herunterladen",
+        "downloadPdf": "PDF herunterladen",
+        "downloaded": "Bericht heruntergeladen.",
+        "pdfError": "PDF konnte nicht erstellt werden. Bitte versuche es erneut."
+      },
+      "filters": {
+        "categoriesTitle": "Kategorien",
+        "noCategories": "Noch keine Kategorien.",
+        "merchantsTitle": "Händler",
+        "noMerchants": "Noch keine Händler."
+      },
+      "preview": {
+        "title": "Vorschau ({count, plural, one {# Bestellung} other {# Bestellungen}})",
+        "empty": "Keine Bestellungen entsprechen diesen Filtern.",
+        "columns": {
+          "order": "Bestellung",
+          "date": "Datum",
+          "merchant": "Händler",
+          "category": "Kategorie",
+          "amount": "Betrag"
+        },
+        "total": "Gesamt: {amount} XLM"
+      }
+    },
+    "weekly": {
+      "title": "Wochenbericht",
+      "subtitle": "Eine teilbare Zusammenfassung zum Weiterleiten oder für Freigabeketten.",
+      "controls": {
+        "period": "Zeitraum",
+        "periodOption": "{count, plural, one {Letzte # Woche} other {Letzte # Wochen}}",
+        "copySummary": "Zusammenfassung als Text kopieren",
+        "copied": "Kopiert",
+        "downloadCsv": "CSV herunterladen",
+        "print": "Drucken",
+        "downloaded": "Bericht heruntergeladen."
+      },
+      "printHeaderTitle": "Wochenbericht",
+      "kpi": {
+        "totalSpendTitle": "Gesamtausgaben",
+        "ordersTitle": "Bestellungen",
+        "notAvailable": "k. A.",
+        "vsPriorPeriod": "{delta} gegenüber Vorperiode"
+      },
+      "dailySpendTitle": "Tägliche Ausgaben",
+      "sparkline": {
+        "title": "Tägliche Ausgaben",
+        "emptyAriaLabel": "Keine täglichen Ausgabendaten verfügbar",
+        "emptyText": "Keine Ausgaben in diesem Zeitraum.",
+        "chartAriaLabel": "Tägliche Ausgaben über {days} Tage, Höchstwert {max} XLM"
+      },
+      "topDelegations": {
+        "title": "Top-Delegationen",
+        "empty": "Keine Ausgaben in diesem Zeitraum.",
+        "columns": {
+          "delegation": "Delegation",
+          "spend": "Ausgaben",
+          "orders": "Bestellungen"
+        }
+      },
+      "notableEvents": {
+        "title": "Wichtige Ereignisse",
+        "empty": "Keine Streitfälle oder Ablehnungen in diesem Zeitraum.",
+        "typeDispute": "Streitfall",
+        "typeRejected": "Abgelehnt",
+        "orderPrefix": "Bestellung {orderId}"
+      },
+      "generatedAt": "Erstellt am {timestamp}"
+    }
   }
 }

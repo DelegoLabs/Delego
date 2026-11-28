@@ -422,5 +422,128 @@
         }
       }
     }
+  },
+  "onboarding": {
+    "stepCounter": "Step {current} of {total}",
+    "stepCardAriaLabel": "Onboarding step: {title}",
+    "actions": {
+      "back": "Back",
+      "skip": "Skip",
+      "next": "Next",
+      "getStarted": "Get Started"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Delego",
+        "description": "Delegate shopping to AI agents with full spending controls.",
+        "body": "Delego lets you delegate shopping tasks to AI agents while keeping full control over spending. Set limits, approve transactions, and track orders — all from one dashboard."
+      },
+      "wallet": {
+        "title": "Connect Your Wallet",
+        "description": "Link your Stellar wallet to start delegating purchases.",
+        "body": "Connect your Stellar wallet to authorize spending and receive delegated purchases. Your keys never leave your wallet."
+      },
+      "limits": {
+        "title": "Set Spending Limits",
+        "description": "Configure daily and per-transaction spending limits for your agents.",
+        "body": "Set daily spending limits and per-transaction caps to ensure your agents stay within budget. You can adjust these anytime from Settings.",
+        "perTransactionLabel": "Per-transaction limit",
+        "perTransactionHint": "Maximum an agent may spend on a single purchase.",
+        "dailyLabel": "Daily spending limit",
+        "dailyHint": "Total your agents may spend in a 24-hour window.",
+        "validationError": "The daily limit must be at least as large as the per-transaction limit."
+      },
+      "complete": {
+        "title": "You're All Set",
+        "description": "Start delegating orders to your AI agents.",
+        "body": "You're ready to start delegating. Create your first delegation and let your AI agent handle the rest."
+      }
+    }
+  },
+  "reports": {
+    "expense": {
+      "title": "Expense report",
+      "subtitle": "Build a custom report for a date range, categories, and merchants — then download it as CSV, JSON, or PDF.",
+      "presets": {
+        "ariaLabel": "Quick date ranges",
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days",
+        "thisMonth": "This Month",
+        "quarterToDate": "Quarter-to-Date"
+      },
+      "controls": {
+        "from": "From",
+        "to": "To",
+        "format": "Format",
+        "formatCsv": "CSV",
+        "formatJson": "JSON",
+        "downloadFormat": "Download {format}",
+        "downloadPdf": "Download PDF",
+        "downloaded": "Report downloaded.",
+        "pdfError": "Unable to generate the PDF. Please try again."
+      },
+      "filters": {
+        "categoriesTitle": "Categories",
+        "noCategories": "No categories yet.",
+        "merchantsTitle": "Merchants",
+        "noMerchants": "No merchants yet."
+      },
+      "preview": {
+        "title": "Preview ({count, plural, one {# order} other {# orders}})",
+        "empty": "No orders match these filters.",
+        "columns": {
+          "order": "Order",
+          "date": "Date",
+          "merchant": "Merchant",
+          "category": "Category",
+          "amount": "Amount"
+        },
+        "total": "Total: {amount} XLM"
+      }
+    },
+    "weekly": {
+      "title": "Weekly report",
+      "subtitle": "A shareable summary for forwarding or approval chains.",
+      "controls": {
+        "period": "Period",
+        "periodOption": "{count, plural, one {Last # week} other {Last # weeks}}",
+        "copySummary": "Copy summary as text",
+        "copied": "Copied",
+        "downloadCsv": "Download CSV",
+        "print": "Print",
+        "downloaded": "Report downloaded."
+      },
+      "printHeaderTitle": "Weekly Report",
+      "kpi": {
+        "totalSpendTitle": "Total spend",
+        "ordersTitle": "Orders",
+        "notAvailable": "n/a",
+        "vsPriorPeriod": "{delta} vs prior period"
+      },
+      "dailySpendTitle": "Daily spend",
+      "sparkline": {
+        "title": "Daily spend",
+        "emptyAriaLabel": "No daily spend data available",
+        "emptyText": "No daily spend in this period.",
+        "chartAriaLabel": "Daily spend over {days} days, highest {max} XLM"
+      },
+      "topDelegations": {
+        "title": "Top delegations",
+        "empty": "No spend in this period.",
+        "columns": {
+          "delegation": "Delegation",
+          "spend": "Spend",
+          "orders": "Orders"
+        }
+      },
+      "notableEvents": {
+        "title": "Notable events",
+        "empty": "No disputes or rejections in this period.",
+        "typeDispute": "Dispute",
+        "typeRejected": "Rejected",
+        "orderPrefix": "Order {orderId}"
+      },
+      "generatedAt": "Generated {timestamp}"
+    }
   }
 }
