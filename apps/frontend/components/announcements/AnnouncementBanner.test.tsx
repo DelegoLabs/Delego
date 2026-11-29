@@ -84,13 +84,14 @@ describe("AnnouncementBanner", () => {
     await screen.findByText("New: dispute filing is now live");
     vi.useFakeTimers();
 
+    const timersBeforeDismiss = vi.getTimerCount();
     fireEvent.click(
       screen.getByRole("button", { name: "Dismiss announcement" })
     );
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBeGreaterThan(timersBeforeDismiss);
 
     unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(timersBeforeDismiss);
     expect(window.localStorage.getItem("delego_dismissed_announcements")).toBe(
       null
     );

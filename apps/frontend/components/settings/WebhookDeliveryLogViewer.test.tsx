@@ -177,7 +177,7 @@ describe("WebhookDeliveryLogViewer", () => {
     await user.click(screen.getByTestId("webhook-log-row-evt_1"));
     expect(screen.getByTestId("webhook-log-request")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Close payload inspector" }));
     expect(screen.queryByTestId("webhook-log-request")).not.toBeInTheDocument();
   });
 

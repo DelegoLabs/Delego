@@ -199,4 +199,16 @@ describe("ExpenseReportPage", () => {
       })
     ).toBeInTheDocument();
   });
+
+  it("clears the download status timeout on unmount", async () => {
+    const user = userEvent.setup();
+    const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
+    const { unmount } = renderPage();
+
+    await user.click(screen.getByRole("button", { name: /download csv/i }));
+    unmount();
+
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+    clearTimeoutSpy.mockRestore();
+  });
 });

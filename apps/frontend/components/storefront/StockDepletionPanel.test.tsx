@@ -13,9 +13,13 @@ import {
   type StockDepletionInfo,
 } from "../../lib/stockDepletion";
 
-vi.mock("@delegolabs/ui", () => ({
-  formatAmount: () => ({ value: "1", symbol: "XLM" }),
-}));
+vi.mock("@delegolabs/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@delegolabs/ui")>();
+  return {
+    ...actual,
+    formatAmount: () => ({ value: "1", symbol: "XLM" }),
+  };
+});
 vi.mock("../../hooks/useCart", () => ({
   useCart: () => ({
     addItem: vi.fn(),
@@ -148,6 +152,7 @@ describe("StockDepletionPanel", () => {
         mode="detail"
       />
     );
+    const timersBeforeDecrease = vi.getTimerCount();
     rerender(
       <StockDepletionPanel
         merchantId="merchant"
@@ -155,10 +160,10 @@ describe("StockDepletionPanel", () => {
         mode="detail"
       />
     );
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(timersBeforeDecrease + 1);
 
     unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(timersBeforeDecrease);
   });
 });
 
