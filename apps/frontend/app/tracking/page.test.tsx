@@ -284,7 +284,7 @@ describe("carrier filter chips", () => {
   });
 
   it("shows empty copy when selected carrier filter matches no orders", () => {
-    mockOrders = [makeOrder("ord-ups", "shipped", ["UPS"]), makeOrder("ord-fedex", "escrowed", ["FedEx"])];
+    mockOrders = [makeOrder("ord-ups", "fulfilled", ["UPS"]), makeOrder("ord-fedex", "escrowed", ["FedEx"])];
     render(<TrackingPage />);
     fireEvent.click(screen.getByTestId("carrier-chip-UPS"));
     expect(screen.queryByTestId("tracking-card-ord-fedex")).not.toBeInTheDocument();
