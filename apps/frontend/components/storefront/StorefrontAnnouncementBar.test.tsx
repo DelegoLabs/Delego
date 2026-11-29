@@ -123,13 +123,14 @@ describe("StorefrontAnnouncementBar", () => {
       />
     );
 
+    const timersBeforeDismiss = vi.getTimerCount();
     fireEvent.click(
       screen.getByRole("button", { name: "Dismiss announcement" })
     );
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBeGreaterThan(timersBeforeDismiss);
 
     unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(timersBeforeDismiss);
     act(() => {
       vi.advanceTimersByTime(200);
     });

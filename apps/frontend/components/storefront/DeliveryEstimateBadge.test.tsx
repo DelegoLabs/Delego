@@ -198,7 +198,8 @@ describe("DeliveryEstimateBadge", () => {
       name: "Express delivery estimate",
     });
     expect(within(badge).getByText("Express")).toBeInTheDocument();
-    expect(within(badge).getByText(/Arrives by Oct 20/i)).toBeInTheDocument();
+    expect(within(badge).getByText(/Arrives by/i)).toBeInTheDocument();
+    expect(within(badge).getByText("Oct 20")).toBeInTheDocument();
   });
 
   it("shows standard and express option windows together", () => {

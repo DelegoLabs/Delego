@@ -212,7 +212,8 @@
       "email": "Email address verified",
       "domain": "Business domain verified",
       "businessEntity": "On-chain business entity verified"
-    }
+    },
+    "loading": "Loading verification status..."
   },
   "bulkFulfillment": {
     "selectAll": "Select all orders to ship",

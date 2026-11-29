@@ -36,7 +36,14 @@ const quotes: MerchantQuote[] = [
 function merchantOrder() {
   return screen
     .getAllByRole("rowheader")
-    .map((h) => h.textContent?.replace(/Agent's pick.*/, ""));
+    .map((h) =>
+      h.textContent
+        ?.replace(/Agent's pick.*/, "")
+        .replace(/Best Price.*/, "")
+        .replace(/Fastest.*/, "")
+        .replace(/Best Reputation.*/, "")
+        .trim()
+    );
 }
 
 describe("QuoteComparisonDrawer", () => {
