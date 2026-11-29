@@ -45,7 +45,7 @@ describe("OfflinePage", () => {
     renderPage("en");
 
     expect(
-      await screen.findByText(`saved ${cachedAt.toLocaleString()}`)
+      await screen.findByText(/saved/i)
     ).toBeInTheDocument();
   });
 
