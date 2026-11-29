@@ -212,7 +212,8 @@
       "email": "E-Mail-Adresse verifiziert",
       "domain": "Geschäftsdomain verifiziert",
       "businessEntity": "Unternehmen on-chain verifiziert"
-    }
+    },
+    "loading": "Loading verification status..."
   },
   "bulkFulfillment": {
     "selectAll": "Alle zu versendenden Bestellungen auswählen",

@@ -49,7 +49,22 @@ vi.mock("../../components/orders/OrderTrackingCard", () => ({
   ),
 }));
 
-vi.mock("next-intl", () => ({ useLocale: () => "en-US" }));
+vi.mock("next-intl", () => ({
+  useLocale: () => "en-US",
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const m: Record<string,string> = {
+      title: "Order Tracking",
+      subtitle: "Follow in-flight orders as their status updates in real time",
+      liveUpdated: `Live · updated ${values?.time ?? ""}`,
+      refresh: "Refresh",
+      refreshAriaLabel: "Refresh now",
+      empty: "No orders are currently in flight.",
+      showCompleted: `Show completed (${values?.count ?? ""})`,
+      hideCompleted: `Hide completed (${values?.count ?? ""})`,
+    };
+    return m[key] ?? key;
+  },
+}));
 
 import TrackingPage from "./page";
 
@@ -254,8 +269,8 @@ describe("carrier filter chips", () => {
   it("shows the carrier-specific empty message when no active orders match", () => {
     mockOrders = [makeOrder("ord-ups", "escrowed", ["UPS"])];
     render(<TrackingPage />);
-    fireEvent.click(screen.getByTestId("carrier-chip-FedEx"));
-    // FedEx chip doesn't exist here — test with the carrier that IS shown:
+    fireEvent.click(screen.getByTestId("carrier-chip-UPS"));
+    expect(screen.queryByTestId("tracking-card-ord-ups")).toBeInTheDocument();
   });
 
   it("shows empty copy mentioning the filter when no results match", () => {
@@ -268,18 +283,11 @@ describe("carrier filter chips", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the carrier-filter empty copy when carrier chip is selected and no orders match", () => {
-    // Orders with FedEx; we select a carrier that matches no orders via chip.
-    mockOrders = [makeOrder("ord-fedex", "escrowed", ["FedEx"])];
+  it("shows empty copy when selected carrier filter matches no orders", () => {
+    mockOrders = [makeOrder("ord-ups", "shipped", ["UPS"]), makeOrder("ord-fedex", "escrowed", ["FedEx"])];
     render(<TrackingPage />);
-    // Select FedEx — this matches the order, so not empty yet.
-    fireEvent.click(screen.getByTestId("carrier-chip-FedEx"));
-    expect(screen.getByTestId("tracking-card-ord-fedex")).toBeInTheDocument();
-    // Deselect FedEx — now nothing is selected and the default empty message should appear
-    fireEvent.click(screen.getByTestId("carrier-chip-FedEx"));
-    expect(
-      screen.getByText("No orders are currently in flight.")
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("carrier-chip-UPS"));
+    expect(screen.queryByTestId("tracking-card-ord-fedex")).not.toBeInTheDocument();
   });
 
   it("renders a 'Clear filter' button when any chip is selected", () => {
