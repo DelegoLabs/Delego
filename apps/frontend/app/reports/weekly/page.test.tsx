@@ -1,13 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import enMessages from "../../../messages/en.json";
+import deMessages from "../../../messages/de.json";
 import WeeklyReportPage from "./page";
 
 const { reportNow } = vi.hoisted(() => ({
   reportNow: new Date("2026-06-22T12:00:00Z"),
 }));
 
-vi.mock("next-intl", () => ({ useLocale: () => "en-GB" }));
+function renderPage(locale: "en" | "en-GB" | "de" = "en-GB") {
+  const messages = locale === "de" ? deMessages : enMessages;
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <WeeklyReportPage />
+    </NextIntlClientProvider>
+  );
+}
 
 vi.mock("../../../hooks/useNow", () => ({
   useNow: () => reportNow,
@@ -48,7 +58,7 @@ describe("WeeklyReportPage", () => {
   });
 
   it("renders KPI cards, a daily spend sparkline, and the top delegations table", () => {
-    render(<WeeklyReportPage />);
+    renderPage();
     expect(screen.getByText("Weekly report")).toBeDefined();
     expect(screen.getByText("Total spend")).toBeDefined();
     expect(screen.getAllByText("1.00 XLM").length).toBeGreaterThan(0);
@@ -60,7 +70,7 @@ describe("WeeklyReportPage", () => {
 
   it("downloads the report as CSV", async () => {
     const user = userEvent.setup();
-    render(<WeeklyReportPage />);
+    renderPage();
 
     await user.click(screen.getByRole("button", { name: /download csv/i }));
 
@@ -72,8 +82,51 @@ describe("WeeklyReportPage", () => {
   });
 
   it("formats the report period using the active locale", () => {
-    render(<WeeklyReportPage />);
+    renderPage("en-GB");
 
     expect(screen.getByText("15 Jun 2026 – 22 Jun 2026")).toBeDefined();
+  });
+
+  it("renders localized German headings, controls, KPIs, and table headers", () => {
+    renderPage("de");
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: deMessages.reports.weekly.title,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(deMessages.reports.weekly.subtitle)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(deMessages.reports.weekly.controls.period)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: deMessages.reports.weekly.controls.copySummary,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: deMessages.reports.weekly.controls.downloadCsv,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: deMessages.reports.weekly.controls.print,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(deMessages.reports.weekly.kpi.totalSpendTitle)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", {
+        name: deMessages.reports.weekly.topDelegations.columns.delegation,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Tägliche Ausgaben über 7 Tage/i })
+    ).toBeInTheDocument();
   });
 });

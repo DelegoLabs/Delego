@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import type { DailySpendPoint } from "../../lib/weeklyReport";
 
 export interface DailySpendSparklineProps {
@@ -16,6 +17,8 @@ export function DailySpendSparkline({
   height = 120,
   className = "",
 }: DailySpendSparklineProps) {
+  const t = useTranslations("reports.weekly.sparkline");
+  const locale = useLocale();
   const rawGradientId = useId();
   const gradientId = `daily-spend-gradient-${rawGradientId.replace(/:/g, "")}`;
   const padding = { top: 16, bottom: 24, left: 16, right: 16 };
@@ -57,25 +60,23 @@ export function DailySpendSparkline({
       <div
         className={`sparkline-empty ${className}`}
         role="img"
-        aria-label="No daily spend data available"
+        aria-label={t("emptyAriaLabel")}
       >
-        <span className="sparkline-empty-text">
-          No daily spend in this period.
-        </span>
+        <span className="sparkline-empty-text">{t("emptyText")}</span>
       </div>
     );
   }
 
   const lastPoint = chart.points[chart.points.length - 1];
   const lastDate = new Date(`${lastPoint.date}T00:00:00Z`).toLocaleDateString(
-    undefined,
+    locale,
     { month: "short", day: "numeric", timeZone: "UTC" }
   );
 
   return (
     <div className={`sparkline-container ${className}`}>
       <div className="sparkline-header">
-        <span className="sparkline-title">Daily spend</span>
+        <span className="sparkline-title">{t("title")}</span>
         <span className="sparkline-badge">
           <span className="sparkline-date">{lastDate}</span>:{" "}
           <strong>{lastPoint.totalXlm.toFixed(2)} XLM</strong>
@@ -89,7 +90,10 @@ export function DailySpendSparkline({
           height={height}
           className="sparkline-svg"
           role="img"
-          aria-label={`Daily spend over ${series.length} days, highest ${chart.maxValue.toFixed(2)} XLM`}
+          aria-label={t("chartAriaLabel", {
+            days: series.length,
+            max: chart.maxValue.toFixed(2),
+          })}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
