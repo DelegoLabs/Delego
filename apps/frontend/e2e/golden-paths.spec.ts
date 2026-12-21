@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./support/test";
 import { E2E_WALLET_ADDRESS } from "./support/fixtures";
 
@@ -10,24 +11,34 @@ import { E2E_WALLET_ADDRESS } from "./support/fixtures";
  * deterministically without a backend or a real browser wallet extension.
  */
 
+/** Wait until React has hydrated the server-rendered shell before clicking. */
+async function waitForReactHydration(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("button")].some((button) =>
+      Object.keys(button).some((key) => key.startsWith("__reactProps"))
+    )
+  );
+}
+
 test.describe("golden path: connect wallet", () => {
   test("wallet page shows the connected address", async ({ page }) => {
     await page.goto("/wallet");
+    await waitForReactHydration(page);
 
     // The app header renders its own wallet control, so scope to the card.
     const connectionCard = page.getByRole("region", {
       name: "Wallet connection status",
     });
-    // The Freighter stub reports the extension as connected, so the card may
-    // already be in its connected state. Either path should open the picker.
-    const connectButton = connectionCard.getByRole("button", {
-      name: /connect wallet/i,
+    // Prefer Switch wallet: the card can briefly render both controls while
+    // the Freighter stub resolves its connected state.
+    const switchButton = connectionCard.getByRole("button", {
+      name: /switch wallet/i,
     });
-    if (await connectButton.count()) {
-      await connectButton.click();
+    if (await switchButton.count()) {
+      await switchButton.click();
     } else {
       await connectionCard
-        .getByRole("button", { name: /switch wallet/i })
+        .getByRole("button", { name: /connect wallet/i })
         .click();
     }
 
@@ -50,6 +61,7 @@ test.describe("golden path: connect wallet", () => {
 test.describe("golden path: create a delegation", () => {
   test("delegation wizard happy path", async ({ page }) => {
     await page.goto("/delegations");
+    await waitForReactHydration(page);
 
     await page.getByRole("button", { name: /new delegation/i }).click();
 
@@ -82,6 +94,7 @@ test.describe("golden path: create a delegation", () => {
 test.describe("golden path: approve a pending order", () => {
   test("approval arrives, gets approved, order status advances", async ({ page }) => {
     await page.goto("/approvals");
+    await waitForReactHydration(page);
 
     const queueCard = page.getByRole("region").filter({ hasText: "Awaiting review" });
     await expect(queueCard.getByText("1", { exact: true })).toBeVisible();
