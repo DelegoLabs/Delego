@@ -296,4 +296,75 @@ describe("PasskeyRegistrationStepper", () => {
       expect(mockOnClose).toHaveBeenCalled();
     }
   });
+
+  it("renders fallback guidance when isWebAuthnSupported returns false", async () => {
+    const { isWebAuthnSupported } = await import("../../lib/passkey");
+    vi.mocked(isWebAuthnSupported).mockReturnValue(false);
+
+    try {
+      renderStepper();
+
+      await waitFor(() => {
+        expect(screen.getByText(/This device does not support passkeys/i)).toBeInTheDocument();
+        expect(screen.getByText(/Freighter browser extension/i)).toBeInTheDocument();
+        expect(screen.queryByText("Register passkey")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+      });
+    } finally {
+      vi.mocked(isWebAuthnSupported).mockReturnValue(true);
+    }
+  });
+
+  it("checks PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() on mount and renders fallback when false", async () => {
+    const original = window.PublicKeyCredential;
+    const isUvpaaMock = vi.fn().mockResolvedValue(false);
+    Object.defineProperty(window, "PublicKeyCredential", {
+      value: { isUserVerifyingPlatformAuthenticatorAvailable: isUvpaaMock },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      renderStepper();
+
+      await waitFor(() => {
+        expect(isUvpaaMock).toHaveBeenCalledTimes(1);
+        expect(screen.getByText(/This device does not support passkeys/i)).toBeInTheDocument();
+        expect(screen.getByText(/Freighter browser extension/i)).toBeInTheDocument();
+        expect(screen.queryByText("Register passkey")).not.toBeInTheDocument();
+      });
+    } finally {
+      Object.defineProperty(window, "PublicKeyCredential", {
+        value: original,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+
+  it("renders fallback guidance when isUserVerifyingPlatformAuthenticatorAvailable() rejects", async () => {
+    const original = window.PublicKeyCredential;
+    const isUvpaaMock = vi.fn().mockRejectedValue(new Error("Platform check failed"));
+    Object.defineProperty(window, "PublicKeyCredential", {
+      value: { isUserVerifyingPlatformAuthenticatorAvailable: isUvpaaMock },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      renderStepper();
+
+      await waitFor(() => {
+        expect(isUvpaaMock).toHaveBeenCalledTimes(1);
+        expect(screen.getByText(/This device does not support passkeys/i)).toBeInTheDocument();
+        expect(screen.queryByText("Register passkey")).not.toBeInTheDocument();
+      });
+    } finally {
+      Object.defineProperty(window, "PublicKeyCredential", {
+        value: original,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
 });

@@ -51,9 +51,43 @@ export function PasskeyRegistrationStepper({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [credential, setCredential] = useState<PasskeyRegistrationResult | null>(null);
-  const supported = isWebAuthnSupported();
+  const webAuthnSupported = isWebAuthnSupported();
+  const [platformAvailable, setPlatformAvailable] = useState<boolean>(true);
+  const supported = webAuthnSupported && platformAvailable;
 
   useFocusTrap({ containerRef: panelRef, isActive: isOpen, onEscape: onClose });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!webAuthnSupported) {
+      setPlatformAvailable(false);
+      return;
+    }
+
+    const pkc =
+      typeof window !== "undefined" ? window.PublicKeyCredential : undefined;
+    if (pkc && typeof pkc.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+      pkc
+        .isUserVerifyingPlatformAuthenticatorAvailable()
+        .then((available) => {
+          if (!cancelled) {
+            setPlatformAvailable(available);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPlatformAvailable(false);
+          }
+        });
+    } else {
+      setPlatformAvailable(true);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [webAuthnSupported, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -286,6 +320,11 @@ export function PasskeyRegistrationStepper({
 
         {/* Actions */}
         <div className="passkey-stepper-actions">
+          {currentStep === "welcome" && (!supported || !stellarAddress) && (
+            <Button variant="secondary" type="button" onClick={handleClose}>
+              Close
+            </Button>
+          )}
           {currentStep === "welcome" && supported && stellarAddress && (
             <>
               <Button variant="ghost" type="button" onClick={handleClose}>
