@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import * as axeMatchers from "vitest-axe/matchers";
 import { axe } from "vitest-axe";
 import { APP_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import en from "../../messages/en.json";
@@ -25,6 +26,8 @@ function Layout() {
 }
 
 const LABEL = en.nav.skipToContent;
+
+expect.extend(axeMatchers);
 
 describe("SkipToContent", () => {
   afterEach(() => {
