@@ -100,6 +100,9 @@ vi.mock("../../components/wallet/BalanceSparkline", () => ({
 vi.mock("../../components/wallet/AssetBreakdownTable", () => ({
   AssetBreakdownTable: () => null,
 }));
+vi.mock("../../components/wallet/TokenAllowancesCard", () => ({
+  TokenAllowancesCard: () => null,
+}));
 vi.mock("../../components/wallet/CopyButton", () => ({
   CopyButton: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));

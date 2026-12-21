@@ -10,6 +10,8 @@
  * Extend `ModelViewerElement` as additional properties are consumed.
  */
 
+import type * as React from "react";
+
 /** A subset of the model-viewer custom-element API used by this project. */
 export interface ModelViewerElement extends HTMLElement {
   /** URL of the glTF/GLB model to display. */
@@ -28,7 +30,7 @@ export interface ModelViewerElement extends HTMLElement {
   "camera-controls": boolean;
 }
 
-declare global {
+declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
       /**

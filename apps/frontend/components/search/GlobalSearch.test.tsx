@@ -205,12 +205,19 @@ describe("GlobalSearch", () => {
   it("gives the search field an id, name, and associated label", () => {
     render(<GlobalSearch />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("searchbox") as HTMLInputElement;
     expect(input).toHaveAttribute("id", "global-search-input");
     expect(input).toHaveAttribute("name", "search");
-    expect(
-      screen.getByLabelText("Search delegations, orders, and transactions")
-    ).toBe(input);
+
+    const label = Array.from(input.labels ?? []).find(
+      (candidate) =>
+        candidate.htmlFor === input.id &&
+        candidate.textContent?.trim() ===
+          "Search delegations, orders, and transactions"
+    );
+
+    expect(label).toBeDefined();
+    expect(label).toHaveClass("sr-only");
   });
 
   it("exposes a skip-to-content link targeting the main content region", () => {
