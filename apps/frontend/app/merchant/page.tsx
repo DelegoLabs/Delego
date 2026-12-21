@@ -55,7 +55,7 @@ export default function MerchantDashboardRootPage() {
       >
         <div>
           <h1 style={{ margin: 0 }}>Merchant Dashboard</h1>
-          <p style={{ margin: "0.25rem 0 0", color: "#6b7280", fontSize: "0.875rem" }}>
+          <p style={{ margin: "0.25rem 0 0", color: "var(--color-text-subtle)", fontSize: "0.875rem" }}>
             Overview of catalog inventory, orders, and settlements.
           </p>
         </div>
@@ -66,9 +66,9 @@ export default function MerchantDashboardRootPage() {
             style={{
               padding: "0.5rem 1rem",
               borderRadius: "0.5rem",
-              border: "1px solid #d1d5db",
-              background: "#fff",
-              color: "#374151",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-bg-surface)",
+              color: "var(--color-text-secondary)",
               fontSize: "0.875rem",
               fontWeight: 600,
               textDecoration: "none",
@@ -81,9 +81,9 @@ export default function MerchantDashboardRootPage() {
             style={{
               padding: "0.5rem 1rem",
               borderRadius: "0.5rem",
-              border: "1px solid #d1d5db",
-              background: "#fff",
-              color: "#374151",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-bg-surface)",
+              color: "var(--color-text-secondary)",
               fontSize: "0.875rem",
               fontWeight: 600,
               textDecoration: "none",
@@ -96,9 +96,9 @@ export default function MerchantDashboardRootPage() {
             style={{
               padding: "0.5rem 1rem",
               borderRadius: "0.5rem",
-              border: "1px solid #d1d5db",
-              background: "#fff",
-              color: "#374151",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-bg-surface)",
+              color: "var(--color-text-secondary)",
               fontSize: "0.875rem",
               fontWeight: 600,
               textDecoration: "none",
@@ -121,7 +121,7 @@ export default function MerchantDashboardRootPage() {
           <p style={{ fontSize: "1.75rem", fontWeight: 700, margin: 0 }}>
             {catalogLoading ? "..." : products.length}
           </p>
-          <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: "0.25rem 0 0" }}>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", margin: "0.25rem 0 0" }}>
             {depletedProductsCount > 0 ? (
               <span style={{ color: hasOutOfStock ? "#dc2626" : "#d97706", fontWeight: 600 }}>
                 {depletedProductsCount} item{depletedProductsCount === 1 ? "" : "s"} low/out of stock
@@ -136,7 +136,7 @@ export default function MerchantDashboardRootPage() {
           <p style={{ fontSize: "1.75rem", fontWeight: 700, margin: 0 }}>
             {ordersLoading ? "..." : activeOrdersCount}
           </p>
-          <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: "0.25rem 0 0" }}>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", margin: "0.25rem 0 0" }}>
             Awaiting fulfillment or delivery confirmation.
           </p>
         </Card>
@@ -145,7 +145,7 @@ export default function MerchantDashboardRootPage() {
           <p style={{ fontSize: "1.75rem", fontWeight: 700, margin: 0 }}>
             {payoutsLoading ? "..." : `${stroopsToDisplay(totalEarnings)} XLM`}
           </p>
-          <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: "0.25rem 0 0" }}>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", margin: "0.25rem 0 0" }}>
             Net of platform fees across settled payouts.
           </p>
         </Card>

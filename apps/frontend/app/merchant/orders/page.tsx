@@ -121,8 +121,8 @@ export default function MerchantOrdersPage() {
               style={{
                 padding: "0.5rem 1rem",
                 borderRadius: "0.5rem",
-                border: activeTab === tab.key ? "2px solid #2563eb" : "1px solid #d1d5db",
-                background: activeTab === tab.key ? "#eff6ff" : "#fff",
+                border: activeTab === tab.key ? "2px solid #2563eb" : "1px solid var(--color-border)",
+                background: activeTab === tab.key ? "#eff6ff" : "var(--color-bg-surface)",
                 fontWeight: 600,
                 fontSize: "0.8125rem",
                 cursor: "pointer",
@@ -169,9 +169,9 @@ export default function MerchantOrdersPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "#6b7280" }}>Loading orders…</p>
+        <p style={{ color: "var(--color-text-subtle)" }}>Loading orders…</p>
       ) : visibleOrders.length === 0 ? (
-        <p style={{ color: "#6b7280" }}>No orders in this queue.</p>
+        <p style={{ color: "var(--color-text-subtle)" }}>No orders in this queue.</p>
       ) : (
         <VirtualTable<MerchantEscrowOrder>
           data={visibleOrders}
@@ -189,9 +189,9 @@ export default function MerchantOrdersPage() {
                   gap: "1rem",
                   padding: "0.875rem 1rem",
                   borderRadius: "0.75rem",
-                  border: "1px solid #e5e7eb",
+                  border: "1px solid var(--color-border)",
                   marginBottom: "0.625rem",
-                  background: "#fff",
+                  background: "var(--color-bg-surface)",
                 }}
               >
                 {isFulfillable(order) && (
@@ -206,7 +206,7 @@ export default function MerchantOrdersPage() {
                   <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>
                     Order {order.orderId.slice(0, 8)} — {formatAmount(order)}
                   </span>
-                  <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                  <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
                     Buyer {order.buyerAddress.slice(0, 4)}…{order.buyerAddress.slice(-4)} ·{" "}
                     {order.shippingAddress}
                   </span>
@@ -244,7 +244,7 @@ export default function MerchantOrdersPage() {
                         padding: "0.375rem 0.75rem",
                         borderRadius: "0.5rem",
                         border: "1px solid #2563eb",
-                        background: "#fff",
+                        background: "var(--color-bg-surface)",
                         color: "#2563eb",
                         fontWeight: 600,
                         fontSize: "0.75rem",
@@ -261,9 +261,9 @@ export default function MerchantOrdersPage() {
                       style={{
                         padding: "0.375rem 0.75rem",
                         borderRadius: "0.5rem",
-                        border: "1px solid #d1d5db",
-                        background: "#fff",
-                        color: "#374151",
+                        border: "1px solid var(--color-border)",
+                        background: "var(--color-bg-surface)",
+                        color: "var(--color-text-secondary)",
                         fontWeight: 600,
                         fontSize: "0.75rem",
                         cursor: "pointer",
@@ -279,9 +279,9 @@ export default function MerchantOrdersPage() {
                     style={{
                       padding: "0.375rem 0.75rem",
                       borderRadius: "0.5rem",
-                      border: "1px solid #d1d5db",
-                      background: "#fff",
-                      color: "#374151",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg-surface)",
+                      color: "var(--color-text-secondary)",
                       fontWeight: 600,
                       fontSize: "0.75rem",
                       cursor: "pointer",
