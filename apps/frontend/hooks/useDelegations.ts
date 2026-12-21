@@ -42,6 +42,39 @@ function createTempId(): string {
   return `temp-${Date.now()}-${tempIdSequence}`;
 }
 
+function toBigIntAmount(value: unknown): bigint {
+  if (typeof value === "bigint") return value;
+  try {
+    return BigInt(value as string | number);
+  } catch {
+    return 0n;
+  }
+}
+
+/**
+ * API payloads carry stroop amounts as decimal strings, while the delegation UI
+ * performs BigInt arithmetic on them. Normalise at the boundary so cached and
+ * freshly fetched rows share the same shape.
+ */
+function normalizeDelegation(delegation: Delegation): Delegation {
+  const policy = delegation.policy ?? {
+    maxPerTransaction: 0n,
+    maxTotal: 0n,
+    allowedMerchants: [],
+  };
+  return {
+    ...delegation,
+    policy: {
+      ...policy,
+      maxPerTransaction: toBigIntAmount(policy.maxPerTransaction),
+      maxTotal: toBigIntAmount(policy.maxTotal),
+      allowedMerchants: Array.isArray(policy.allowedMerchants)
+        ? policy.allowedMerchants
+        : [],
+    },
+  };
+}
+
 function toOptimisticDelegation(
   input: CreateDelegationInput,
   tempId: string
@@ -170,7 +203,7 @@ export function useDelegations(): UseDelegationsResult {
       const cached = await peekReadModel<Delegation[]>("delegations", "list");
       if (signal?.aborted) return;
       if (cached && isDelegationArray(cached.payload)) {
-        setDelegations(cached.payload);
+        setDelegations(cached.payload.map(normalizeDelegation));
         setCachedAt(cached.cachedAt);
         setStale(isRecordStale(cached, Date.now()));
         setLoading(false);
@@ -188,7 +221,7 @@ export function useDelegations(): UseDelegationsResult {
         } else if (!isDelegationArray(res.data)) {
           setError("Invalid response format");
         } else {
-          setDelegations(res.data);
+          setDelegations(res.data.map(normalizeDelegation));
           setStale(false);
           const record = await writeReadModel("delegations", "list", res.data);
           setCachedAt(record.cachedAt);
@@ -221,7 +254,7 @@ export function useDelegations(): UseDelegationsResult {
           setPending(tempId, false);
           return null;
         }
-        const created = res.data;
+        const created = normalizeDelegation(res.data);
         setDelegations((prev) =>
           prev.map((d) => (d.id === tempId ? created : d))
         );
@@ -280,7 +313,7 @@ export function useDelegations(): UseDelegationsResult {
           setPending(id, false);
           return null;
         }
-        const updated = res.data;
+        const updated = normalizeDelegation(res.data);
         setDelegations((prev) => prev.map((d) => (d.id === id ? updated : d)));
         setPending(id, false);
         return updated;

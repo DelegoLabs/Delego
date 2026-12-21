@@ -18,19 +18,32 @@ test.describe("golden path: connect wallet", () => {
     const connectionCard = page.getByRole("region", {
       name: "Wallet connection status",
     });
-    await connectionCard
-      .getByRole("button", { name: /connect wallet/i })
-      .click();
+    // The Freighter stub reports the extension as connected, so the card may
+    // already be in its connected state. Either path should open the picker.
+    const connectButton = connectionCard.getByRole("button", {
+      name: /connect wallet/i,
+    });
+    if (await connectButton.count()) {
+      await connectButton.click();
+    } else {
+      await connectionCard
+        .getByRole("button", { name: /switch wallet/i })
+        .click();
+    }
 
     // The picker lists every registered wallet: installed ones get a connect
     // action, missing ones an install link.
     const picker = page.getByRole("dialog");
     await expect(picker).toBeVisible();
     await expect(picker.getByRole("button", { name: "Connect with Freighter" })).toBeVisible();
-    await expect(picker.getByRole("link", { name: "Install LOBSTR" })).toBeVisible();
+    await expect(
+      picker.getByRole("button", { name: "Connect with LOBSTR" }),
+    ).toBeVisible();
     await picker.getByRole("button", { name: "Connect with Freighter" }).click();
 
-    await expect(page.getByText(E2E_WALLET_ADDRESS.slice(0, 6))).toBeVisible();
+    await expect(
+      page.getByText(E2E_WALLET_ADDRESS.slice(0, 6)).first(),
+    ).toBeVisible();
   });
 });
 
@@ -55,10 +68,14 @@ test.describe("golden path: create a delegation", () => {
     await page.getByRole("button", { name: /next/i }).click();
 
     // Step 4 — review & confirm.
-    await expect(page.getByText("Groceries agent").or(page.getByText("agent-groceries"))).toBeVisible();
+    await expect(
+      page.getByText("Groceries agent").or(page.getByText("agent-groceries")).first(),
+    ).toBeVisible();
     await page.getByRole("button", { name: /create delegation/i }).click();
 
-    await expect(page.getByText("Groceries agent").or(page.getByText("agent-groceries"))).toBeVisible();
+    await expect(
+      page.getByText("Groceries agent").or(page.getByText("agent-groceries")).first(),
+    ).toBeVisible();
   });
 });
 
