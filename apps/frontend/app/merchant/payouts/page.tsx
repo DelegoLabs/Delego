@@ -1,6 +1,6 @@
 "client";
 
-import { useState } from "";
+import { useState } from "react";
 import { Card } from "@delegolabs/ui";
 import { LowStockBanner } from "../../../components/merchant/InventoryAlerts";
 import { RevenueAreaChart } from "../../../components/merchant/RevenueAreaChart";
