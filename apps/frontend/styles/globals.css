@@ -28,7 +28,14 @@
      route that shows the tour. */
   --color-text-tertiary: #4b5563;
   --color-border: #e5e7eb;
+  /* Card surfaces (#1300). These alias the structural tokens instead of
+     repeating hex values, so the card adapts to whichever theme block is
+     active — including the high-contrast overrides — without a second
+     definition per theme. */
+  --color-bg-card: var(--color-bg-surface);
+  --color-border-subtle: var(--color-border);
   --color-accent: #2563eb;
+  --color-accent-contrast: #ffffff;
   --color-accent-bg: #eff6ff;
   --color-overlay: rgba(17, 24, 39, 0.5);
   --color-shadow: rgba(0, 0, 0, 0.1);
@@ -199,6 +206,8 @@
   --color-text-tertiary: #8a93a2;
   --color-border: #374151;
   --color-accent: #60a5fa;
+  /* Light-blue accents need dark text: white measured 2.5:1 on #60a5fa. */
+  --color-accent-contrast: #0b0f19;
   --color-accent-bg: #1e3a5f;
   --color-overlay: rgba(0, 0, 0, 0.6);
   --color-shadow: rgba(0, 0, 0, 0.4);
@@ -262,6 +271,7 @@
   --color-text-tertiary: #a8a8a8;
   --color-border: #ffffff;
   --color-accent: #ffff00;
+  --color-accent-contrast: #000000;
   --color-accent-bg: #333300;
   --color-overlay: rgba(0, 0, 0, 0.85);
   --color-shadow: rgba(255, 255, 255, 0.2);
@@ -6050,4 +6060,95 @@ body.font-sans-system {
   .spending-legend-split {
     display: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Product tour (#637) — surfaces and text follow the active theme (#1301)
+--------------------------------------------------------------------------- */
+
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: var(--color-overlay);
+}
+
+.tour-popover {
+  position: absolute;
+  z-index: 9999;
+  padding: 1rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--color-bg-card);
+  box-shadow: 0 8px 24px var(--color-shadow);
+  color: var(--color-text-primary);
+}
+
+.tour-popover[data-placement="top"] {
+  transform: translateY(-100%);
+}
+
+.tour-step-counter {
+  margin: 0 0 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tour-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.tour-body {
+  margin: 0 0 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tour-skip {
+  padding: 0.375rem 0;
+  border: none;
+  background: none;
+  color: var(--color-text-tertiary);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tour-skip:hover {
+  color: var(--color-text-secondary);
+}
+
+.tour-next {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tour-next:hover {
+  opacity: 0.9;
+}
+
+.tour-skip:focus-visible,
+.tour-next:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
