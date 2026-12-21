@@ -13,7 +13,12 @@ type Catalog = Record<string, unknown>;
 
 /** Reads a message catalog straight off disk so the test sees the shipped JSON. */
 function readCatalog(locale: string): Catalog {
-  return JSON.parse(readFileSync(join(MESSAGES_DIR, `${locale}.json`), "utf8"));
+  return JSON.parse(
+    readFileSync(join(MESSAGES_DIR, `${locale}.json`), "utf8").replace(
+      /^\uFEFF/,
+      ""
+    )
+  );
 }
 
 /** Every `.ts`/`.tsx` source file, excluding tests, e2e specs and build output. */
