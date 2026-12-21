@@ -202,6 +202,17 @@ describe("GlobalSearch", () => {
     expect(input.classList.contains("focus-visible-ring")).toBe(true);
   });
 
+  it("gives the search field an id, name, and associated label", () => {
+    render(<GlobalSearch />);
+
+    const input = screen.getByRole("searchbox");
+    expect(input).toHaveAttribute("id", "global-search-input");
+    expect(input).toHaveAttribute("name", "search");
+    expect(
+      screen.getByLabelText("Search delegations, orders, and transactions")
+    ).toBe(input);
+  });
+
   it("exposes a skip-to-content link targeting the main content region", () => {
     render(<SkipToContent />);
 
