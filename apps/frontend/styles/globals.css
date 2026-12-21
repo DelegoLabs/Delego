@@ -392,12 +392,16 @@ body.font-sans-system {
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: 100vh;
+  /* Prevent the grid itself from contributing to horizontal overflow (#1302) */
+  overflow-x: clip;
 }
 
 .app-main {
   display: flex;
   flex-direction: column;
   min-width: 0; /* allow content to shrink instead of overflowing the grid */
+  /* Contain the main column so its children cannot push scrollWidth past innerWidth (#1302) */
+  overflow-x: clip;
 }
 
 .app-content {
@@ -501,23 +505,37 @@ body.font-sans-system {
 .app-header {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem;
+  /* Tighter gap gives right-side controls more room before they would overflow
+     at 1280 px desktop. The original 1rem pushed scrollWidth to 1298-1302 px
+     across every audited route (#1302). */
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-bg-surface);
   position: sticky;
   top: 0;
   z-index: 20;
+  /* Prevent the flex row from exceeding its containing column.
+     min-width: 0 lets the header shrink inside app-main;
+     overflow-x: clip clips any child that still protrudes without
+     creating a scroll container (unlike overflow: hidden). (#1302) */
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .app-header-brand {
   font-size: 1.125rem;
   font-weight: 700;
   margin: 0;
+  /* Keep the brand from growing — right-side controls need that space (#1302) */
+  flex-shrink: 0;
 }
 
 .app-header-spacer {
-  flex: 1;
+  /* Grow to fill available space but compress freely so wallet buttons are
+     never pushed off the right edge (#1302) */
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .theme-toggle {
@@ -954,6 +972,24 @@ body.font-sans-system {
 
   .app-content {
     padding: 1.5rem 1rem;
+  }
+
+  /* Mobile header fixes (#1302):
+     - Tighter padding so the search + filter controls fit on 375 px viewports.
+     - flex-wrap: wrap lets the row break to a second line when it would
+       otherwise overflow (observed: / overflowing to 1132 px at 375x812).
+     - row-gap keeps wrapped rows visually separated. */
+  .app-header {
+    padding: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+
+  /* Allow the search box to compress on narrow viewports instead of
+     forcing everything to the right of it off-screen (#1302). */
+  .global-search {
+    min-width: 0;
+    flex-shrink: 1;
   }
 }
 
