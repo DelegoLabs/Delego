@@ -192,7 +192,10 @@ function VerificationDetails({
 
       <dl className="wallet-detail-list">
         <Row label="Contract">
-          <code style={{ wordBreak: "break-all" }}>{details.contractAddress}</code>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
+            <code style={{ wordBreak: "break-all" }}>{details.contractAddress}</code>
+            <CopyButton value={details.contractAddress} label="Copy contract ID" />
+          </span>
         </Row>
         <Row label="WASM hash">
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
