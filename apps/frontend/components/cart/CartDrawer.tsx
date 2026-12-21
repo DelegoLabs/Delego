@@ -19,26 +19,8 @@ import { formatPromoStroops } from "../../lib/promoCode";
 import { CartConflictModal } from "../CartConflictModal";
 import { PriceDisplay } from "../storefront/PriceDisplay";
 
-const STROOPS_PER_XLM = 10_000_000n;
 const MAX_QUANTITY = 99;
 const QUANTITY_DEBOUNCE_MS = 250;
-
-function formatStroops(stroops: string): string {
-  try {
-    return formatPromoStroops(stroops);
-  } catch {
-    return stroops;
-  }
-}
-
-function formatItemPrice(priceStroops: string, quantity: number): string {
-  try {
-    const total = BigInt(priceStroops) * BigInt(quantity);
-    return formatStroops(total.toString());
-  } catch {
-    return priceStroops;
-  }
-}
 
 function clampQuantity(value: number, maxStock: number): number {
   const upperBound = Math.min(maxStock, MAX_QUANTITY);
