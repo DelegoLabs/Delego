@@ -56,9 +56,12 @@ export function ReturnLabelModal({
     if (!label?.trackingNumber) return;
     try {
       await navigator.clipboard.writeText(label.trackingNumber);
+      setCopyError(false);
       setCopied(true);
     } catch {
       // Clipboard unavailable — the tracking number is still visible to copy manually.
+      setCopied(false);
+      setCopyError(true);
     }
   }
 
@@ -154,6 +157,17 @@ export function ReturnLabelModal({
         <span role="status" aria-live="polite" className="sr-only">
           {copied ? "Tracking number copied to clipboard." : ""}
         </span>
+
+        {copyError && (
+          <p
+            role="alert"
+            className="settings-status error no-print"
+            style={{ margin: 0 }}
+          >
+            Unable to copy automatically. Please copy the tracking number
+            manually.
+          </p>
+        )}
 
         {barcodeSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- barcode is a data URL; next/image optimization is unnecessary
