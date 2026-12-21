@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import type { Order } from "@delegolabs/types";
+import type { Order, OrderItem } from "@delegolabs/types";
 import type { MerchantEscrowOrder } from "../../lib/merchantEscrowOrders";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 
@@ -35,26 +35,46 @@ interface PackingSlipItem {
   priceStroops?: string;
 }
 
+type PackingSlipSourceItem =
+  | OrderItem
+  | { name: string; quantity: number; priceStroops?: string };
+
+function normalizeItem(item: PackingSlipSourceItem): PackingSlipItem {
+  const priceStroops =
+    "priceStroops" in item && item.priceStroops
+      ? String(item.priceStroops)
+      : "unitPriceStroops" in item && item.unitPriceStroops
+        ? String(item.unitPriceStroops)
+        : undefined;
+
+  return {
+    name: item.name || ("productId" in item ? item.productId : undefined) || "Item",
+    quantity: Number(item.quantity) || 1,
+    priceStroops,
+  };
+}
+
 function getItems(order: MerchantEscrowOrder | Order): PackingSlipItem[] {
-  if ("items" in order && Array.isArray(order.items) && order.items.length > 0) {
-    return order.items.map((it: any) => ({
-      name: it.name || it.title || it.productId || "Item",
-      quantity: Number(it.quantity) || 1,
-      priceStroops: it.priceStroops ? String(it.priceStroops) : it.unitPriceStroops ? String(it.unitPriceStroops) : undefined,
-    }));
+  const items: PackingSlipSourceItem[] = order.items ?? [];
+  if (items.length > 0) {
+    return items.map(normalizeItem);
   }
-  if ("lineItems" in order && Array.isArray(order.lineItems) && order.lineItems.length > 0) {
-    return order.lineItems.map((it: any) => ({
-      name: it.name || it.productId || "Item",
-      quantity: Number(it.quantity) || 1,
-      priceStroops: it.unitPriceStroops ? String(it.unitPriceStroops) : undefined,
-    }));
+
+  const lineItems: OrderItem[] = "lineItems" in order ? order.lineItems ?? [] : [];
+  if (lineItems.length > 0) {
+    return lineItems.map(normalizeItem);
   }
+
   return [
     {
       name: "Standard Package Item",
       quantity: 1,
-      priceStroops: "amountStroops" in order ? (order as MerchantEscrowOrder).amountStroops : "totalStroops" in order ? String((order as Order).totalStroops) : undefined,
+      priceStroops:
+        "amountStroops" in order
+          ? order.amountStroops
+          : "totalStroops" in order && order.totalStroops != null
+            ? String(order.totalStroops)
+            : undefined,
     },
   ];
 }
@@ -76,11 +96,12 @@ export function MerchantPackingSlipModal({
   if (!isOpen || !order) return null;
 
   const orderId = "orderId" in order ? order.orderId : order.id;
-  const buyer = "buyerAddress" in order ? order.buyerAddress : (order as any).userId ?? "Unknown";
-  const shippingAddress = "shippingAddress" in order ? order.shippingAddress : (order as any).shippingAddress ?? "Standard Delivery";
+  const buyer = "buyerAddress" in order ? order.buyerAddress : order.userId ?? "Unknown";
+  const shippingAddress =
+    "shippingAddress" in order ? order.shippingAddress : "Standard Delivery";
   const date = "fundedAt" in order ? order.fundedAt : order.createdAt;
 
-  const giftOptions = (order as any).giftOptions ?? (order as any).metadata?.giftOptions;
+  const giftOptions = order.giftOptions ?? order.metadata?.giftOptions;
   const isGift = Boolean(giftOptions?.isGift);
   const hidePricing = isGift && Boolean(giftOptions?.hidePackingSlipPrice);
 
@@ -156,7 +177,7 @@ export function MerchantPackingSlipModal({
         </div>
 
         {/* Gift Banner & Message */}
-        {isGift && (
+        {isGift && giftOptions && (
           <div
             data-testid="packing-slip-gift-section"
             style={{
