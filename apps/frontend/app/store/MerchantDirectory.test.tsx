@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { axe } from "vitest-axe";
+import { axe } from "vitest-axe/matchers";
 import { server } from "../../tests/setup";
 import type { DirectoryMerchant } from "../../lib/merchantDirectory";
 import { MerchantDirectory } from "./MerchantDirectory";
