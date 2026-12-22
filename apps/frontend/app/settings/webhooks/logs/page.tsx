@@ -5,19 +5,18 @@ import { Button } from "@delegolabs/ui";
 import { WebhookDeliveryLogViewer } from "../../../../components/settings/WebhookDeliveryLogViewer";
 import {
   clearWebhookDeliveryLogs,
+  formatDuration,
   recordWebhookDelivery,
+  replayDelivery,
+  sendTestEvent,
+  statusLabel,
   type WebhookDeliveryLog,
 } from "../../../../lib/webhookDeliveryLog";
 import {
   buildLatencySeries,
   summarizeLatency,
 } from "../../../../lib/webhookHealth";
-import {
-  formatDuration,
-  replayDelivery,
-  sendTestEvent,
-  statusLabel,
-} from "../../../../lib/webhookDeliveryActions";
+import { loadMerchantWebhookConfig } from "../../../../lib/merchantWebhooks";
 
 type LiveFeedback = {
   status?: number;
@@ -57,12 +56,22 @@ export default function WebhookLogsPage() {
   const handleSendTestEvent = useCallback(async () => {
     setTestFeedback({ inFlight: true });
     try {
-      const result = await sendTestEvent();
-      setLogs(recordWebhookDelivery(result.log));
+      const config = loadMerchantWebhookConfig();
+      if (!config.webhookUrl) {
+        setTestFeedback({
+          inFlight: false,
+          error: "Set a webhook URL before sending a test event.",
+        });
+        return;
+      }
+      const log = await sendTestEvent(config.webhookUrl);
+      setLogs(recordWebhookDelivery(log));
+      const ok = log.httpStatus >= 200 && log.httpStatus <= 299;
       setTestFeedback({
-        status: result.status,
-        latencyMs: result.latencyMs,
+        status: log.httpStatus,
+        latencyMs: log.durationMs,
         inFlight: false,
+        error: ok ? undefined : `Endpoint returned ${log.httpStatus}.`,
       });
     } catch (error) {
       setTestFeedback({
@@ -78,14 +87,14 @@ export default function WebhookLogsPage() {
       updateRowFeedback(key, { inFlight: true });
       try {
         const result = await replayDelivery(log);
-        setLogs(recordWebhookDelivery(result.log));
+        setLogs(recordWebhookDelivery(result));
         updateRowFeedback(key, {
-          status: result.status,
-          latencyMs: result.latencyMs,
+          status: result.httpStatus,
+          latencyMs: result.durationMs,
           inFlight: false,
         });
-        if (!result.ok) {
-          throw new Error(`Endpoint returned ${result.status}.`);
+        if (result.httpStatus < 200 || result.httpStatus > 299) {
+          throw new Error(`Endpoint returned ${result.httpStatus}.`);
         }
       } catch (error) {
         updateRowFeedback(key, {
@@ -157,11 +166,11 @@ export default function WebhookLogsPage() {
               preserveAspectRatio="none"
             >
               {latencySeries.map((point, index) => {
-                const max = Math.max(latencySummary.max, 1);
+                const max = Math.max(latencySummary?.maxMs ?? 0, 1);
                 const height = Math.max((point.durationMs / max) * 110, 1);
                 return (
                   <rect
-                    key={`${point.deliveredAt}-${index}`}
+                    key={`${point.timestamp.getTime()}-${index}`}
                     x={index * 12 + 1}
                     y={120 - height}
                     width={10}
@@ -176,15 +185,15 @@ export default function WebhookLogsPage() {
             <dl className="latency-summary">
               <div>
                 <dt>Min</dt>
-                <dd>{formatDuration(latencySummary.min)}</dd>
+                <dd>{formatDuration(latencySummary?.minMs ?? 0)}</dd>
               </div>
               <div>
                 <dt>Avg</dt>
-                <dd>{formatDuration(latencySummary.avg)}</dd>
+                <dd>{formatDuration(latencySummary?.averageMs ?? 0)}</dd>
               </div>
               <div>
                 <dt>Max</dt>
-                <dd>{formatDuration(latencySummary.max)}</dd>
+                <dd>{formatDuration(latencySummary?.maxMs ?? 0)}</dd>
               </div>
             </dl>
           </>

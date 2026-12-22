@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import type { ModelViewerElement } from "@/types/model-viewer";
 
 /** Props for the 3D model viewer component. */
@@ -73,9 +74,13 @@ export function ModelViewer({
     >
       {/* Poster image fallback */}
       {posterImageUrl && (
-        <img
+        <Image
           src={posterImageUrl}
           alt={altText}
+          width={800}
+          height={336}
+          sizes="(max-width: 768px) 100vw, 800px"
+          unoptimized
           style={{
             width: "100%",
             height: "calc(400px - 4rem)",

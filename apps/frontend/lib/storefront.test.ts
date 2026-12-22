@@ -27,6 +27,16 @@ const basePayload = {
   announcement: null,
 };
 
+describe("parseStorefront variants", () => {
+  it("preserves SKU prices, attributes and stock while rejecting malformed variants", () => {
+    const variant = { sku: "SHIRT-S", attributes: { Size: "S" }, priceStroops: "20000000", stockCount: 2 };
+    const store = parseStorefront({ ...basePayload, products: [{ ...basePayload.products[0],
+      variants: [variant, { ...variant, sku: "", stockCount: -1 }, { ...variant, sku: "bad", priceStroops: "NaN" }],
+    }] }, "merchant");
+    expect(store?.products[0].variants).toEqual([variant]);
+  });
+});
+
 describe("parseStorefront delivery settings", () => {
   it("parses storefront delivery settings from nested payloads", () => {
     const store = parseStorefront(

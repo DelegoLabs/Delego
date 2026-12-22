@@ -138,7 +138,7 @@ export function PurchaseProposalCard({
   // ── Amount stroops (string → bigint) ────────────────────────────────────
 
   const amountStroops = BigInt(proposal.amountStroops);
-  const remainingStroops = BigInt(proposal.spendingLimitRemainingStroops);
+  const remainingStroops = toStroops(proposal.spendingLimitRemainingStroops) ?? 0n;
 
   // ── Delegation budget impact preview (#1359) ────────────────────────────
 
@@ -149,7 +149,9 @@ export function PurchaseProposalCard({
       delegationSpentStroops?: string | number | bigint;
     };
 
-    let limit = toStroops(payload.delegationLimitStroops);
+    let limit =
+      toStroops(payload.delegationLimitStroops) ??
+      toStroops(proposal.spendingLimitRemainingStroops);
     let spent = toStroops(payload.delegationSpentStroops);
 
     // Fall back to the buyer's active delegations when the payload omits them.
@@ -290,6 +292,7 @@ export function PurchaseProposalCard({
           {budgetPreview && (
             <div
               data-testid="proposal-budget-preview"
+              data-tone={budgetPreview.isWarning ? "warning" : "normal"}
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -312,7 +315,7 @@ export function PurchaseProposalCard({
                 }}
               >
                 <span>Remaining delegation budget after purchase</span>
-                <span data-testid="proposal-budget-after">
+                <span data-testid="proposal-budget-remaining">
                   {budgetPreview.isOverBudget ? (
                     "Insufficient budget"
                   ) : (

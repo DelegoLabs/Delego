@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ActivityTimeline, Amount, Button, Card } from "@delegolabs/ui";
@@ -13,6 +13,10 @@ import { useCurrency } from "../../../hooks/useCurrency";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { LimitUsageBar } from "../../../components/delegations/LimitUsageBar";
 import { PauseResumeConfirmModal } from "../../../components/delegations/PauseResumeConfirmModal";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { SpendVelocityCard } from "../../../components/delegations/SpendVelocityCard";
+import { computeDelegationSpendSummary } from "../../../lib/delegations";
+import { readOnboardingLimits } from "../../../lib/onboardingLimits";
 import { EditLimitsModal } from "../../../components/delegations/EditLimitsModal";
 import type { EditLimitsPolicy } from "../../../lib/editLimitsValidation";
 import { OrderTable } from "../../../components/orders/OrderTable";
@@ -37,8 +41,25 @@ export default function DelegationDetailPage() {
   const [showPauseModal, setShowPauseModal] = useState(false);
   const [showEditLimitsModal, setShowEditLimitsModal] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [showRevokeDialog, setShowRevokeDialog] = useState(false);
+  const [revokeLoading, setRevokeLoading] = useState(false);
 
   const delegation = delegations.find((d) => d.id === delegationId);
+
+  const dailyLimitStroops = useMemo(
+    () => readOnboardingLimits().dailyLimitStroops,
+    []
+  );
+
+  const spendSummary = useMemo(
+    () =>
+      delegation
+        ? computeDelegationSpendSummary(delegation, orders, {
+            dailyLimitStroops,
+          })
+        : null,
+    [delegation, orders, dailyLimitStroops]
+  );
 
   useEffect(() => {
     if (
@@ -90,6 +111,10 @@ export default function DelegationDetailPage() {
     );
   }
 
+  if (!spendSummary) {
+    return null;
+  }
+
   const isPaused = delegation.status === "paused";
   const isRevoked = delegation.status === "revoked";
   const isExpired = delegation.status === "expired";
@@ -119,11 +144,15 @@ export default function DelegationDetailPage() {
   };
 
   const handleRevoke = async () => {
-    if (window.confirm(`Revoke delegation "${delegation.agentId}"? This cannot be undone.`)) {
+    setRevokeLoading(true);
+    try {
       const ok = await revokeDelegation(delegation.id);
+      setShowRevokeDialog(false);
       if (ok) {
         router.push("/delegations");
       }
+    } finally {
+      setRevokeLoading(false);
     }
   };
 
@@ -219,7 +248,10 @@ export default function DelegationDetailPage() {
                 <Button variant="secondary" onClick={() => setShowPauseModal(true)}>
                   {isPaused ? "Resume Delegation" : "Pause Delegation"}
                 </Button>
-                <Button variant="ghost" onClick={handleRevoke}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowRevokeDialog(true)}
+                >
                   Revoke
                 </Button>
               </div>
@@ -252,10 +284,21 @@ export default function DelegationDetailPage() {
 
       {/* Expanded Spending Headroom Bar */}
       <LimitUsageBar
-        spent={0n}
+        spent={spendSummary.spent}
         cap={delegation.policy.maxTotal}
+        dailyCap={spendSummary.dailyCap}
+        dailySpent={spendSummary.dailySpent}
         periodRollover={delegation.policy.expiresAt}
         density="expanded"
+      />
+
+      {/* Spend Velocity Summary */}
+      <SpendVelocityCard
+        spent={spendSummary.spent}
+        cap={delegation.policy.maxTotal}
+        transactionCount={spendSummary.transactionCount}
+        projectedExhaustionDate={spendSummary.projectedExhaustionDate}
+        burnRatePerDay={spendSummary.burnRatePerDay}
       />
 
       {/* Tabbed Drilldown Section */}
@@ -350,6 +393,18 @@ export default function DelegationDetailPage() {
         onSave={handleSaveEditLimits}
         onCancel={() => setShowEditLimitsModal(false)}
         loading={modalLoading}
+      />
+
+      <ConfirmDialog
+        isOpen={showRevokeDialog}
+        title="Revoke this delegation?"
+        description={`Revoking delegation "${delegation.agentId}" stops the agent immediately. This cannot be undone.`}
+        confirmLabel="Revoke delegation"
+        cancelLabel="Keep delegation"
+        tone="danger"
+        busy={revokeLoading}
+        onConfirm={handleRevoke}
+        onCancel={() => setShowRevokeDialog(false)}
       />
     </div>
   );

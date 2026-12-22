@@ -23,6 +23,22 @@ describe("LimitUsageBar", () => {
     expect(screen.getByText("Near Spend Limit (95% Used)")).toBeInTheDocument();
   });
 
+  it("renders daily and total allowance breakdown in expanded view", () => {
+    render(
+      <LimitUsageBar
+        spent={300n}
+        cap={1000n}
+        dailyCap={400n}
+        dailySpent={150n}
+        density="expanded"
+      />
+    );
+    expect(screen.getByText("Remaining Total Allowance")).toBeInTheDocument();
+    expect(screen.getByTestId("daily-allowance-breakdown")).toBeInTheDocument();
+    expect(screen.getByText("Remaining Daily Allowance")).toBeInTheDocument();
+    expect(screen.getByText("Daily Allowance Cap")).toBeInTheDocument();
+  });
+
   it("renders spend ledger entries when provided in expanded view", () => {
     const ledger = [
       {

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GlobalError from "./global-error";
 import {
@@ -184,5 +190,82 @@ describe("GlobalError recovery screen (#747)", () => {
     expect(
       screen.getByRole("link", { name: "Zurück zum Dashboard" })
     ).toBeInTheDocument();
+  });
+});
+
+function setOnline(value: boolean) {
+  Object.defineProperty(window.navigator, "onLine", {
+    configurable: true,
+    get: () => value,
+  });
+}
+
+describe("ErrorRecoveryCard failure classification (#1330)", () => {
+  afterEach(() => {
+    setOnline(true);
+  });
+
+  it("explains an unreachable API instead of a generic failure", () => {
+    render(
+      <ErrorRecoveryCard
+        error={new TypeError("Failed to fetch")}
+        reset={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Can't reach Delego" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("error-failure-hint")).toHaveTextContent(
+      "NETWORK"
+    );
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+  });
+
+  it("shows the HTTP status for server failures without the raw message", () => {
+    const error = new Error("upstream pool exhausted") as RecoverableError & {
+      status: number;
+    };
+    error.status = 500;
+
+    render(<ErrorRecoveryCard error={error} reset={vi.fn()} />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Delego couldn't complete that request",
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("error-failure-hint")).toHaveTextContent(
+      "HTTP 500"
+    );
+    expect(
+      screen.queryByText(/upstream pool exhausted/)
+    ).not.toBeInTheDocument();
+  });
+
+  it("disables retry while offline and re-enables it when the connection returns", async () => {
+    setOnline(false);
+    const reset = vi.fn();
+
+    render(<ErrorRecoveryCard error={makeError()} reset={reset} />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "You're offline" })
+      ).toBeInTheDocument()
+    );
+    const retry = screen.getByRole("button", { name: "Try Again" });
+    expect(retry).toBeDisabled();
+    fireEvent.click(retry);
+    expect(reset).not.toHaveBeenCalled();
+
+    setOnline(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    expect(reset).toHaveBeenCalledTimes(1);
   });
 });
