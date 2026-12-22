@@ -39,6 +39,9 @@ export interface CartSummary {
 /** localStorage key for persisted cart state. */
 export const CART_STORAGE_KEY = "delego_cart_items";
 
+/** localStorage key for items saved for later. */
+export const SAVED_FOR_LATER_STORAGE_KEY = "delego_saved_for_later";
+
 export function isCartItem(item: unknown): item is CartItem {
   if (item === null || typeof item !== "object") return false;
   const candidate = item as Record<string, unknown>;
@@ -97,6 +100,33 @@ export function writeCartToStorage(items: CartItem[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Private mode or quota exceeded — in-memory state still updates.
+  }
+}
+
+/** Reads saved-for-later items from localStorage; returns [] on any error. */
+export function readSavedForLater(): CartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_FOR_LATER_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isCartItem);
+  } catch {
+    return [];
+  }
+}
+
+/** Persists saved-for-later items to localStorage; ignores failures silently. */
+export function writeSavedForLater(items: CartItem[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      SAVED_FOR_LATER_STORAGE_KEY,
+      JSON.stringify(items)
+    );
   } catch {
     // Private mode or quota exceeded — in-memory state still updates.
   }
