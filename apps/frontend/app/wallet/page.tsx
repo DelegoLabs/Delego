@@ -69,6 +69,7 @@ export default function WalletPage() {
     void refetchBalance();
     addNotification({
       type: "success",
+      category: "payments",
       title: `Payment received: ${payment.amount} ${payment.assetCode}`,
       message: `Sent from ${payment.from}.`,
       href: "/wallet",

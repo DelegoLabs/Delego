@@ -19,6 +19,7 @@ import {
 } from "../lib/quietHours";
 
 export type NotificationType = "info" | "success" | "warning" | "error";
+export type NotificationCategory = "approvals" | "payments" | "shipments";
 
 export type NotificationRetention = "7" | "30" | "90" | "all";
 
@@ -35,6 +36,8 @@ export interface AppNotification {
   href?: string;
   /** Optional delegation ID for threading (#604) */
   delegationId?: string;
+  /** Optional event category for notification-center filtering. */
+  category?: NotificationCategory;
   /** Severity level for Quiet Hours filtering (#602) */
   severity?: "routine" | "approval";
   /** Whether item was muted during quiet hours (#602) */
@@ -265,6 +268,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         message: notification.message,
         href: notification.href,
         delegationId: notification.delegationId,
+        category: notification.category,
         severity:
           notification.severity ||
           (notification.type === "error" ? "approval" : "routine"),

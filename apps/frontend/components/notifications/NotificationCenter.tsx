@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import type {
   AppNotification,
+  NotificationCategory,
   NotificationType,
 } from "../../hooks/useNotifications";
 import { useNotifications } from "../../hooks/useNotifications";
@@ -21,6 +22,35 @@ const TYPE_ICON: Record<NotificationType, string> = {
   warning: "⚠️",
   error: "⛔",
 };
+
+const NOTIFICATION_FILTERS: {
+  id: "all" | NotificationCategory;
+  label: string;
+}[] = [
+  { id: "all", label: "All" },
+  { id: "approvals", label: "Approvals" },
+  { id: "payments", label: "Payments" },
+  { id: "shipments", label: "Shipments" },
+];
+
+function inferNotificationCategory(
+  notification: AppNotification
+): NotificationCategory | undefined {
+  if (notification.category) return notification.category;
+  if (notification.severity === "approval") return "approvals";
+
+  const text = `${notification.href ?? ""} ${notification.title} ${notification.message ?? ""}`;
+  if (/\bapproval/i.test(text) || /\/approvals?(?:\/|$|\?)/i.test(text)) {
+    return "approvals";
+  }
+  if (/\b(payment|paid|payout|transaction)\b/i.test(text)) {
+    return "payments";
+  }
+  if (/\b(shipment|shipping|tracking|package|carrier|delivered)\b/i.test(text)) {
+    return "shipments";
+  }
+  return undefined;
+}
 
 interface NotificationItemProps {
   notification: AppNotification;
@@ -95,16 +125,23 @@ function NotificationItem({ notification, onClose }: NotificationItemProps) {
 interface NotificationStackItemProps {
   stack: NotificationStack;
   onClose: () => void;
+  categoryFilter: "all" | NotificationCategory;
 }
 
-function NotificationStackItem({ stack, onClose }: NotificationStackItemProps) {
-  const { markDelegationAsRead } = useNotifications();
+function NotificationStackItem({
+  stack,
+  onClose,
+  categoryFilter,
+}: NotificationStackItemProps) {
+  const { markAsRead, markDelegationAsRead } = useNotifications();
   const [expanded, setExpanded] = useState(false);
 
   const handleMarkStackRead = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (typeof markDelegationAsRead === "function") {
+    if (categoryFilter === "all" && typeof markDelegationAsRead === "function") {
       markDelegationAsRead(stack.delegationId);
+    } else {
+      stack.items.forEach((item) => markAsRead(item.id));
     }
   };
 
@@ -196,6 +233,10 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
     pruneNow,
   } = useNotifications();
   const panelRef = useRef<HTMLDivElement>(null);
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | NotificationCategory
+  >("all");
+  const [liveMessage, setLiveMessage] = useState("");
 
   useFocusTrap({ containerRef: panelRef, isActive: true });
 
@@ -206,7 +247,17 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
     }
   }, [pruneNow]);
 
-  const groupedEntries = groupNotifications(notifications, groupingEnabled);
+  const filteredNotifications =
+    categoryFilter === "all"
+      ? notifications
+      : notifications.filter(
+          (notification) =>
+            inferNotificationCategory(notification) === categoryFilter
+        );
+  const groupedEntries = groupNotifications(
+    filteredNotifications,
+    groupingEnabled
+  );
 
   return (
     <div
@@ -228,7 +279,10 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
           <button
             type="button"
             className="notification-center-action"
-            onClick={markAllAsRead}
+            onClick={() => {
+              markAllAsRead();
+              setLiveMessage("All notifications marked as read.");
+            }}
             disabled={unreadCount === 0}
           >
             Mark all read
@@ -255,6 +309,33 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
             Clear all
           </button>
         </div>
+      </div>
+
+      <div
+        className="notification-category-tabs"
+        role="group"
+        aria-label="Filter notifications"
+      >
+        {NOTIFICATION_FILTERS.map((filter) => (
+          <button
+            key={filter.id}
+            type="button"
+            className={`notification-category-tab${
+              categoryFilter === filter.id ? " active" : ""
+            }`}
+            aria-pressed={categoryFilter === filter.id}
+            onClick={() => setCategoryFilter(filter.id)}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="notification-status-message"
+        role="status"
+        aria-live="polite"
+      >
+        {liveMessage}
       </div>
 
       {mutedCount > 0 && (
@@ -310,12 +391,16 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
         </div>
       )}
 
-      {notifications.length === 0 ? (
+      {filteredNotifications.length === 0 ? (
         <div className="notification-empty">
           <span className="notification-empty-icon" aria-hidden="true">
             🔔
           </span>
-          <p className="notification-empty-text">You&apos;re all caught up</p>
+          <p className="notification-empty-text">
+            {notifications.length === 0
+              ? "You're all caught up"
+              : "No notifications in this category"}
+          </p>
         </div>
       ) : (
         <ul className="notification-list">
@@ -334,6 +419,7 @@ export function NotificationCenter({ onClose }: NotificationCenterProps) {
                 key={`stack-${entry.stack.delegationId}-${idx}`}
                 stack={entry.stack}
                 onClose={onClose}
+                categoryFilter={categoryFilter}
               />
             );
           })}
