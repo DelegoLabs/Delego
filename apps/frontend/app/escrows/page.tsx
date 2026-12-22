@@ -9,7 +9,7 @@ import { EscrowCard } from "../../components/escrows/EscrowCard";
 import { EscrowFilters } from "../../components/escrows/EscrowFilters";
 import { EscrowSummary } from "../../components/escrows/EscrowSummary";
 import { CopyViewLinkButton } from "../../components/filters/CopyViewLinkButton";
-import { Button } from "@delegolabs/ui";
+import { Button, EmptyState, WalletIcon } from "@delegolabs/ui";
 
 type EscrowStatus = Escrow["status"];
 
@@ -128,30 +128,29 @@ export default function EscrowsPage() {
 
       {/* Empty state */}
       {!loading && !error && visibleEscrows.length === 0 && (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "3rem 1rem",
-          }}
-        >
-          <p
-            style={{ margin: "0 0 0.5rem", fontWeight: 500, color: "#374151" }}
-          >
-            {escrows.length === 0
+        <EmptyState
+          icon={<WalletIcon size={28} />}
+          title={
+            escrows.length === 0
               ? t("empty.noEscrows")
-              : t("empty.noResults")}
-          </p>
-          <p style={{ margin: "0 0 1.5rem", fontSize: "0.875rem", color: "#6b7280" }}>
-            {escrows.length === 0
+              : t("empty.noResults")
+          }
+          description={
+            escrows.length === 0
               ? t("empty.noEscrowsDescription")
-              : t("empty.noResultsDescription")}
-          </p>
-          {escrows.length > 0 && (
-            <Button variant="secondary" onClick={clearFilters}>
-              {t("filters.clearFilters")}
-            </Button>
-          )}
-        </div>
+              : t("empty.noResultsDescription")
+          }
+          primaryAction={
+            escrows.length === 0
+              ? { label: "Browse the store", href: "/store" }
+              : { label: "Reset filters", onClick: clearFilters }
+          }
+          secondaryAction={
+            escrows.length === 0
+              ? { label: "View orders", href: "/orders" }
+              : undefined
+          }
+        />
       )}
 
       {/* Escrow list */}

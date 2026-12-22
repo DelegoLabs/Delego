@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@delegolabs/ui";
+import { Button, EmptyState, TrackingIcon } from "@delegolabs/ui";
 import type { PackageTrackingInfo } from "@delegolabs/types";
 import { useOrders } from "../../hooks/useOrders";
 import { isTerminal } from "../../lib/orders";
@@ -192,13 +192,27 @@ export default function TrackingPage() {
           </div>
         </section>
       ) : active.length === 0 ? (
-        <div className="card">
-          <p>
-            {selectedCarriers.size > 0
+        <EmptyState
+          icon={<TrackingIcon size={28} />}
+          title={
+            selectedCarriers.size > 0
               ? "No in-flight orders match the selected carrier."
-              : "No orders are currently in flight."}
-          </p>
-        </div>
+              : t("empty")
+          }
+          description={
+            selectedCarriers.size > 0
+              ? "Try a different carrier or clear the filter."
+              : "In-flight orders will appear here as they move through delivery."
+          }
+          primaryAction={
+            selectedCarriers.size > 0
+              ? {
+                  label: "Clear filter",
+                  onClick: () => setSelectedCarriers(new Set()),
+                }
+              : { label: "View all orders", href: "/orders" }
+          }
+        />
       ) : (
         <div className="grid">
           {active.map((order) => (
