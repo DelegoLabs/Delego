@@ -9,6 +9,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 
+vi.mock("../../lib/proposalUnreadCount", () => ({
+  fetchUnreadProposalCount: vi.fn().mockResolvedValue(null),
+}));
+
 function renderMobileNav(props: React.ComponentProps<typeof MobileNav>) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>

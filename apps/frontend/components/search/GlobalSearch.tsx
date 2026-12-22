@@ -255,7 +255,12 @@ export function GlobalSearch() {
       }}
     >
       <div className="global-search-input-wrap">
+        <label htmlFor="global-search-input" className="sr-only">
+          Search delegations, orders, and transactions
+        </label>
         <input
+          id="global-search-input"
+          name="search"
           type="search"
           role="searchbox"
           placeholder="Search delegations, orders, transactions..."

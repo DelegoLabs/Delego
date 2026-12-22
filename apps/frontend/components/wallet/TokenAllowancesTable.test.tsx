@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { TokenAllowancesTable, formatStroopsToDecimal } from "./TokenAllowancesTable";
@@ -165,12 +165,11 @@ describe("TokenAllowancesTable", () => {
     );
     fireEvent.click(screen.getByTestId("revoke-selected-btn"));
 
-    expect(screen.getByTestId("batch-revoke-modal")).toBeInTheDocument();
+    const modal = screen.getByTestId("batch-revoke-modal");
+    expect(modal).toBeInTheDocument();
     expect(screen.getByText("Revoke selected allowances")).toBeInTheDocument();
     expect(screen.getByText(/about to revoke 1 allowance/i)).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("batch-revoke-modal")).getByText("Escrow Contract")
-    ).toBeInTheDocument();
+    expect(within(modal).getByText("Escrow Contract")).toBeInTheDocument();
   });
 
   it("lists all selected entries in the modal", () => {

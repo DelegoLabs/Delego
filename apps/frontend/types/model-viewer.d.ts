@@ -11,6 +11,8 @@
  */
 import type { CSSProperties, DetailedHTMLProps, HTMLAttributes, Ref } from "react";
 
+import type * as React from "react";
+
 /** A subset of the model-viewer custom-element API used by this project. */
 export interface ModelViewerElement extends HTMLElement {
   /** URL of the glTF/GLB model to display. */
