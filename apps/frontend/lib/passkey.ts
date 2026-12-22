@@ -32,6 +32,23 @@ export function isWebAuthnSupported(): boolean {
   );
 }
 
+/**
+ * Detects whether this device has a built-in (platform) authenticator such as
+ * Touch ID, Face ID or Windows Hello. Resolves `false` when WebAuthn is absent,
+ * the browser does not implement the check, or the check rejects.
+ */
+export async function isPlatformAuthenticatorAvailable(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const publicKeyCredential = window.PublicKeyCredential;
+  const check = publicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable;
+  if (typeof check !== "function") return false;
+  try {
+    return await check.call(publicKeyCredential);
+  } catch {
+    return false;
+  }
+}
+
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 1) {
