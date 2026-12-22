@@ -1,8 +1,19 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayoutHistoryTable } from "../PayoutHistoryTable";
 import type { PayoutRecord } from "../../lib/merchantPayouts";
 import { downloadCsv } from "../../lib/csv";
+import { formatDateTime } from "../../lib/intl";
+
+function render(ui: ReactElement, locale = "en") {
+  return rtlRender(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 vi.mock("../../lib/csv", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/csv")>()),
@@ -85,5 +96,25 @@ describe("PayoutHistoryTable", () => {
     const lines = (content as string).split("\r\n");
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain("payout-02,order-2,2026-02-02T10:00:00.000Z,USDC,20.0000000,0.2000000,19.8000000");
+  });
+
+  it("formats settled timestamps using the active locale", () => {
+    const record = payout(1, { ledgerClosedAt: "2026-02-15T12:30:00Z" });
+    const expectedEn = formatDateTime(new Date(record.ledgerClosedAt), "en");
+    const expectedDe = formatDateTime(new Date(record.ledgerClosedAt), "de");
+    expect(expectedDe).not.toBe(expectedEn);
+
+    const { unmount } = render(
+      <PayoutHistoryTable payouts={[record]} networkId="testnet" />,
+      "en"
+    );
+    expect(screen.getByText(expectedEn)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <PayoutHistoryTable payouts={[record]} networkId="testnet" />,
+      "de"
+    );
+    expect(screen.getByText(expectedDe)).toBeInTheDocument();
   });
 });

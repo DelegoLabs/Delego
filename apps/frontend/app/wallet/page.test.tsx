@@ -6,7 +6,7 @@
  * are loading from Horizon.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import WalletPage from "./page";
 import messages from "../../messages/en.json";
