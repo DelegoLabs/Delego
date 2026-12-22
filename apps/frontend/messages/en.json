@@ -351,6 +351,17 @@
   "escrows": {
     "pageTitle": "Escrows",
     "pageDescription": "Track your active escrow agreements and monitor fund status on-chain.",
+    "detailActions": {
+      "toolbarLabel": "Escrow quick actions",
+      "release": "Release",
+      "confirmRelease": "Release the funds for this escrow? This action may be irreversible.",
+      "dispute": "Open dispute",
+      "disputeDisabled": "A dispute can only be opened for a funded escrow without an unresolved dispute.",
+      "refund": "Claim refund",
+      "confirmRefund": "Claim the timeout refund for this escrow?",
+      "refundDisabled": "A timeout refund is available only for funded escrows with a configured contract and timeout.",
+      "resolutionDeadline": "Dispute Resolution Deadline"
+    },
     "filters": {
       "searchPlaceholder": "Search by escrow, order, buyer, or seller",
       "searchAriaLabel": "Search escrows",

@@ -352,6 +352,17 @@
   "escrows": {
     "pageTitle": "Treuhandkonten",
     "pageDescription": "Verfolge deine aktiven Treuhandvereinbarungen und überwache den Fondsstatus on-chain.",
+    "detailActions": {
+      "toolbarLabel": "Schnellaktionen für Treuhand",
+      "release": "Freigeben",
+      "confirmRelease": "Gelder für dieses Treuhandkonto freigeben? Diese Aktion kann nicht rückgängig gemacht werden.",
+      "dispute": "Streitfall eröffnen",
+      "disputeDisabled": "Ein Streitfall kann nur für ein finanziertes Treuhandkonto ohne ungelösten Streitfall eröffnet werden.",
+      "refund": "Rückerstattung anfordern",
+      "confirmRefund": "Möchtest du die Rückerstattung nach Fristablauf für dieses Treuhandkonto anfordern?",
+      "refundDisabled": "Eine Rückerstattung nach Fristablauf ist nur für finanzierte Treuhandkonten mit konfiguriertem Vertrag und Zeitlimit verfügbar.",
+      "resolutionDeadline": "Frist zur Streitbeilegung"
+    },
     "filters": {
       "searchPlaceholder": "Nach Treuhand, Bestellung, Käufer oder Verkäufer suchen",
       "searchAriaLabel": "Treuhandkonten durchsuchen",
