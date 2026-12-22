@@ -1,7 +1,18 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import { AgentMemoryTable } from "./AgentMemoryTable";
 import type { AgentMemoryItem } from "../../lib/agentMemory";
+import { formatDate } from "../../lib/intl";
+
+function renderWithLocale(ui: ReactElement, locale = "en") {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 const memories: AgentMemoryItem[] = [
   {
@@ -24,7 +35,7 @@ const memories: AgentMemoryItem[] = [
 
 describe("AgentMemoryTable", () => {
   it("renders rows with category badges and filters by search", () => {
-    render(<AgentMemoryTable memories={memories} onDelete={vi.fn()} />);
+    renderWithLocale(<AgentMemoryTable memories={memories} onDelete={vi.fn()} />);
     const table = screen.getByRole("table");
     expect(within(table).getByText("Personal")).toBeInTheDocument();
     expect(within(table).getByText("Preference")).toBeInTheDocument();
@@ -38,7 +49,7 @@ describe("AgentMemoryTable", () => {
 
   it("removes a row optimistically before onDelete resolves", () => {
     const onDelete = vi.fn(() => new Promise<void>(() => {}));
-    render(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
+    renderWithLocale(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Delete memory Shoe size" })
@@ -49,7 +60,7 @@ describe("AgentMemoryTable", () => {
 
   it("restores the row and shows an error when onDelete rejects", async () => {
     const onDelete = vi.fn(() => Promise.reject(new Error("nope")));
-    render(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
+    renderWithLocale(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
 
     await act(async () => {
       fireEvent.click(
@@ -62,7 +73,7 @@ describe("AgentMemoryTable", () => {
 
   it("confirms before clearing all memories", async () => {
     const onDelete = vi.fn(() => Promise.resolve());
-    render(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
+    renderWithLocale(<AgentMemoryTable memories={memories} onDelete={onDelete} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear All Memories" }));
     const dialog = screen.getByRole("alertdialog");
@@ -86,7 +97,7 @@ describe("AgentMemoryTable", () => {
   });
 
   it("filters memories with category filter chips", () => {
-    render(<AgentMemoryTable memories={memories} onDelete={vi.fn()} />);
+    renderWithLocale(<AgentMemoryTable memories={memories} onDelete={vi.fn()} />);
 
     const group = screen.getByRole("group", { name: "Filter by category" });
     const allChip = within(group).getByRole("button", { name: "All" });
@@ -118,7 +129,7 @@ describe("AgentMemoryTable", () => {
 
   it("edits and saves a memory value inline with accessible labels", async () => {
     const onUpdate = vi.fn(() => Promise.resolve());
-    render(
+    renderWithLocale(
       <AgentMemoryTable
         memories={memories}
         onDelete={vi.fn()}
@@ -144,7 +155,7 @@ describe("AgentMemoryTable", () => {
 
   it("cancels inline editing without calling onUpdate", () => {
     const onUpdate = vi.fn(() => Promise.resolve());
-    render(
+    renderWithLocale(
       <AgentMemoryTable
         memories={memories}
         onDelete={vi.fn()}
@@ -168,7 +179,7 @@ describe("AgentMemoryTable", () => {
 
   it("reverts the value and shows an error when onUpdate rejects", async () => {
     const onUpdate = vi.fn(() => Promise.reject(new Error("failed")));
-    render(
+    renderWithLocale(
       <AgentMemoryTable
         memories={memories}
         onDelete={vi.fn()}
@@ -188,5 +199,28 @@ describe("AgentMemoryTable", () => {
 
     expect(screen.getByText("Patagonia")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/reverted/);
+  });
+
+  it("formats updatedAt dates according to the active next-intl locale", () => {
+    const sampleDate = "2026-09-01T12:00:00Z";
+    const localizedMemories: AgentMemoryItem[] = [
+      { ...memories[0]!, updatedAt: sampleDate },
+    ];
+
+    const { unmount } = renderWithLocale(
+      <AgentMemoryTable memories={localizedMemories} onDelete={vi.fn()} />,
+      "en"
+    );
+    const expectedEn = formatDate(new Date(sampleDate), "en");
+    expect(screen.getByText(expectedEn)).toBeInTheDocument();
+    unmount();
+
+    renderWithLocale(
+      <AgentMemoryTable memories={localizedMemories} onDelete={vi.fn()} />,
+      "de"
+    );
+    const expectedDe = formatDate(new Date(sampleDate), "de");
+    expect(expectedDe).not.toBe(expectedEn);
+    expect(screen.getByText(expectedDe)).toBeInTheDocument();
   });
 });

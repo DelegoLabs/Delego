@@ -1,8 +1,19 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayoutHistoryTable } from "../PayoutHistoryTable";
 import type { PayoutRecord } from "../../lib/merchantPayouts";
 import { downloadCsv } from "../../lib/csv";
+import { formatDateTime } from "../../lib/intl";
+
+function renderWithLocale(ui: ReactElement, locale = "en") {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 vi.mock("../../lib/csv", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/csv")>()),
@@ -31,7 +42,7 @@ afterEach(() => {
 
 describe("PayoutHistoryTable", () => {
   it("uses a sticky header and scroll-shadow wrapper", () => {
-    render(<PayoutHistoryTable payouts={[payout(1)]} networkId="testnet" />);
+    renderWithLocale(<PayoutHistoryTable payouts={[payout(1)]} networkId="testnet" />);
 
     const table = screen.getByRole("table");
     expect(table.parentElement).toHaveClass("table-scroll-shadow");
@@ -39,7 +50,7 @@ describe("PayoutHistoryTable", () => {
   });
 
   it("shows gross, fee deduction and net payout per row and in the totals", () => {
-    render(<PayoutHistoryTable payouts={[payout(1), payout(2)]} networkId="testnet" />);
+    renderWithLocale(<PayoutHistoryTable payouts={[payout(1), payout(2)]} networkId="testnet" />);
     const row = screen.getByTestId("payout-row-payout-01");
     expect(within(row).getByText("20.0000000")).toBeInTheDocument();
     expect(within(row).getByText("−0.2000000")).toBeInTheDocument();
@@ -51,7 +62,7 @@ describe("PayoutHistoryTable", () => {
   });
 
   it("deep-links transaction hashes to Stellar Expert and offers copy", () => {
-    render(<PayoutHistoryTable payouts={[payout(1)]} networkId="mainnet" />);
+    renderWithLocale(<PayoutHistoryTable payouts={[payout(1)]} networkId="mainnet" />);
     const link = screen.getByRole("link", { name: "Stellar Expert" });
     expect(link).toHaveAttribute("href", `https://stellar.expert/explorer/public/tx/${HASH}`);
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -60,7 +71,7 @@ describe("PayoutHistoryTable", () => {
 
   it("paginates newest first", () => {
     const payouts = Array.from({ length: 5 }, (_, i) => payout(i + 1));
-    render(<PayoutHistoryTable payouts={payouts} networkId="testnet" pageSize={2} />);
+    renderWithLocale(<PayoutHistoryTable payouts={payouts} networkId="testnet" pageSize={2} />);
     expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
     expect(screen.getByTestId("payout-row-payout-05")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -70,7 +81,7 @@ describe("PayoutHistoryTable", () => {
 
   it("filters by date and exports only the filtered rows", () => {
     const download = vi.mocked(downloadCsv);
-    render(
+    renderWithLocale(
       <PayoutHistoryTable payouts={[payout(1), payout(2), payout(3)]} networkId="testnet" />
     );
     fireEvent.change(screen.getByLabelText("From (UTC)"), { target: { value: "2026-02-02" } });
@@ -85,5 +96,25 @@ describe("PayoutHistoryTable", () => {
     const lines = (content as string).split("\r\n");
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain("payout-02,order-2,2026-02-02T10:00:00.000Z,USDC,20.0000000,0.2000000,19.8000000");
+  });
+
+  it("formats settledAt timestamps using the active next-intl locale", () => {
+    const record = payout(1, { ledgerClosedAt: "2026-02-15T12:30:00Z" });
+    const expectedEn = formatDateTime(new Date("2026-02-15T12:30:00Z"), "en");
+    const expectedDe = formatDateTime(new Date("2026-02-15T12:30:00Z"), "de");
+    expect(expectedDe).not.toBe(expectedEn);
+
+    const { unmount } = renderWithLocale(
+      <PayoutHistoryTable payouts={[record]} networkId="testnet" />,
+      "en"
+    );
+    expect(screen.getByText(expectedEn)).toBeInTheDocument();
+    unmount();
+
+    renderWithLocale(
+      <PayoutHistoryTable payouts={[record]} networkId="testnet" />,
+      "de"
+    );
+    expect(screen.getByText(expectedDe)).toBeInTheDocument();
   });
 });

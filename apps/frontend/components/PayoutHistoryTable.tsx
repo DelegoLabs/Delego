@@ -7,8 +7,10 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
 import { CopyButton } from "./wallet/CopyButton";
 import { downloadCsv } from "../lib/csv";
+import { formatDateTime } from "../lib/intl";
 import type { PayoutRecord } from "../lib/merchantPayouts";
 import type { NetworkId } from "../lib/networks";
 import {
@@ -46,6 +48,7 @@ export function PayoutHistoryTable({
   networkId,
   pageSize = 20,
 }: PayoutHistoryTableProps) {
+  const locale = useLocale();
   const [range, setRange] = useState<PayoutDateRange>({});
   const [page, setPage] = useState(0);
 
@@ -173,7 +176,7 @@ export function PayoutHistoryTable({
                     </td>
                     <td style={cell}>
                       <time dateTime={row.settledAt}>
-                        {new Date(row.settledAt).toLocaleString()}
+                        {formatDateTime(new Date(row.settledAt), locale)}
                       </time>
                     </td>
                     <td style={cell}>{row.tokenSymbol}</td>

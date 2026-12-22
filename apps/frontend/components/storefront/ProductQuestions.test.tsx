@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductQuestions } from "./ProductQuestions";
+import { formatDate } from "../../lib/intl";
 import {
   fetchProductQuestions,
   submitProductAnswer,
@@ -31,6 +34,14 @@ const question: ProductQuestion = {
   answers: [],
   createdAt: "2026-10-20T12:00:00.000Z",
 };
+
+function renderWithLocale(ui: ReactElement, locale = "en") {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 describe("ProductQuestions", () => {
   beforeEach(() => {
@@ -63,7 +74,7 @@ describe("ProductQuestions", () => {
       },
     ]);
 
-    render(
+    renderWithLocale(
       <ProductQuestions
         productId="product-1"
         productName="Blue Mug"
@@ -87,7 +98,7 @@ describe("ProductQuestions", () => {
     wallet.status = "connected";
     vi.mocked(submitProductQuestion).mockResolvedValue(question);
 
-    render(
+    renderWithLocale(
       <ProductQuestions
         productId="product-1"
         productName="Blue Mug"
@@ -122,7 +133,7 @@ describe("ProductQuestions", () => {
       answeredAt: "2026-10-22T12:00:00.000Z",
     });
 
-    render(
+    renderWithLocale(
       <ProductQuestions
         productId="product-1"
         productName="Blue Mug"
@@ -148,7 +159,7 @@ describe("ProductQuestions", () => {
   });
 
   it("asks visitors to connect before posting a question", async () => {
-    render(
+    renderWithLocale(
       <ProductQuestions
         productId="product-1"
         productName="Blue Mug"
@@ -198,7 +209,7 @@ describe("ProductQuestions", () => {
       },
     ]);
 
-    render(
+    renderWithLocale(
       <ProductQuestions
         productId="product-1"
         productName="Blue Mug"
@@ -234,5 +245,53 @@ describe("ProductQuestions", () => {
       "What is the capacity?",
       "Is it dishwasher safe?",
     ]);
+  });
+
+  it("formats question and answer dates using the active next-intl locale", async () => {
+    const qDate = "2026-10-20T12:00:00.000Z";
+    const aDate = "2026-10-21T12:00:00.000Z";
+    vi.mocked(fetchProductQuestions).mockResolvedValue([
+      {
+        ...question,
+        createdAt: qDate,
+        answers: [
+          {
+            authorAddress: "GMERCHANT",
+            isMerchant: true,
+            answerText: "Yes, blue is in stock.",
+            answeredAt: aDate,
+          },
+        ],
+      },
+    ]);
+
+    const qEn = formatDate(new Date(qDate), "en");
+    const aEn = formatDate(new Date(aDate), "en");
+    const qDe = formatDate(new Date(qDate), "de");
+    const aDe = formatDate(new Date(aDate), "de");
+    expect(qDe).not.toBe(qEn);
+
+    const { unmount } = renderWithLocale(
+      <ProductQuestions
+        productId="product-1"
+        productName="Blue Mug"
+        merchantAddress="GMERCHANT"
+      />,
+      "en"
+    );
+    expect(await screen.findByText(new RegExp(qEn))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(aEn))).toBeInTheDocument();
+    unmount();
+
+    renderWithLocale(
+      <ProductQuestions
+        productId="product-1"
+        productName="Blue Mug"
+        merchantAddress="GMERCHANT"
+      />,
+      "de"
+    );
+    expect(await screen.findByText(new RegExp(qDe.replace(/\./g, "\\.")))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(aDe.replace(/\./g, "\\.")))).toBeInTheDocument();
   });
 });

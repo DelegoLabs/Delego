@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useLocale } from "next-intl";
 import { useWallet } from "../../hooks/useWallet";
+import { formatDate } from "../../lib/intl";
 import {
   fetchProductQuestions,
   submitProductAnswer,
@@ -44,6 +46,7 @@ export function ProductQuestions({
   productName,
   merchantAddress,
 }: ProductQuestionsProps) {
+  const locale = useLocale();
   const askFormId = useId();
   const sortSelectId = useId();
   const { address, status, connect } = useWallet();
@@ -218,7 +221,7 @@ export function ProductQuestions({
             </span>
           )}
           {answer.answeredAt &&
-            ` · ${new Date(answer.answeredAt).toLocaleDateString()}`}
+            ` · ${formatDate(new Date(answer.answeredAt), locale)}`}
         </small>
       </div>
     );
@@ -394,7 +397,7 @@ export function ProductQuestions({
                 Asked by {question.askerAddress.slice(0, 6)}…
                 {question.askerAddress.slice(-4)}
                 {question.createdAt &&
-                  ` · ${new Date(question.createdAt).toLocaleDateString()}`}
+                  ` · ${formatDate(new Date(question.createdAt), locale)}`}
               </small>
               {question.answers.map(renderAnswer)}
               {isMerchant && (
