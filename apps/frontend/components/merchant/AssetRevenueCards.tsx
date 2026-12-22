@@ -1,6 +1,5 @@
-"client";
+"use client";
 
-import React from "react";
 import { Card } from "@delegolabs/ui";
 import { AssetRevenueBreakdown } from "@delegolabs/types";
 import { stroopsToDisplay } from "../../lib/merchantPayouts";

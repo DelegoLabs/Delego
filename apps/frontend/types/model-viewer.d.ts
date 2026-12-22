@@ -28,7 +28,7 @@ export interface ModelViewerElement extends HTMLElement {
   "camera-controls": boolean;
 }
 
-declare global {
+declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
       /**

@@ -2,7 +2,6 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import * as axeMatchers from "vitest-axe/matchers";
 import { axe } from "vitest-axe";
 import { APP_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import en from "../../messages/en.json";
@@ -27,7 +26,6 @@ function Layout() {
 
 const LABEL = en.nav.skipToContent;
 
-expect.extend(axeMatchers);
 
 describe("SkipToContent", () => {
   afterEach(() => {
@@ -106,14 +104,14 @@ describe("SkipToContent", () => {
       const { container } = render(<Layout />);
       const results = await axe(container, options);
       expect(results.violations.filter((v) => v.id === "skip-link")).toEqual([]);
-      expect(results).toHaveNoViolations();
+      expect(results.violations).toEqual([]);
     });
 
     it("has no violations while the link is focused", async () => {
       const user = userEvent.setup();
       const { container } = render(<Layout />);
       await user.tab();
-      expect(await axe(container, options)).toHaveNoViolations();
+      expect((await axe(container, options)).violations).toEqual([]);
     });
 
     it("has no violations after focus moves to the main landmark", async () => {
@@ -121,7 +119,7 @@ describe("SkipToContent", () => {
       const { container } = render(<Layout />);
       await user.tab();
       await user.keyboard("{Enter}");
-      expect(await axe(container, options)).toHaveNoViolations();
+      expect((await axe(container, options)).violations).toEqual([]);
     });
   });
 });
