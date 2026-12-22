@@ -19,6 +19,7 @@ type NavigatorWithConnection = Navigator & {
 };
 
 const STORAGE_KEY = "delego-data-saver-mode";
+const MODE_CHANGE_EVENT = "delego:data-saver-mode-change";
 
 /** Connection types treated as slow enough to auto-enable reduced mode. */
 const SLOW_EFFECTIVE_TYPES = new Set(["slow-2g", "2g"]);
@@ -50,6 +51,10 @@ function readStoredMode(): DataSaverMode {
   }
 }
 
+function isDataSaverMode(value: unknown): value is DataSaverMode {
+  return value === "auto" || value === "on" || value === "off";
+}
+
 export interface UseDataSaverReturn {
   /** The user's stored preference: "auto" (follow the connection), "on", or "off". */
   mode: DataSaverMode;
@@ -76,12 +81,28 @@ export function useDataSaver(): UseDataSaverReturn {
     setModeState(readStoredMode());
     setConnectionIsSlow(detectSlowConnection());
 
-    const connection = getConnection();
-    if (!connection?.addEventListener) return;
+    function handleModeChange(event: Event) {
+      const next = (event as CustomEvent<unknown>).detail;
+      if (isDataSaverMode(next)) setModeState(next);
+    }
 
+    function handleStorageChange(event: StorageEvent) {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        setModeState(readStoredMode());
+      }
+    }
+
+    window.addEventListener(MODE_CHANGE_EVENT, handleModeChange);
+    window.addEventListener("storage", handleStorageChange);
+
+    const connection = getConnection();
     const handleChange = () => setConnectionIsSlow(detectSlowConnection());
-    connection.addEventListener("change", handleChange);
-    return () => connection.removeEventListener?.("change", handleChange);
+    connection?.addEventListener?.("change", handleChange);
+    return () => {
+      window.removeEventListener(MODE_CHANGE_EVENT, handleModeChange);
+      window.removeEventListener("storage", handleStorageChange);
+      connection?.removeEventListener?.("change", handleChange);
+    };
   }, []);
 
   const setMode = useCallback((next: DataSaverMode) => {
@@ -90,6 +111,9 @@ export function useDataSaver(): UseDataSaverReturn {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
       /* ignore */
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(MODE_CHANGE_EVENT, { detail: next }));
     }
   }, []);
 

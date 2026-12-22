@@ -1349,6 +1349,15 @@ body.font-sans-system {
   }
 }
 
+html[data-data-saver="true"] *,
+html[data-data-saver="true"] *::before,
+html[data-data-saver="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Onboarding */
 .onboarding-page {
   display: flex;
@@ -1925,6 +1934,7 @@ body.font-sans-system {
 }
 
 .data-saver-chip {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -1935,6 +1945,79 @@ body.font-sans-system {
   background: var(--color-accent-bg, #eff6ff);
   color: var(--color-accent, #2563eb);
   border: 1px solid var(--color-accent, #2563eb);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.data-saver-chip-status {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.data-saver-control {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.data-saver-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.875rem;
+  color: var(--color-text-primary, #111827);
+  background: var(--color-bg-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px var(--color-shadow, rgba(0, 0, 0, 0.12));
+  font-size: 0.8125rem;
+}
+
+.data-saver-popover-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.data-saver-popover-heading span {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 0.75rem;
+}
+
+.data-saver-popover p {
+  margin: 0.625rem 0 0.375rem;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.data-saver-popover ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.data-saver-popover li + li {
+  margin-top: 0.25rem;
+}
+
+.data-saver-popover-toggle {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.625rem;
+  color: var(--color-text-on-primary, #fff);
+  background: var(--color-primary, #2563eb);
+  border: 0;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-saver-popover-toggle:focus-visible,
+.data-saver-chip:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
 }
 
 .approval-price-hint {
