@@ -274,7 +274,14 @@
   },
   "analytics": {
     "title": "Analytics",
-    "subtitle": "Compare delegation policies and view aggregate spending data"
+    "subtitle": "Compare delegation policies and view aggregate spending data",
+    "preview": {
+      "title": "No orders yet",
+      "description": "Explore what your analytics dashboard tracks with illustrative sample data.",
+      "enable": "Preview with sample data",
+      "disable": "Turn off sample preview",
+      "activeNotice": "Sample preview is on. These values are illustrative and do not affect your account."
+    }
   },
   "notFound": {
     "description": "The page you're looking for doesn't exist.",

@@ -274,7 +274,14 @@
   },
   "analytics": {
     "title": "Analysen",
-    "subtitle": "Vergleiche Delegationsrichtlinien und sieh dir aggregierte Ausgabendaten an"
+    "subtitle": "Vergleiche Delegationsrichtlinien und sieh dir aggregierte Ausgabendaten an",
+    "preview": {
+      "title": "Noch keine Bestellungen",
+      "description": "Entdecke anhand beispielhafter Daten, welche Informationen dein Analytics-Dashboard zeigt.",
+      "enable": "Beispieldaten ansehen",
+      "disable": "Beispielvorschau schließen",
+      "activeNotice": "Die Beispielvorschau ist aktiv. Die Werte sind illustrativ und wirken sich nicht auf dein Konto aus."
+    }
   },
   "notFound": {
     "description": "Die gesuchte Seite existiert nicht.",
