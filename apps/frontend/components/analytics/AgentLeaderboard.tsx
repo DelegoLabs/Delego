@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Order, Delegation } from "@delegolabs/types";
 import { Amount } from "@delegolabs/ui";
 import { useCurrency } from "../../hooks/useCurrency";
+import { computeAgentLeaderboard } from "../../lib/agentLeaderboard";
 
 export interface AgentLeaderboardProps {
   orders: Order[];
@@ -21,57 +22,7 @@ export function AgentLeaderboard({ orders, delegations }: AgentLeaderboardProps)
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
 
   const agentsData = useMemo(() => {
-    const agentMap = new Map<string, any>();
-    
-    // Process delegations
-    for (const del of delegations) {
-      if (!agentMap.has(del.agentId)) {
-        agentMap.set(del.agentId, {
-          agentId: del.agentId,
-          tasks: 0,
-          approvedCount: 0,
-          totalSpent: 0n,
-          avgSavings: 0n,
-          activeDelegations: 0
-        });
-      }
-      const data = agentMap.get(del.agentId);
-      if (del.status === "active") {
-        data.activeDelegations += 1;
-      }
-    }
-
-    // Process orders (agentId is assumed to be associated, if it's stored on order or delegation)
-    // Note: Order might not have agentId directly, it might be delegationId.
-    // If order has delegationId, we map it to agentId.
-    const delegationAgentMap = new Map(delegations.map(d => [d.id, d.agentId]));
-
-    for (const order of orders) {
-      const orderAgentId = (order as any).agentId || delegationAgentMap.get(order.delegationId);
-      if (!orderAgentId) continue;
-
-      if (!agentMap.has(orderAgentId)) {
-        agentMap.set(orderAgentId, {
-          agentId: orderAgentId,
-          tasks: 0,
-          approvedCount: 0,
-          totalSpent: 0n,
-          avgSavings: 0n,
-          activeDelegations: 0
-        });
-      }
-      const data = agentMap.get(orderAgentId);
-      data.tasks += 1;
-      if (order.status === "approved" || order.status === "fulfilled" || order.status === "settled" || order.status === "escrowed") {
-        data.approvedCount += 1;
-        data.totalSpent += order.totalStroops;
-      }
-    }
-
-    const rows = Array.from(agentMap.values()).map(row => ({
-      ...row,
-      successRate: row.tasks > 0 ? row.approvedCount / row.tasks : 0,
-    }));
+    const rows = computeAgentLeaderboard(orders, delegations);
 
     return rows.sort((a, b) => {
       let delta = 0;

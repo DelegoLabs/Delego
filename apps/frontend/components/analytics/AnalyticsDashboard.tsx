@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
 import type { Delegation, Order } from "@delegolabs/types";
 import { Card } from "@delegolabs/ui";
 import { api } from "../../lib/api";
@@ -19,6 +19,13 @@ import { StaleBadge } from "../offline/StaleBadge";
 import type { SpendingOverview as SpendingOverviewType } from "../../hooks/useAnalytics";
 import type { SpendingCategoryRange } from "../../lib/spendingByCategory";
 import { WidgetBoundary } from "../dashboard/WidgetBoundary";
+import {
+  analyticsExportToCsv,
+  analyticsExportToJson,
+  buildAnalyticsExportData,
+} from "../../lib/analyticsExport";
+import { downloadBlob } from "../../lib/download";
+import { downloadCsv } from "../../lib/csv";
 
 const OVERVIEW_MIN_HEIGHT = "12rem";
 const CHART_MIN_HEIGHT = "20rem";
@@ -185,6 +192,63 @@ function UtilizationWidget() {
   );
 }
 
+function AnalyticsExport({
+  range,
+  spendingCategoryRange,
+}: {
+  range: AnalyticsRange;
+  spendingCategoryRange: SpendingCategoryRange;
+}) {
+  const orders = use(loadOrders());
+  const delegations = use(loadDelegations());
+  const [format, setFormat] = useState("");
+
+  function exportData(selectedFormat: string) {
+    if (!selectedFormat) return;
+
+    const data = buildAnalyticsExportData(
+      orders,
+      delegations,
+      range,
+      spendingCategoryRange
+    );
+    const timestamp = new Date().toISOString().slice(0, 10);
+    if (selectedFormat === "csv") {
+      downloadCsv(
+        `delego-analytics-${timestamp}.csv`,
+        analyticsExportToCsv(data)
+      );
+    } else {
+      downloadBlob(
+        `delego-analytics-${timestamp}.json`,
+        new Blob([analyticsExportToJson(data)], {
+          type: "application/json;charset=utf-8;",
+        })
+      );
+    }
+    setFormat("");
+  }
+
+  return (
+    <label className="analytics-export">
+      <span>Export Analytics</span>
+      <select
+        aria-label="Export Analytics"
+        value={format}
+        onChange={(event) => {
+          const selectedFormat = event.target.value;
+          setFormat(selectedFormat);
+          exportData(selectedFormat);
+        }}
+      >
+        <option value="">Choose format</option>
+        <option value="csv">CSV</option>
+        <option value="json">JSON</option>
+      </select>
+    </label>
+  );
+}
+
 export interface AnalyticsDashboardProps {
   range: AnalyticsRange;
   locale: string;
@@ -216,6 +280,12 @@ export function AnalyticsDashboard({
 }: AnalyticsDashboardProps) {
   return (
     <div className="analytics-dashboard">
+      <WidgetBoundary name="Analytics export" minHeight="3rem">
+        <AnalyticsExport
+          range={range}
+          spendingCategoryRange={spendingCategoryRange}
+        />
+      </WidgetBoundary>
       <StaleBadge
         family="analytics"
         stale={stale}
