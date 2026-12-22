@@ -137,21 +137,14 @@ export default function ApprovalsPage() {
         <div className="header-row">
           <div>
             <h1>Approvals</h1>
-            <p
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.375rem",
-                flexWrap: "wrap",
-              }}
-            >
+            <p>
               Review high-value orders (over{" "}
               <Amount
                 stroops={HIGH_VALUE_THRESHOLD_STROOPS}
                 currency={currencyId}
                 xlmUsdRate={rate?.xlmUsdRate}
               />
-              ) that require your sign-off before they proceed
+              ) that require your sign-off before they proceed{" "}
               <HelpLink concept="approval" />
             </p>
           </div>
