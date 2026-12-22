@@ -1,20 +1,10 @@
-/// <reference path="./vitest-axe.d.ts" />
 import "@testing-library/jest-dom";
 import "fake-indexeddb/auto";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import * as axeModule from "vitest-axe";
+import * as axeMatchers from "vitest-axe/matchers";
 import { server } from "../mocks/server";
 
-// `vitest-axe`'s pinned version does not expose a `vitest-axe/matchers`
-// subpath, so pull the matchers off the root module. Handle both the
-// default-export shape (`{ default: { toHaveNoViolations } }`) and the
-// named-export shape (`{ toHaveNoViolations }`).
-const axeMatchers =
-  (axeModule as { default?: Record<string, unknown> }).default ??
-  (axeModule as unknown as Record<string, unknown>);
-
 expect.extend(axeMatchers);
-
 // Ensure Node Uint8Array/ArrayBuffer instances pass in JSDOM environment for @stellar/stellar-sdk.
 //
 // jsdom installs its *own* `Uint8Array`/`ArrayBuffer` intrinsics on the shared
@@ -199,7 +189,23 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
  * files layer scenario handlers on top with `server.use(...)` and MSW resets
  * to these defaults in `afterEach` via `resetHandlers`.
  */
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "bypass" });
+
+  // jsdom installs its own `AbortController`, but `fetch` is Node's undici
+  // implementation. Passing a jsdom signal to undici throws before MSW can
+  // intercept the request. Drop the signal in tests; components still check
+  // `signal.aborted` before applying results, so abort semantics stay intact.
+  const interceptedFetch = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.signal) {
+      const nextInit = { ...init };
+      delete nextInit.signal;
+      return interceptedFetch(input, nextInit);
+    }
+    return interceptedFetch(input, init);
+  }) as typeof fetch;
+});
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

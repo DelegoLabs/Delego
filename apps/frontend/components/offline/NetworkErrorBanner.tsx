@@ -7,7 +7,7 @@ export interface NetworkErrorBannerProps {
   error: string | null;
   /** Whether a retry attempt is currently in progress */
   isRetrying?: boolean;
-  /** Callback triggered when the user clicks the Retry button */
+  /** Callback triggered when the user clicks the "Try again" button */
   onRetry: () => void;
   /** Optional dismissal handler */
   onDismiss?: () => void;
@@ -80,7 +80,7 @@ export function NetworkErrorBanner({
             disabled={isOffline || isRetrying}
             className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isRetrying ? "Retrying..." : "Retry"}
+            {isRetrying ? "Retrying…" : "Try again"}
           </button>
 
           {onDismiss && (

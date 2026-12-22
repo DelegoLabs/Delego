@@ -9,6 +9,9 @@
  *
  * Extend `ModelViewerElement` as additional properties are consumed.
  */
+import type { CSSProperties, DetailedHTMLProps, HTMLAttributes, Ref } from "react";
+
+import type * as React from "react";
 
 /** A subset of the model-viewer custom-element API used by this project. */
 export interface ModelViewerElement extends HTMLElement {
@@ -28,22 +31,24 @@ export interface ModelViewerElement extends HTMLElement {
   "camera-controls": boolean;
 }
 
-declare global {
+// React 19 moved the JSX namespace into the React module, so augment
+// `react` rather than the removed global JSX namespace.
+declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
       /**
        * Google's `<model-viewer>` web component.
        * https://modelviewer.dev/
        */
-      "model-viewer": React.DetailedHTMLProps<
-        React.HTMLAttributes<ModelViewerElement> & {
+      "model-viewer": DetailedHTMLProps<
+        HTMLAttributes<ModelViewerElement> & {
           src?: string;
           alt?: string;
           "auto-rotate"?: string;
           "camera-controls"?: boolean;
           poster?: string;
-          style?: React.CSSProperties;
-          ref?: React.Ref<ModelViewerElement>;
+          style?: CSSProperties;
+          ref?: Ref<ModelViewerElement>;
         },
         ModelViewerElement
       >;

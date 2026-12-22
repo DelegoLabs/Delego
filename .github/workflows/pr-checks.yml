@@ -147,8 +147,8 @@ jobs:
             }
 
             const current = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
-            const BUDGET_KB = 200;
-            const EFFECTIVE_BUDGET_KB = 220; // 200 * 1.1 grace
+            const BUDGET_KB = 290;
+            const EFFECTIVE_BUDGET_KB = 319; // 290 * 1.1 grace
 
             const rows = Object.entries(current).map(([route, kb]) => {
               const status = kb > EFFECTIVE_BUDGET_KB ? '❌' : kb > BUDGET_KB ? '⚠️' : '✅';

@@ -1,11 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
-import {
-  ProposalComparisonCard,
-  type ProposalComparisonMatrix,
-} from "./ProposalComparisonCard";
-import type { PurchaseProposal } from "../../types/proposal";
+import { ProposalComparisonCard, type ProposalComparisonMatrix } from "./ProposalComparisonCard";
 
 function makeMatrix(): ProposalComparisonMatrix {
   return {

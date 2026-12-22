@@ -30,7 +30,7 @@ function flatten(obj, prefix = "") {
 
 function loadLocale(locale) {
   const raw = readFileSync(path.join(messagesDir, `${locale}.json`), "utf8");
-  return JSON.parse(raw);
+  return JSON.parse(raw.replace(/^\uFEFF/, ""));
 }
 
 const baseline = loadLocale(baselineLocale);

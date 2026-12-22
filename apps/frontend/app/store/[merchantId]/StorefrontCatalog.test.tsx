@@ -122,7 +122,10 @@ describe("StorefrontCatalog infinite scrolling", () => {
     expect(screen.getByText("Product 12")).toBeInTheDocument();
     expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
 
-    await act(async () => IntersectionObserverMock.instances[0].trigger());
+    // Synchronous act flushes the state update that shows the skeleton while
+    // leaving the component's yield timer pending, so the assertion below is
+    // not racing that timer.
+    act(() => IntersectionObserverMock.instances[0].trigger());
     expect(screen.getByLabelText("Loading more products")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByText("Product 13")).toBeInTheDocument()

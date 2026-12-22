@@ -47,6 +47,51 @@ export function calculateSpendHeadroom(
   };
 }
 
+export interface PostPurchaseImpact {
+  /** Remaining delegation budget after the purchase, clamped at 0. */
+  remainingAfter: bigint;
+  /** Percentage of the delegation limit consumed by the purchase (0-100). */
+  consumedPct: number;
+  /** True when the purchase would consume more than 80% of the limit. */
+  isWarning: boolean;
+  /** Headroom snapshot for the delegation before the purchase. */
+  headroom: SpendHeadroom;
+}
+
+/**
+ * Compute the budget impact of a proposed purchase against a delegation limit.
+ * Amounts are expected in stroops (bigint or number).
+ */
+export function calculatePostPurchaseImpact(
+  cap: bigint | number,
+  spent: bigint | number,
+  purchaseAmount: bigint | number
+): PostPurchaseImpact {
+  const headroom = calculateSpendHeadroom(spent, cap);
+
+  const purchaseBig =
+    typeof purchaseAmount === "number"
+      ? BigInt(Math.max(0, Math.floor(purchaseAmount)))
+      : purchaseAmount < 0n
+        ? 0n
+        : purchaseAmount;
+
+  const remainingAfter =
+    headroom.headroom > purchaseBig ? headroom.headroom - purchaseBig : 0n;
+
+  const consumedPct = Math.min(
+    100,
+    Math.max(0, Number((purchaseBig * 100n) / headroom.cap))
+  );
+
+  return {
+    remainingAfter,
+    consumedPct,
+    isWarning: consumedPct > 80,
+    headroom,
+  };
+}
+
 /** Format human-readable period rollover countdown string. */
 export function formatPeriodRollover(
   expiresAt: Date | string | null | undefined,
