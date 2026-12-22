@@ -35,7 +35,7 @@ const SEVERITY_LABEL: Record<AnnouncementSeverity, string> = {
  * sidebar or content columns — only the space it itself occupies changes.
  */
 export function AnnouncementBanner() {
-  const { announcements, dismiss } = useAnnouncements();
+  const { announcements, loading, dismiss } = useAnnouncements();
   const [closingId, setClosingId] = useState<string | null>(null);
   const dismissTimer = useRef<number | null>(
     null
@@ -51,6 +51,13 @@ export function AnnouncementBanner() {
   );
 
   const announcement = announcements[0];
+
+  // Reserve the banner's height while the feed loads so it does not push the
+  // app shell down after first paint (Lighthouse CLS).
+  if (loading) {
+    return <div className="announcement-banner-placeholder" aria-hidden="true" />;
+  }
+
   if (!announcement) return null;
 
   const isClosing = closingId === announcement.id;

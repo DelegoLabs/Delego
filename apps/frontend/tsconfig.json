@@ -21,7 +21,6 @@
   },
   "include": [
     "next-env.d.ts",
-    "tests/vitest-axe.d.ts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts"

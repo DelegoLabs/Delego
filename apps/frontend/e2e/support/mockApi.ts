@@ -27,7 +27,23 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({ json: okBody(delegations) });
     }
     if (route.request().method() === "POST") {
-      return route.fulfill({ json: okBody(jsonDelegation(99)), status: 201 });
+      const input = route.request().postDataJSON() as {
+        agentId?: string;
+        walletId?: string;
+        label?: string;
+        policy?: Record<string, unknown>;
+      };
+      return route.fulfill({
+        json: okBody(
+          jsonDelegation(99, {
+            agentId: input.agentId,
+            walletId: input.walletId,
+            label: input.label,
+            policy: input.policy,
+          })
+        ),
+        status: 201,
+      });
     }
     return route.continue();
   });

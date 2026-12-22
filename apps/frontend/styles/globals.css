@@ -993,6 +993,9 @@ body.font-sans-system {
     padding: 0.5rem 0.75rem;
     flex-wrap: wrap;
     row-gap: 0.375rem;
+    /* Reserve the wrapped header height up front: wallet/network controls
+       settle after hydration and can add a row, shifting the page (CLS). */
+    min-height: 8.125rem;
   }
 
   /* Allow the search box to compress on narrow viewports instead of
@@ -2351,6 +2354,10 @@ body.font-sans-system {
     max-height 0.2s ease,
     padding 0.2s ease,
     opacity 0.15s ease;
+}
+
+.announcement-banner-placeholder {
+  min-height: 3.5rem;
 }
 
 .announcement-banner.closing {

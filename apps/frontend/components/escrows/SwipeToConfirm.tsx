@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useCallback } from "react";
-import { Button } from "@delegolabs/ui";
 
 export interface SwipeToConfirmProps {
   onConfirm: () => void;
