@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useState, type ChangeEvent } from "react";
 
 /** Liquidity pool reserves for calculating depth and price impact */
 export interface LiquidityPoolReserves {
@@ -45,6 +45,12 @@ export interface PathPaymentSlippageSliderProps {
   sourceToken?: string;
   /** Optional liquidity pool reserves for displaying pool depth and deriving impact */
   reserves?: LiquidityPoolReserves | null;
+  /** When true, price impact above 5% requires an explicit checkbox acknowledgment */
+  requireHighImpactConfirmation?: boolean;
+  /** Controlled acknowledgment state for high price impact (optional) */
+  highImpactConfirmed?: boolean;
+  /** Callback fired when the user acknowledges or clears the high-impact warning */
+  onHighImpactConfirmChange?: (confirmed: boolean) => void;
   /** Disabled state */
   disabled?: boolean;
 }
@@ -122,11 +128,15 @@ export function PathPaymentSlippageSlider({
   sourceAmount,
   sourceToken = "",
   reserves,
+  requireHighImpactConfirmation = false,
+  highImpactConfirmed,
+  onHighImpactConfirmChange,
   disabled = false,
 }: PathPaymentSlippageSliderProps) {
   const sliderId = useId();
   const customInputId = useId();
   const [internalValue, setInternalValue] = useState<number>(defaultValue);
+  const [internalConfirmed, setInternalConfirmed] = useState<boolean>(false);
   const [isCustomMode, setIsCustomMode] = useState<boolean>(() => {
     const initial = value !== undefined ? value : defaultValue;
     return !presets.includes(initial);
@@ -153,6 +163,14 @@ export function PathPaymentSlippageSlider({
 
   const hasHighPriceImpact = effectivePriceImpact > priceImpactWarningThresholdPercent;
   const isSeverePriceImpact = effectivePriceImpact > 5.0;
+  const isHighImpactConfirmed = highImpactConfirmed ?? internalConfirmed;
+  const showHighImpactConfirmation =
+    requireHighImpactConfirmation && isSeverePriceImpact;
+
+  // A new quote or threshold change invalidates any previous acknowledgment.
+  useEffect(() => {
+    setInternalConfirmed(false);
+  }, [effectivePriceImpact, requireHighImpactConfirmation]);
 
   // Dynamic minimum received calculation
   const minimumReceived =
@@ -499,6 +517,49 @@ export function PathPaymentSlippageSlider({
             available pool reserves, you may receive substantially fewer tokens.
           </div>
         </div>
+      )}
+
+      {/* Explicit acknowledgment required for severe (> 5%) price impact */}
+      {showHighImpactConfirmation && (
+        <label
+          data-testid="high-impact-confirmation"
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "0.5rem",
+            padding: "0.5rem 0.625rem",
+            borderRadius: "0.5rem",
+            border: isHighImpactConfirmed
+              ? "1px solid #f87171"
+              : "1px dashed #f87171",
+            background: "#fff5f5",
+            color: "#991b1b",
+            fontSize: "0.75rem",
+            fontWeight: 600,
+            cursor: disabled ? "not-allowed" : "pointer",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={isHighImpactConfirmed}
+            disabled={disabled}
+            onChange={(event) => {
+              const next = event.target.checked;
+              if (highImpactConfirmed === undefined) {
+                setInternalConfirmed(next);
+              }
+              onHighImpactConfirmChange?.(next);
+            }}
+            style={{
+              marginTop: "0.125rem",
+              cursor: disabled ? "not-allowed" : "pointer",
+            }}
+          />
+          <span>
+            I understand this {effectivePriceImpact.toFixed(2)}% price impact and
+            want to continue with this swap.
+          </span>
+        </label>
       )}
     </div>
   );

@@ -4,6 +4,48 @@ import { useEffect, useRef, useState } from "react";
 import { computeCartSummary, type CartItem } from "../lib/cart";
 import { validatePromoCode, type AppliedPromoCode } from "../lib/promoCode";
 
+const PROMO_ERROR_STORAGE_KEY = "delego_cart_promo_error";
+
+interface PersistedPromoError {
+  key: string;
+  code: string;
+  message: string;
+}
+
+function readPersistedPromoError(): PersistedPromoError | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PROMO_ERROR_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof (parsed as PersistedPromoError).key === "string" &&
+      typeof (parsed as PersistedPromoError).code === "string" &&
+      typeof (parsed as PersistedPromoError).message === "string"
+    ) {
+      return parsed as PersistedPromoError;
+    }
+  } catch {
+    // Ignore malformed or unavailable storage.
+  }
+  return null;
+}
+
+function writePersistedPromoError(value: PersistedPromoError | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) {
+      window.localStorage.setItem(PROMO_ERROR_STORAGE_KEY, JSON.stringify(value));
+    } else {
+      window.localStorage.removeItem(PROMO_ERROR_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
 /** Bind a validation result to the exact cart and merchant it was quoted for. */
 export function useCartPromoCode(items: CartItem[]) {
   const [code, setCode] = useState("");
@@ -35,6 +77,12 @@ export function useCartPromoCode(items: CartItem[]) {
     setPendingKey(null);
     setResult(null);
     setError(null);
+    // Restore a promo-code error persisted for this exact cart (e.g. after reload).
+    const persisted = readPersistedPromoError();
+    if (persisted && persisted.key === key) {
+      setCode(persisted.code);
+      setError({ key, message: persisted.message });
+    }
     return () => requestRef.current?.abort();
   }, [key]);
 
@@ -44,6 +92,7 @@ export function useCartPromoCode(items: CartItem[]) {
     setPendingKey(null);
     setResult(null);
     setError(null);
+    writePersistedPromoError(null);
   }
 
   async function apply() {
@@ -76,6 +125,7 @@ export function useCartPromoCode(items: CartItem[]) {
         requestRef.current === controller
       ) {
         setResult({ key, promo: { merchantId, discount } });
+        writePersistedPromoError(null);
       }
     } catch (cause) {
       if (
@@ -83,13 +133,12 @@ export function useCartPromoCode(items: CartItem[]) {
         currentKey.current === key &&
         requestRef.current === controller
       ) {
-        setError({
-          key,
-          message:
-            cause instanceof Error && cause.name !== "TypeError"
-              ? cause.message
-              : "Unable to verify this coupon. Check your connection and try again.",
-        });
+        const message =
+          cause instanceof Error && cause.name !== "TypeError"
+            ? cause.message
+            : "Unable to verify this coupon. Check your connection and try again.";
+        setError({ key, message });
+        writePersistedPromoError({ key, code: trimmed, message });
       }
     } finally {
       if (requestRef.current === controller) {

@@ -10,8 +10,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useCart } from "../../hooks/useCart";
-import type { CartItem } from "../../lib/cart";
+import {
+  readSavedForLater,
+  writeSavedForLater,
+  type CartItem,
+} from "../../lib/cart";
 import { MultiMerchantCheckout, type MultiMerchantCheckoutProps } from "./MultiMerchantCheckout";
 import { CartPromoCode } from "./CartPromoCode";
 import { useCartPromoCode } from "../../hooks/useCartPromoCode";
@@ -176,14 +181,50 @@ const btnStyle: React.CSSProperties = {
 export { clampQuantity, sanitizeQuantityInput, MAX_QUANTITY };
 
 export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheckoutProps, "signEscrow" | "refundEscrow"> = {}) {
-  const { summary, drawerOpen, closeDrawer, removeItem, clearCart, canCheckout } =
-    useCart();
+  const {
+    summary,
+    drawerOpen,
+    closeDrawer,
+    addItem,
+    removeItem,
+    clearCart,
+    canCheckout,
+  } = useCart();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const [checkingOut, setCheckingOut] = useState(false);
   const coupon = useCartPromoCode(summary.items);
+  const [savedItems, setSavedItems] = useState<CartItem[]>(() =>
+    readSavedForLater()
+  );
 
   const [recoveryRequired, setRecoveryRequired] = useState(false);
+
+  // Persist saved-for-later items whenever the list changes
+  useEffect(() => {
+    writeSavedForLater(savedItems);
+  }, [savedItems]);
+
+  const saveForLater = (item: CartItem) => {
+    removeItem(item.productId);
+    setSavedItems((current) => [
+      { ...item, quantity: 1 },
+      ...current.filter((saved) => saved.productId !== item.productId),
+    ]);
+  };
+
+  const restoreSavedItem = (item: CartItem) => {
+    addItem({ ...item, quantity: 1 });
+    setSavedItems((current) =>
+      current.filter((saved) => saved.productId !== item.productId)
+    );
+  };
+
+  const removeSavedItem = (productId: string) => {
+    setSavedItems((current) =>
+      current.filter((saved) => saved.productId !== productId)
+    );
+  };
 
   // Focus the close button when drawer opens
   useEffect(() => {
@@ -333,16 +374,143 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
           ) : (
             <div role="list" aria-label="Cart items">
           {items.length === 0 ? (
-            <p
-              style={{
-                color: "#6b7280",
-                textAlign: "center",
-                marginTop: "3rem",
-                fontSize: "0.9375rem",
-              }}
-            >
-              Your cart is empty.
-            </p>
+            <div data-testid="cart-empty-state" style={{ paddingTop: "1.5rem" }}>
+              <div style={{ textAlign: "center" }}>
+                <p
+                  style={{
+                    color: "#111827",
+                    fontWeight: 700,
+                    fontSize: "1rem",
+                    margin: "0 0 0.375rem",
+                  }}
+                >
+                  Your cart is empty.
+                </p>
+                <p
+                  style={{
+                    color: "#6b7280",
+                    fontSize: "0.8125rem",
+                    margin: "0 0 1rem",
+                  }}
+                >
+                  Find products from verified merchants on Stellar.
+                </p>
+                <Link
+                  href="/store"
+                  onClick={closeDrawer}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "0.625rem 1rem",
+                    borderRadius: "0.5rem",
+                    background: "#2563eb",
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: "0.875rem",
+                    textDecoration: "none",
+                  }}
+                >
+                  Browse Verified Merchants
+                </Link>
+              </div>
+
+              {savedItems.length > 0 && (
+                <section
+                  aria-label="Saved for later"
+                  style={{ marginTop: "1.75rem" }}
+                >
+                  <h3
+                    style={{
+                      margin: "0 0 0.5rem",
+                      fontSize: "0.8125rem",
+                      fontWeight: 700,
+                      color: "#374151",
+                    }}
+                  >
+                    Saved for later
+                  </h3>
+                  <ul
+                    role="list"
+                    aria-label="Saved for later items"
+                    style={{ listStyle: "none", margin: 0, padding: 0 }}
+                  >
+                    {savedItems.map((item) => (
+                      <li
+                        key={item.productId}
+                        role="listitem"
+                        data-testid={`saved-item-${item.productId}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "0.5rem",
+                          padding: "0.625rem 0",
+                          borderBottom: "1px solid #f3f4f6",
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <p
+                            style={{
+                              margin: "0 0 0.125rem",
+                              fontSize: "0.8125rem",
+                              fontWeight: 600,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {item.title}
+                          </p>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "0.75rem",
+                              color: "#6b7280",
+                            }}
+                          >
+                            {item.merchantName}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => restoreSavedItem(item)}
+                          aria-label={`Restore ${item.title} to cart`}
+                          style={{
+                            padding: "0.375rem 0.625rem",
+                            borderRadius: "0.375rem",
+                            border: "1px solid #2563eb",
+                            background: "#eff6ff",
+                            color: "#1d4ed8",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSavedItem(item.productId)}
+                          aria-label={`Remove ${item.title} from saved items`}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "#9ca3af",
+                            fontSize: "0.875rem",
+                            cursor: "pointer",
+                            padding: "0.125rem",
+                            lineHeight: 1,
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           ) : (
             items.map((item) => (
               <div
@@ -411,24 +579,51 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
                   </div>
                 </div>
 
-                {/* Remove button */}
-                <button
-                  type="button"
-                  aria-label={`Remove ${item.title} from cart`}
-                  onClick={() => removeItem(item.productId)}
+                {/* Save for later + Remove buttons */}
+                <div
                   style={{
-                    alignSelf: "flex-start",
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#9ca3af",
-                    fontSize: "1rem",
-                    padding: "0.125rem",
-                    lineHeight: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: "0.375rem",
+                    flexShrink: 0,
                   }}
                 >
-                  ✕
-                </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.title} from cart`}
+                    onClick={() => removeItem(item.productId)}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "#9ca3af",
+                      fontSize: "1rem",
+                      padding: "0.125rem",
+                      lineHeight: 1,
+                    }}
+                  >
+                    ✕
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Save ${item.title} for later`}
+                    onClick={() => saveForLater(item)}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "#2563eb",
+                      fontSize: "0.6875rem",
+                      fontWeight: 600,
+                      padding: 0,
+                      textDecoration: "underline",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Save for later
+                  </button>
+                </div>
               </div>
             ))
           )}
