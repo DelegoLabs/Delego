@@ -29,6 +29,8 @@ import {
 import { useCart } from "../../../hooks/useCart";
 import type { CartItem } from "../../../lib/cart";
 import { useInfiniteScroll } from "../../../hooks/useInfiniteScroll";
+import { ProductQuickView } from "../../../components/storefront/ProductQuickView";
+import type { ProductVariant } from "../../../lib/variantMatrix";
 
 const CATALOG_PAGE_SIZE = 12;
 
@@ -99,6 +101,7 @@ export function StorefrontCatalog({
     {}
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [quickViewId, setQuickViewId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{
     images: string[];
     index: number;
@@ -250,35 +253,44 @@ export function StorefrontCatalog({
     disabled: Boolean(paginationError),
   });
 
-  function handleAddToCart(product: MerchantProduct) {
+  function handleAddToCart(product: MerchantProduct, variant?: ProductVariant) {
+    if (product.variants?.length && !variant) {
+      setQuickViewId(product.id);
+      return;
+    }
+    if (variant && (!product.variants?.includes(variant) || variant.stockCount <= 0)) return;
     const stock = stockFor(product);
     if (stock && !canAddToCart(stock)) return;
     const available = stock ? availableToSell(stock) : 99;
-    const maxStock = !stock
+    const productMaxStock = !stock
       ? 99
       : available > 0
         ? available
         : stock.allowBackorder
           ? 99
           : 0;
+    const maxStock = variant ? Math.min(productMaxStock, variant.stockCount) : productMaxStock;
     if (maxStock <= 0) return;
     const item: CartItem = {
       productId: product.id,
       merchantId,
       merchantName,
       payoutAddress,
-      title: product.name,
-      priceStroops: product.priceStroops,
+      title: variant ? `${product.name} (${Object.values(variant.attributes).join(" / ") || variant.sku})` : product.name,
+      ...(variant ? { variantSku: variant.sku } : {}),
+      priceStroops: variant?.priceStroops ?? product.priceStroops,
       assetCode: product.assetCode,
       quantity: 1,
       maxStock,
     };
     addItem(item);
+    setQuickViewId(null);
     openDrawer();
   }
 
   const cartCount = summary.totalQuantity;
   const policy = merchantPolicy ?? DEFAULT_MERCHANT_POLICY;
+  const quickViewProduct = uniqueProducts.find((product) => product.id === quickViewId);
 
   return (
     <section
@@ -499,9 +511,12 @@ export function StorefrontCatalog({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  Add to cart
+                  {product.variants?.length ? "Choose options" : "Add to cart"}
                 </button>
               </div>
+              <button type="button" aria-haspopup="dialog"
+                aria-label={`Quick view ${product.name}`}
+                onClick={() => setQuickViewId(product.id)}>Quick View</button>
               <button
                 type="button"
                 aria-expanded={expandedId === product.id}
@@ -616,6 +631,16 @@ export function StorefrontCatalog({
           ariaLabel={`${merchantName} store policies`}
         />
       </div>
+      {quickViewProduct && <ProductQuickView
+        key={`${merchantId}:${quickViewProduct.id}`}
+        product={quickViewProduct}
+        merchantAddress={payoutAddress}
+        delivery={quickViewProduct.deliveryEstimate ?? deliveryEstimate ?? DEFAULT_MERCHANT_DELIVERY_SETTINGS}
+        referenceDate={referenceDate}
+        blocked={Boolean(stockFor(quickViewProduct) && !canAddToCart(stockFor(quickViewProduct)!))}
+        onClose={() => setQuickViewId(null)}
+        onAdd={(variant) => handleAddToCart(quickViewProduct, variant)}
+      />}
       <ImageLightboxModal
         images={lightbox?.images ?? []}
         initialIndex={lightbox?.index ?? 0}

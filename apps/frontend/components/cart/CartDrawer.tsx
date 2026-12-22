@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useCart } from "../../hooks/useCart";
-import type { CartItem } from "../../lib/cart";
+import { cartItemKey, type CartItem } from "../../lib/cart";
 import { MultiMerchantCheckout, type MultiMerchantCheckoutProps } from "./MultiMerchantCheckout";
 import { CartPromoCode } from "./CartPromoCode";
 import { useCartPromoCode } from "../../hooks/useCartPromoCode";
@@ -66,13 +66,13 @@ function QuantityControl({ item }: QuantityControlProps) {
     }
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
-      setQuantity(item.productId, clampQuantity(nextQuantity, item.maxStock));
+      setQuantity(cartItemKey(item), clampQuantity(nextQuantity, item.maxStock));
     }, QUANTITY_DEBOUNCE_MS);
   };
 
   const decrement = () => {
     if (item.quantity <= 1) {
-      removeItem(item.productId);
+      removeItem(cartItemKey(item));
     } else {
       const next = clampQuantity(item.quantity - 1, item.maxStock);
       setInputValue(String(next));
@@ -104,7 +104,7 @@ function QuantityControl({ item }: QuantityControlProps) {
     const clamped = clampQuantity(Number.isFinite(parsed) ? parsed : item.quantity, item.maxStock);
     setInputValue(String(clamped));
     if (clamped !== item.quantity) {
-      setQuantity(item.productId, clamped);
+      setQuantity(cartItemKey(item), clamped);
     }
   };
 
@@ -346,9 +346,9 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
           ) : (
             items.map((item) => (
               <div
-                key={item.productId}
+                key={cartItemKey(item)}
                 role="listitem"
-                data-testid={`cart-item-${item.productId}`}
+                data-testid={`cart-item-${cartItemKey(item)}`}
                 style={{
                   display: "flex",
                   gap: "0.875rem",
@@ -415,7 +415,7 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
                 <button
                   type="button"
                   aria-label={`Remove ${item.title} from cart`}
-                  onClick={() => removeItem(item.productId)}
+                  onClick={() => removeItem(cartItemKey(item))}
                   style={{
                     alignSelf: "flex-start",
                     background: "transparent",
