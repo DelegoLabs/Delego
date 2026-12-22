@@ -368,12 +368,9 @@ function TourOverlay({
       {/* Backdrop with spotlight cutout via clip-path */}
       <div
         aria-hidden="true"
+        className="tour-backdrop"
         onClick={onDismiss}
         style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 9998,
-          background: "rgba(0,0,0,0.55)",
           clipPath: hasRect
             ? `polygon(
                 0% 0%, 100% 0%, 100% 100%, 0% 100%,
@@ -395,76 +392,24 @@ function TourOverlay({
           role="dialog"
           aria-modal="true"
           aria-label={`Tour step ${stepIndex + 1} of ${totalSteps}: ${step.title}`}
+          className="tour-popover"
+          data-placement={step.placement ?? "auto"}
           style={{
-            position: "absolute",
             top: pos.top,
             left: pos.left,
-            zIndex: 9999,
             width: POPOVER_WIDTH,
-            padding: "1rem",
-            borderRadius: "0.75rem",
-            background: "var(--color-bg-card, #fff)",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
-            color: "var(--color-text-primary, #111827)",
-            transform:
-              step.placement === "top" ? "translateY(-100%)" : undefined,
           }}
         >
           {/* Step counter */}
-          <p
-            style={{
-              margin: "0 0 0.375rem",
-              fontSize: "0.6875rem",
-              fontWeight: 600,
-              color: "var(--color-text-tertiary, #9ca3af)",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
+          <p className="tour-step-counter">
             {stepIndex + 1} / {totalSteps}
           </p>
 
-          <p
-            style={{
-              margin: "0 0 0.25rem",
-              fontWeight: 700,
-              fontSize: "0.9375rem",
-            }}
-          >
-            {step.title}
-          </p>
-          <p
-            style={{
-              margin: "0 0 0.875rem",
-              fontSize: "0.875rem",
-              lineHeight: 1.55,
-              color: "var(--color-text-secondary, #4b5563)",
-            }}
-          >
-            {step.body}
-          </p>
+          <p className="tour-title">{step.title}</p>
+          <p className="tour-body">{step.body}</p>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "0.5rem",
-            }}
-          >
-            <button
-              type="button"
-              onClick={onDismiss}
-              style={{
-                background: "none",
-                border: "none",
-                padding: "0.375rem 0",
-                fontSize: "0.8125rem",
-                color: "var(--color-text-tertiary, #9ca3af)",
-                cursor: "pointer",
-                textDecoration: "underline",
-              }}
-            >
+          <div className="tour-actions">
+            <button type="button" onClick={onDismiss} className="tour-skip">
               Skip tour
             </button>
 
@@ -472,16 +417,7 @@ function TourOverlay({
               ref={nextButtonRef}
               type="button"
               onClick={onNext}
-              style={{
-                padding: "0.5rem 1rem",
-                borderRadius: "0.5rem",
-                background: "var(--color-accent, #6366f1)",
-                color: "#fff",
-                border: "none",
-                fontWeight: 600,
-                fontSize: "0.875rem",
-                cursor: "pointer",
-              }}
+              className="tour-next"
             >
               {isLastStep ? "Done" : "Next"}
             </button>

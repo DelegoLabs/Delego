@@ -76,9 +76,10 @@ describe("StoreDirectoryPage", () => {
     const searchInput = screen.getByLabelText("Search merchants");
     fireEvent.change(searchInput, { target: { value: "nonexistent" } });
     expect(
-      screen.getByText(
-        "No merchants match your filters. Try a different search or clear filters."
-      )
+      screen.getByText("No merchants match your filters")
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Try a different search or reset your filters.")
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));

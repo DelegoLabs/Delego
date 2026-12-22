@@ -42,6 +42,37 @@ describe("useDelegations", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("normalises string stroop amounts to BigInt", async () => {
+    mockGetDelegations.mockResolvedValue({
+      data: [
+        {
+          id: "1",
+          userId: "user-1",
+          agentId: "agent-1",
+          status: "active",
+          policy: {
+            maxPerTransaction: "1000",
+            maxTotal: "5000",
+            allowedMerchants: [],
+            expiresAt: null,
+          },
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      error: null,
+    });
+
+    const { result } = renderHook(() => useDelegations());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(result.current.delegations[0].policy.maxPerTransaction).toBe(1000n);
+    expect(result.current.delegations[0].policy.maxTotal).toBe(5000n);
+  });
+
   it("sets error when data is null", async () => {
     mockGetDelegations.mockResolvedValue({ data: null, error: null });
 

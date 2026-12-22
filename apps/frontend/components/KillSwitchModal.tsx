@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export interface KillSwitchModalProps {
   activeDelegationCount: number;
@@ -12,6 +13,8 @@ export function KillSwitchModal({ activeDelegationCount, onConfirmRevokeAll }: K
   const [confirmation, setConfirmation] = useState('');
   const [isRevoking, setIsRevoking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const confirmationInputRef = useRef<HTMLInputElement>(null);
 
   const isConfirmed = confirmation === CONFIRM_PHRASE;
 
@@ -27,6 +30,13 @@ export function KillSwitchModal({ activeDelegationCount, onConfirmRevokeAll }: K
     setConfirmation('');
     setError(null);
   };
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    isActive: isOpen,
+    onEscape: closeModal,
+    initialFocusRef: confirmationInputRef,
+  });
 
   const handleConfirm = async () => {
     if (!isConfirmed || isRevoking) return;
@@ -70,16 +80,22 @@ export function KillSwitchModal({ activeDelegationCount, onConfirmRevokeAll }: K
 
       {isOpen && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="kill-switch-title"
+          aria-describedby="kill-switch-description"
+          tabIndex={-1}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeModal();
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
             <h2 id="kill-switch-title" className="text-lg font-semibold text-red-700">
               Revoke all delegations?
             </h2>
-            <p className="mt-2 text-sm text-gray-600">
+            <p id="kill-switch-description" className="mt-2 text-sm text-gray-600">
               This will immediately broadcast an on-chain revocation for all{' '}
               {activeDelegationCount} active delegation{activeDelegationCount === 1 ? '' : 's'}. This action cannot be undone.
             </p>
@@ -88,6 +104,7 @@ export function KillSwitchModal({ activeDelegationCount, onConfirmRevokeAll }: K
               Type <span className="font-mono font-semibold">{CONFIRM_PHRASE}</span> to confirm
             </label>
             <input
+              ref={confirmationInputRef}
               id="kill-switch-confirm"
               type="text"
               value={confirmation}

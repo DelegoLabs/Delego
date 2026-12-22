@@ -1,16 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 describe("ChatExport - markdown content generation", () => {
   it("generates markdown with timestamps and session ID", () => {
     const now = new Date("2026-06-15T10:30:00Z");
-    const messages = [
-      {
-        id: "1",
-        role: "user" as const,
-        content: "Hello world",
-        timestamp: new Date("2026-01-01T12:00:00Z"),
-      },
-    ];
 
     // Simulate markdown generation
     const lines: string[] = [];
@@ -35,15 +27,6 @@ describe("ChatExport - markdown content generation", () => {
   });
 
   it("generates markdown without timestamps", () => {
-    const messages = [
-      {
-        id: "1",
-        role: "user" as const,
-        content: "Hello",
-        timestamp: new Date("2026-01-01T12:00:00Z"),
-      },
-    ];
-
     const lines: string[] = [];
     lines.push(`# Chat Export`);
     lines.push(`**Session ID:** test-session`);

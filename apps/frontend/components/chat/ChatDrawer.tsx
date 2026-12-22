@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, carrierTrackingUrl } from "@delegolabs/ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { useNow } from "../../hooks/useNow";
 
 /**
  * Role of a message author in the Buyer Agent conversation (#676).
@@ -672,6 +671,7 @@ export function ChatDrawer({
                       }}
                     >
                       {thumbnailUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element -- FileReader data-URL previews cannot be optimized by next/image.
                         <img
                           src={thumbnailUrl}
                           alt=""

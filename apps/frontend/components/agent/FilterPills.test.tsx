@@ -124,7 +124,7 @@ describe("AgentChatDrawer with filter pills (#978)", () => {
     fireEvent.change(input, { target: { value: "laptop" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSubmit).toHaveBeenCalled();
-    const [prompt, orderId, filterParams] = onSubmit.mock.calls[0];
+    const [prompt, , filterParams] = onSubmit.mock.calls[0];
     expect(prompt).toBe("laptop");
     expect(filterParams).toHaveProperty("minPrice");
     expect(filterParams).toHaveProperty("cat");

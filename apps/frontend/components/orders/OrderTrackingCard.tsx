@@ -100,7 +100,7 @@ function PackageTrackingTabs({
   selectedIndex,
   onSelect,
 }: PackageTrackingTabsProps) {
-  const t = useTranslations("tracking.card.packages");
+  const tp = useTranslations("tracking.card.packages");
   const activeIndex = Math.min(selectedIndex, packages.length - 1);
   const selected = packages[activeIndex];
   const latestKnownStage = [...selected.events]
@@ -121,19 +121,19 @@ function PackageTrackingTabs({
   );
   const tabId = (index: number) => `${orderId}-package-tab-${index}`;
   const panelId = (index: number) => `${orderId}-package-panel-${index}`;
-  const statusLabel = (status: TrackingStatus) => t(`status.${status}`);
+  const statusLabel = (status: TrackingStatus) => tp(`status.${status}`);
 
   return (
     <section
-      aria-label={t("sectionAriaLabel")}
+      aria-label={tp("sectionAriaLabel")}
       className="mt-6 border-t border-gray-200 pt-5"
     >
       <h3 className="mb-3 text-base font-semibold">
-        {t("heading", { count: packages.length })}
+        {tp("heading", { count: packages.length })}
       </h3>
       <div
         role="tablist"
-        aria-label={t("tablistAriaLabel")}
+        aria-label={tp("tablistAriaLabel")}
         className="mb-4 flex flex-wrap gap-2"
       >
         {packages.map((pkg, index) => (
@@ -165,7 +165,7 @@ function PackageTrackingTabs({
             }}
             className="rounded-md border px-3 py-2 text-sm aria-selected:border-blue-600 aria-selected:bg-blue-50 aria-selected:text-blue-800"
           >
-            {t("tabLabel", { number: index + 1, carrier: pkg.carrierName })}
+            {tp("tabLabel", { number: index + 1, carrier: pkg.carrierName })}
           </button>
         ))}
       </div>
@@ -177,12 +177,12 @@ function PackageTrackingTabs({
       >
         <div>
           <div className="mb-2 flex justify-between gap-4 text-sm">
-            <span>{t("deliveryProgress")}</span>
+            <span>{tp("deliveryProgress")}</span>
             <span aria-live="polite">{statusLabel(selected.status)}</span>
           </div>
           <div
             role="progressbar"
-            aria-label={t("progressAriaLabel", { number: activeIndex + 1 })}
+            aria-label={tp("progressAriaLabel", { number: activeIndex + 1 })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress}
@@ -205,7 +205,7 @@ function PackageTrackingTabs({
           trackingNumber={selected.trackingNumber}
           milestones={milestones}
           estimatedDelivery={
-            selected.estimatedDelivery ?? t("estimatedDeliveryFallback")
+            selected.estimatedDelivery ?? tp("estimatedDeliveryFallback")
           }
         />
       </div>

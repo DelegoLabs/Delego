@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import { DisputeEvidenceClient } from "./DisputeEvidenceClient";
 import type { DisputeEvidenceBundle } from "../../../../types/dispute-evidence";
+import messages from "../../../../messages/en.json";
 
 const apiFetchMock = vi.fn();
 
@@ -18,6 +20,14 @@ const sampleEvidence: DisputeEvidenceBundle = {
   resolutionDeadline: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
 };
 
+function renderClient(escrowId: string) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <DisputeEvidenceClient escrowId={escrowId} />
+    </NextIntlClientProvider>
+  );
+}
+
 describe("DisputeEvidenceClient", () => {
   beforeEach(() => {
     apiFetchMock.mockReset();
@@ -26,7 +36,7 @@ describe("DisputeEvidenceClient", () => {
   it("shows loading state and then renders fetched evidence bundle", async () => {
     apiFetchMock.mockResolvedValueOnce({ data: sampleEvidence, error: null });
 
-    render(<DisputeEvidenceClient escrowId="escrow-42" />);
+    renderClient("escrow-42");
 
     expect(screen.getByText(/Loading dispute evidence/i)).toBeInTheDocument();
 
@@ -43,7 +53,7 @@ describe("DisputeEvidenceClient", () => {
       error: { code: "404", message: "Not found" },
     });
 
-    render(<DisputeEvidenceClient escrowId="escrow-missing" />);
+    renderClient("escrow-missing");
 
     await waitFor(() => {
       expect(screen.getByText("Dispute evidence not found")).toBeInTheDocument();
@@ -59,7 +69,7 @@ describe("DisputeEvidenceClient", () => {
       })
       .mockResolvedValueOnce({ data: sampleEvidence, error: null });
 
-    render(<DisputeEvidenceClient escrowId="escrow-42" />);
+    renderClient("escrow-42");
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent("Upstream failure");
@@ -82,7 +92,7 @@ describe("DisputeEvidenceClient", () => {
         error: null,
       });
 
-    render(<DisputeEvidenceClient escrowId="escrow-42" />);
+    renderClient("escrow-42");
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Request Merchant Response" })).toBeInTheDocument();
@@ -91,7 +101,7 @@ describe("DisputeEvidenceClient", () => {
     await user.click(screen.getByRole("button", { name: "Request Merchant Response" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent("Merchant notified for more evidence.");
+      expect(screen.getByText("Merchant notified for more evidence.")).toBeInTheDocument();
     });
 
     expect(apiFetchMock).toHaveBeenLastCalledWith("/escrows/escrow-42/evidence/request", {
@@ -109,7 +119,7 @@ describe("DisputeEvidenceClient", () => {
         error: { code: "403", message: "Not authorized to request evidence" },
       });
 
-    render(<DisputeEvidenceClient escrowId="escrow-42" />);
+    renderClient("escrow-42");
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Request Merchant Response" })).toBeInTheDocument();

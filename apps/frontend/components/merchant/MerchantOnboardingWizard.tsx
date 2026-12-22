@@ -27,9 +27,8 @@ import {
   type MerchantRegistrationForm,
   type OnboardingStep,
 } from "../../lib/merchantRegistration";
-import { verifyDomainOwnership, type DomainVerificationResult } from "../../lib/merchantDomainVerification";
+import { verifyDomainOwnership } from "../../lib/merchantDomainVerification";
 import { CopyButton } from "../wallet/CopyButton";
-import { truncateHash } from "../../lib/proofAttachments";
 import { resolveProofHashExplorerUrl } from "../../lib/proofAttachments";
 import { NetworkErrorBanner } from "../offline/NetworkErrorBanner";
 import {

@@ -2,7 +2,12 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { MerchantReputationBadge, VerificationBadge } from "@delegolabs/ui";
+import {
+  EmptyState,
+  MerchantReputationBadge,
+  StoreIcon,
+  VerificationBadge,
+} from "@delegolabs/ui";
 import { useMerchantDirectory } from "../../hooks/useMerchantDirectory";
 import { filterMerchants } from "../../lib/merchantDirectory";
 import styles from "./MerchantDirectory.module.css";
@@ -139,11 +144,24 @@ export function MerchantDirectory() {
             found
           </p>
           {results.length === 0 ? (
-            <p>
-              {merchants.length === 0
-                ? "No merchants are listed yet. Check back soon."
-                : "No merchants match your filters. Try a different search or clear filters."}
-            </p>
+            <EmptyState
+              icon={<StoreIcon size={28} />}
+              title={
+                merchants.length === 0
+                  ? "No merchants are listed yet"
+                  : "No merchants match your filters"
+              }
+              description={
+                merchants.length === 0
+                  ? "Check back soon as new stores join the directory."
+                  : "Try a different search or reset your filters."
+              }
+              primaryAction={
+                merchants.length === 0
+                  ? undefined
+                  : { label: "Reset filters", onClick: clearFilters }
+              }
+            />
           ) : (
             <ul className={styles.grid} aria-label="Merchants">
               {results.map((merchant) => (

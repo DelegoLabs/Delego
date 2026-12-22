@@ -13,7 +13,7 @@
     "check:microcopy": "node scripts/check-microcopy.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "NODE_OPTIONS='--max-old-space-size=8192' vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:visual": "playwright test --project=visual --project=visual-mobile",
     "test:e2e:nightly": "E2E_CHAOS=1 PLAYWRIGHT_INCLUDE_QUARANTINE=1 playwright test --retries=1",

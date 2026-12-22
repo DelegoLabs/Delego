@@ -32,6 +32,12 @@ export function RestockNotifyPopover({ productId, productTitle }: RestockNotifyP
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [subscribedProductIds, setSubscribedProductIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [subscriptionPayload, setSubscriptionPayload] =
+    useState<RestockSubscriptionPayload | null>(null);
+  const isSubscribed = subscribedProductIds.has(productId);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -60,9 +66,39 @@ export function RestockNotifyPopover({ productId, productTitle }: RestockNotifyP
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
         throw new Error(body?.message ?? `Could not subscribe (${res.status})`);
       }
+      setSubscriptionPayload(payload);
+      setSubscribedProductIds((current) => new Set(current).add(productId));
       setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Subscription failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleUnsubscribe() {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/v1/products/${encodeURIComponent(productId)}/waitlist`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(subscriptionPayload ?? { productId }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(body?.message ?? `Could not unsubscribe (${res.status})`);
+      }
+      setSubscribedProductIds((current) => {
+        const next = new Set(current);
+        next.delete(productId);
+        return next;
+      });
+      setSubscriptionPayload(null);
+      setSuccess(false);
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unsubscribe failed");
     } finally {
       setSubmitting(false);
     }
@@ -82,10 +118,10 @@ export function RestockNotifyPopover({ productId, productTitle }: RestockNotifyP
           setError(null);
         }}
       >
-        {success ? "✓ Subscribed" : "Notify Me"}
+        {isSubscribed ? "✓ Subscribed" : "Notify Me"}
       </Button>
 
-      {open && !success && (
+      {open && (
         <div
           id={panelId}
           role="dialog"
@@ -108,9 +144,23 @@ export function RestockNotifyPopover({ productId, productTitle }: RestockNotifyP
             boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
           }}
         >
-          <p style={{ margin: "0 0 0.5rem", fontSize: "0.8125rem", color: "#374151" }}>
-            Get notified when this item is restocked. Use email or a Stellar public key.
-          </p>
+          {isSubscribed ? (
+            <>
+              <p style={{ margin: "0 0 0.5rem", fontSize: "0.8125rem", color: "#374151" }}>
+                You are subscribed to restock alerts for this item.
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleUnsubscribe}
+                disabled={submitting}
+                data-testid="restock-notify-unsubscribe"
+              >
+                {submitting ? "Removing…" : "Unsubscribe"}
+              </Button>
+            </>
+          ) : (
           <form onSubmit={handleSubmit}>
             <label
               htmlFor={`${panelId}-input`}
@@ -149,6 +199,7 @@ export function RestockNotifyPopover({ productId, productTitle }: RestockNotifyP
               </Button>
             </div>
           </form>
+          )}
         </div>
       )}
 

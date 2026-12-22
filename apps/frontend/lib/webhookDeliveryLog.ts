@@ -9,6 +9,8 @@ export interface WebhookDeliveryLog {
   deliveredAt: Date;
   requestPayload: string;
   responseBody?: string;
+  /** Round-trip latency in milliseconds, when known. */
+  durationMs?: number;
 }
 
 export const WEBHOOK_LOG_STORAGE_KEY = "delego_webhook_delivery_logs";
@@ -87,6 +89,7 @@ export interface BuildDeliveryLogInput {
   requestPayload: string;
   responseBody?: string;
   deliveredAt?: Date;
+  durationMs?: number;
 }
 
 /** Normalises a raw delivery into a `WebhookDeliveryLog`. */
@@ -98,7 +101,97 @@ export function buildDeliveryLog(input: BuildDeliveryLogInput): WebhookDeliveryL
     deliveredAt: input.deliveredAt ?? new Date(),
     requestPayload: buildRequestBodySnippet(input.requestPayload),
     responseBody: input.responseBody,
+    ...(typeof input.durationMs === "number" && Number.isFinite(input.durationMs)
+      ? { durationMs: Math.max(0, input.durationMs) }
+      : {}),
   };
+}
+
+// ─── Live delivery helpers (test ping / replay) ──────────────────────────────
+
+function nowMs(): number {
+  if (typeof performance !== "undefined" && typeof performance.now === "function") {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+function generateEventId(prefix: string): string {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${random}`;
+}
+
+async function postToEndpoint(
+  endpointUrl: string,
+  payload: string
+): Promise<{ httpStatus: number; responseBody?: string; durationMs: number }> {
+  const startedAt = nowMs();
+  try {
+    const response = await fetch(endpointUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+    });
+    const durationMs = nowMs() - startedAt;
+    let responseBody: string | undefined;
+    try {
+      responseBody = await response.text();
+    } catch {
+      responseBody = undefined;
+    }
+    return { httpStatus: response.status, responseBody, durationMs };
+  } catch (error) {
+    const durationMs = nowMs() - startedAt;
+    const message =
+      error instanceof Error ? error.message : "Network request failed";
+    return { httpStatus: 0, responseBody: message, durationMs };
+  }
+}
+
+/**
+ * Sends a synthetic test event to `endpointUrl` and returns the resulting log
+ * entry. Network failures are captured as a status-0 entry instead of throwing.
+ */
+export async function sendTestEvent(
+  endpointUrl: string,
+  eventType: string = "webhook.test"
+): Promise<WebhookDeliveryLog> {
+  const payload = JSON.stringify({
+    id: generateEventId("evt_test"),
+    type: eventType,
+    createdAt: new Date().toISOString(),
+    data: { message: "This is a test event from Delego webhooks." },
+  });
+  const result = await postToEndpoint(endpointUrl, payload);
+  return buildDeliveryLog({
+    eventId: generateEventId("evt_test"),
+    endpointUrl,
+    httpStatus: result.httpStatus,
+    requestPayload: payload,
+    responseBody: result.responseBody,
+    durationMs: result.durationMs,
+  });
+}
+
+/**
+ * Re-POSTs a previously recorded delivery's payload to its endpoint and returns
+ * the resulting log entry. Network failures are captured as a status-0 entry.
+ */
+export async function replayDelivery(
+  log: WebhookDeliveryLog
+): Promise<WebhookDeliveryLog> {
+  const result = await postToEndpoint(log.endpointUrl, log.requestPayload);
+  return buildDeliveryLog({
+    eventId: log.eventId,
+    endpointUrl: log.endpointUrl,
+    httpStatus: result.httpStatus,
+    requestPayload: log.requestPayload,
+    responseBody: result.responseBody,
+    durationMs: result.durationMs,
+  });
 }
 
 // ─── Persistence ─────────────────────────────────────────────────────────────
@@ -111,7 +204,8 @@ function isLogShape(value: unknown): value is WebhookDeliveryLog {
     typeof log.endpointUrl === "string" &&
     typeof log.httpStatus === "number" &&
     (typeof log.deliveredAt === "string" || log.deliveredAt instanceof Date) &&
-    typeof log.requestPayload === "string"
+    typeof log.requestPayload === "string" &&
+    (log.durationMs === undefined || typeof log.durationMs === "number")
   );
 }
 
@@ -197,10 +291,17 @@ export function summarizeDeliveryLogs(
   logs: WebhookDeliveryLog[]
 ): DeliveryLogSummary {
   const succeeded = logs.filter((log) => isSuccessfulStatus(log.httpStatus)).length;
+  const durations = logs
+    .map((log) => log.durationMs)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  const averageDurationMs =
+    durations.length > 0
+      ? durations.reduce((sum, value) => sum + value, 0) / durations.length
+      : 0;
   return {
     total: logs.length,
     succeeded,
     failed: logs.length - succeeded,
-    averageDurationMs: 0,
+    averageDurationMs,
   };
 }

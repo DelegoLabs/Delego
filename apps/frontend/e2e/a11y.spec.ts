@@ -10,7 +10,15 @@ import AxeBuilder from "@axe-core/playwright";
  * e2e/support/test.ts (FE-045 fixtures + auth cookie), extending the
  * original public-only list now that lands.
  */
-const PUBLIC_ROUTES = ["/", "/onboarding", "/tracking", "/analytics", "/escrows", "/approvals"];
+const PUBLIC_ROUTES = [
+  "/",
+  "/store",
+  "/onboarding",
+  "/tracking",
+  "/analytics",
+  "/escrows",
+  "/approvals",
+];
 
 const PROTECTED_ROUTES = ["/delegations", "/orders", "/wallet", "/settings"];
 

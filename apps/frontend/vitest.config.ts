@@ -28,6 +28,10 @@ export default defineConfig({
     },
   },
   resolve: {
+    // Ensure a single instance of vitest/axe-core is used so that
+    // `vitest-axe` matchers register against the same expect instance
+    // and the `vitest-axe/matchers` subpath resolves consistently.
+    dedupe: ["vitest-axe", "vitest", "axe-core"],
     alias: {
       "@": path.resolve(__dirname),
       "@delegolabs/ui": path.resolve(__dirname, "../../packages/ui/src/index.ts"),

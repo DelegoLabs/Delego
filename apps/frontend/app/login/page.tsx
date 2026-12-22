@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button, Card } from "@delegolabs/ui";
 import { useWallet } from "../../hooks/useWallet";
@@ -8,7 +8,7 @@ import { api } from "../../lib/api";
 import { AUTH_TOKEN_COOKIE } from "../../lib/authSession";
 import { sanitizeRedirectUrl } from "../../lib/redirect";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const wallet = useWallet();
@@ -42,38 +42,46 @@ export default function LoginPage() {
   };
 
   return (
+    <Card title="Sign in" ariaLabel="Sign in to Delego">
+      <p>Connect your Stellar wallet to continue.</p>
+      {wallet.status === "unavailable" && (
+        <div role="alert">
+          <p>Freighter was not detected.</p>
+          <a
+            href="https://www.freighter.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Install Freighter
+          </a>
+        </div>
+      )}
+      {wallet.status === "error" && wallet.error && (
+        <p role="alert">{wallet.error}</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {status && <p role="status" aria-live="polite">{status}</p>}
+      <Button
+        variant="primary"
+        onClick={() => void handleConnect()}
+        disabled={
+          wallet.status === "checking" ||
+          wallet.status === "connecting" ||
+          wallet.status === "connected"
+        }
+      >
+        {wallet.status === "connecting" ? "Connecting..." : "Connect Freighter"}
+      </Button>
+    </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
     <div className="settings-page">
-      <Card title="Sign in" ariaLabel="Sign in to Delego">
-        <p>Connect your Stellar wallet to continue.</p>
-        {wallet.status === "unavailable" && (
-          <div role="alert">
-            <p>Freighter was not detected.</p>
-            <a
-              href="https://www.freighter.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Install Freighter
-            </a>
-          </div>
-        )}
-        {wallet.status === "error" && wallet.error && (
-          <p role="alert">{wallet.error}</p>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {status && <p role="status" aria-live="polite">{status}</p>}
-        <Button
-          variant="primary"
-          onClick={() => void handleConnect()}
-          disabled={
-            wallet.status === "checking" ||
-            wallet.status === "connecting" ||
-            wallet.status === "connected"
-          }
-        >
-          {wallet.status === "connecting" ? "Connecting..." : "Connect Freighter"}
-        </Button>
-      </Card>
+      <Suspense>
+        <LoginForm />
+      </Suspense>
     </div>
   );
 }

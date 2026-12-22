@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { TokenAllowancesCard } from "./TokenAllowancesCard";
 import type { TokenAllowanceEntry } from "@delegolabs/types";
 
@@ -17,6 +18,34 @@ const mockAllowances: TokenAllowanceEntry[] = [
 const mockRevokeAllowance = vi.fn();
 const mockRefetch = vi.fn();
 const mockAddNotification = vi.fn();
+
+const messages = {
+  tokenAllowances: {
+    title: "Token Allowances",
+    loading: "Loading allowances...",
+    error: "Failed to load allowances",
+    empty: "No active allowances",
+    emptyDescription: "You haven't granted any token allowances yet.",
+    spender: "Spender",
+    token: "Token",
+    amount: "Amount",
+    expires: "Expires",
+    actions: "Actions",
+    revoke: "Revoke",
+    revoking: "Revoking...",
+    unlimited: "Unlimited",
+    expired: "Expired",
+    ledger: "Ledger {ledger}",
+  },
+};
+
+function renderCard(ui: React.ReactElement) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 vi.mock("../../hooks/useNetwork", () => ({
   useNetwork: vi.fn(() => ({
@@ -56,14 +85,14 @@ describe("TokenAllowancesCard", () => {
   });
 
   it("does not render when wallet is not connected", () => {
-    const { container } = render(
+    const { container } = renderCard(
       <TokenAllowancesCard address={null} isConnected={false} />
     );
     expect(container.firstChild).toBeNull();
   });
 
   it("renders allowances card with table when connected", () => {
-    render(
+    renderCard(
       <TokenAllowancesCard
         address="GABC1234567890123456789012345678901234567890123456789012"
         isConnected={true}
@@ -78,7 +107,7 @@ describe("TokenAllowancesCard", () => {
   it("calls revokeAllowance and shows success notification on 1-click Revoke", async () => {
     mockRevokeAllowance.mockResolvedValueOnce(undefined);
 
-    render(
+    renderCard(
       <TokenAllowancesCard
         address="GABC1234567890123456789012345678901234567890123456789012"
         isConnected={true}
@@ -106,7 +135,7 @@ describe("TokenAllowancesCard", () => {
   it("shows error notification when revocation fails", async () => {
     mockRevokeAllowance.mockRejectedValueOnce(new Error("Transaction rejected"));
 
-    render(
+    renderCard(
       <TokenAllowancesCard
         address="GABC1234567890123456789012345678901234567890123456789012"
         isConnected={true}

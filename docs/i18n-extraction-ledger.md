@@ -14,6 +14,13 @@ scaffolding work, and what's still hardcoded English pending follow-up PRs.
   filter-by-status legend, status chip labels (Funded / Released / Refunded /
   Disputed), loading aria-label, error title + try-again, empty-state copy
   (`app/escrows/page.tsx`, `components/escrows/EscrowFilters.tsx`)
+- `onboarding.*` — step counter, card aria-label, navigation actions, and all
+  4 onboarding step titles, descriptions, body copy, and spending limit fields
+  (`app/onboarding/page.tsx`, `components/onboarding/OnboardingStep.tsx`,
+  `components/onboarding/StepIndicator.tsx`)
+- `reports.*` — expense report (`app/reports/expense/page.tsx`) and weekly
+  report (`app/reports/weekly/page.tsx`, `components/analytics/DailySpendSparkline.tsx`)
+  headings, presets, controls, KPI cards, sparkline, and table headers
 - `settings.language.*` — the language switcher stub
 
 ## Not yet extracted (hardcoded English)
@@ -37,7 +44,7 @@ and delete the corresponding line.
   `NotificationBell.tsx` — dialog copy, relative-time strings
   (`formatRelativeTime`)
 - `components/search/GlobalSearch.tsx`
-- `app/onboarding/*`, `app/tracking/*`
+- `app/tracking/*`
 - `lib/orders.ts` `orderStatusLabel()` — derives labels from the status enum
   by string-casing rather than a lookup table; needs a `orderStatus.*`
   message namespace to translate
