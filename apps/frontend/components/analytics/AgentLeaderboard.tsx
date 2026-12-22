@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Order, Delegation } from "@delegolabs/types";
 import { Amount } from "@delegolabs/ui";
@@ -133,7 +134,22 @@ export function AgentLeaderboard({ orders, delegations }: AgentLeaderboardProps)
           <tbody>
             {agentsData.map(row => (
               <tr key={row.agentId} onClick={() => handleRowClick(row.agentId)} className="clickable-row">
-                <td>{row.agentId}</td>
+                <td>
+                  {/* Semantic button keeps the row action reachable by
+                      keyboard; stopPropagation prevents the row's mouse
+                      handler from navigating a second time. */}
+                  <button
+                    type="button"
+                    className="leaderboard-agent-link focus-visible-ring"
+                    aria-label={`View orders for agent ${row.agentId}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleRowClick(row.agentId);
+                    }}
+                  >
+                    {row.agentId}
+                  </button>
+                </td>
                 <td>{row.tasks}</td>
                 <td>{(row.successRate * 100).toFixed(1)}%</td>
                 <td>
@@ -156,7 +172,11 @@ export function AgentLeaderboard({ orders, delegations }: AgentLeaderboardProps)
 
       <div className="mobile-leaderboard-cards">
         {agentsData.map(row => (
-          <div key={row.agentId} className="card clickable-card" onClick={() => handleRowClick(row.agentId)} style={{ marginBottom: "1rem", cursor: "pointer" }}>
+          <Link
+            key={row.agentId}
+            href={`/orders?search=${encodeURIComponent(row.agentId)}`}
+            className="card clickable-card leaderboard-card-button focus-visible-ring"
+          >
             <div className="card-header">
               <h3>{row.agentId}</h3>
             </div>
@@ -180,7 +200,7 @@ export function AgentLeaderboard({ orders, delegations }: AgentLeaderboardProps)
                 <span className="stat-value">{row.activeDelegations}</span>
               </div>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
 

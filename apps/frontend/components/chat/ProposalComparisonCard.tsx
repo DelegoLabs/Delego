@@ -61,11 +61,9 @@ export function ProposalComparisonCard({
       {bestOffer && (
         <div
           data-testid="proposal-recommended-banner"
+          className="proposal-comparison-banner"
           style={{
             padding: "0.75rem 1rem",
-            background: "#ecfdf5",
-            borderBottom: "1px solid #a7f3d0",
-            color: "#065f46",
             fontSize: "0.875rem",
             fontWeight: 500,
           }}
@@ -90,14 +88,15 @@ export function ProposalComparisonCard({
           return (
             <div
               key={offer.merchantId}
+              className={[
+                "proposal-offer",
+                isSelected && "is-selected",
+                recommended && "is-recommended",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               style={{
-                border: isSelected
-                  ? "2px solid #2563eb"
-                  : recommended
-                    ? "2px solid #10b981"
-                    : "1px solid #e5e7eb",
                 borderRadius: "0.5rem",
-                background: "#fff",
                 overflow: "hidden",
                 transition: "border-color 0.2s",
               }}
@@ -109,14 +108,14 @@ export function ProposalComparisonCard({
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.75rem 0.5rem",
-                  borderBottom: "1px solid #e5e7eb",
                 }}
+                className="proposal-offer-header"
               >
                 <span
+                  className="proposal-offer-merchant"
                   style={{
                     fontWeight: 500,
                     fontSize: "0.875rem",
-                    color: "#111827",
                   }}
                 >
                   {offer.merchantName}
@@ -147,22 +146,19 @@ export function ProposalComparisonCard({
 
               {/* Price */}
               <div
+                className="proposal-offer-price"
                 style={{
                   padding: "0.5rem",
                   fontSize: "0.875rem",
-                  color: "#374151",
-                  borderBottom: "1px solid #e5e7eb",
                 }}
               >
-                <span
-                  style={{ fontWeight: 500, color: "#111827" }}
-                >
+                <span style={{ fontWeight: 500 }}>
                   {formatStroops(offer.priceStroops)}
                 </span>
                 <span
+                  className="proposal-offer-shipping"
                   style={{
                     fontSize: "0.625rem",
-                    color: "#6b7280",
                   }}
                 >
                   + shipping ${formatStroops(offer.shippingStroops)}
@@ -171,17 +167,13 @@ export function ProposalComparisonCard({
 
               {/* Delivery estimate */}
               <div
+                className="proposal-offer-delivery"
                 style={{
                   padding: "0.5rem",
                   fontSize: "0.875rem",
-                  color: "#374151",
                 }}
               >
-                <span
-                  style={{ fontWeight: 500, color: "#111827" }}
-                >
-                  Est. delivery:
-                </span>
+                <span style={{ fontWeight: 500 }}>Est. delivery:</span>
                 {offer.estimatedDeliveryDays === 1 ? (
                   "1 day"
                 ) : (

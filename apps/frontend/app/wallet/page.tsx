@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card } from "@delegolabs/ui";
 import { PasskeyRegistrationStepper } from "../../components/wallet/PasskeyRegistrationStepper";
 import { FriendbotModal } from "../../components/wallet/FriendbotModal";
+import { ReceiveQRModal } from "../../components/wallet/ReceiveQRModal";
+import { TransactionHistoryCard } from "../../components/wallet/TransactionHistoryCard";
 import { useWallet } from "../../hooks/useWallet";
 import { useNetwork } from "../../hooks/useNetwork";
 import { useNotifications } from "../../hooks/useNotifications";
@@ -42,6 +44,7 @@ export default function WalletPage() {
   const notifications = useNotifications();
   const [passkeyOpen, setPasskeyOpen] = useState(false);
   const [friendbotOpen, setFriendbotOpen] = useState(false);
+  const [receiveOpen, setReceiveOpen] = useState(false);
   const { isDemoMode } = useDemoModeGuard();
   const { connectionStatus } = useOnlineStatus();
   const { playChime } = useAudioNotifications();
@@ -256,6 +259,15 @@ export default function WalletPage() {
               <Button
                 variant="secondary"
                 type="button"
+                onClick={() => setReceiveOpen(true)}
+              >
+                Receive / Show QR
+              </Button>
+            )}
+            {isConnected && (
+              <Button
+                variant="secondary"
+                type="button"
                 onClick={() => setPasskeyOpen(true)}
               >
                 Register passkey
@@ -364,6 +376,15 @@ export default function WalletPage() {
         </Card>
       )}
 
+      {isConnected && (
+        <TransactionHistoryCard
+          address={address}
+          horizonUrl={activeNetwork.horizonUrl}
+          networkId={activeNetwork.id}
+          isConnected={isConnected}
+        />
+      )}
+
       <TokenAllowancesCard
         address={address}
         isConnected={isConnected}
@@ -386,6 +407,13 @@ export default function WalletPage() {
         state={friendbotState}
         onFund={() => void handleFund()}
         onClose={closeFriendbotModal}
+      />
+
+      <ReceiveQRModal
+        isOpen={receiveOpen}
+        address={address ?? ""}
+        networkPassphrase={networkPassphrase}
+        onClose={() => setReceiveOpen(false)}
       />
     </div>
   );

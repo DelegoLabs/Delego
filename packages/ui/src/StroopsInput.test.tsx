@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
-import { StroopsInput } from "./StroopsInput.js";
+import { DEFAULT_STROOPS_INPUT_PRESETS, StroopsInput } from "./StroopsInput.js";
 
 describe("StroopsInput", () => {
   it("has no accessibility violations", async () => {
@@ -222,3 +222,353 @@ describe("StroopsInput", () => {
   });
 });
 
+
+describe("StroopsInput quick amounts and units", () => {
+  it("exports the default quick-amount presets", () => {
+    expect(DEFAULT_STROOPS_INPUT_PRESETS).toEqual([10, 50, 100]);
+  });
+
+  it("has no accessibility violations with presets and the unit toggle", async () => {
+    const { container } = render(
+      <StroopsInput
+        presets={[10, 50, 100]}
+        maxBalanceStroops={250_000_000n}
+        showUnitToggle
+      />,
+    );
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("renders accessible quick-fill chips for 10, 50, 100, and Max", () => {
+    render(<StroopsInput presets={[10, 50, 100]} maxBalanceStroops={250_000_000n} />);
+
+    expect(screen.getByRole("group", { name: "Quick amounts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "10" })).toHaveTextContent("10");
+    expect(screen.getByRole("button", { name: "50" })).toHaveTextContent("50");
+    expect(screen.getByRole("button", { name: "100" })).toHaveTextContent("100");
+    expect(screen.getByRole("button", { name: "Max" })).toHaveTextContent("Max");
+  });
+
+  it("fills the input from a preset", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StroopsInput presets={[10, 50, 100]} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "50" }));
+
+    expect(input.value).toBe("50");
+  });
+
+  it("emits stroops when a preset is chosen", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StroopsInput presets={[10, 50, 100]} onChange={onChange} />);
+
+    await user.click(screen.getByRole("button", { name: "100" }));
+
+    expect(onChange).toHaveBeenLastCalledWith(1_000_000_000n);
+  });
+
+  it("uses maxBalanceStroops for the Max chip", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <StroopsInput presets={[10]} maxBalanceStroops={250_000_000n} onChange={onChange} />,
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "Max" }));
+
+    expect(onChange).toHaveBeenLastCalledWith(250_000_000n);
+    expect(input.value).toBe("25");
+  });
+
+  it("accepts a zero maximum balance", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<StroopsInput maxBalanceStroops={0n} onChange={onChange} />);
+
+    const max = screen.getByRole("button", { name: "Max" });
+    expect(max).toBeEnabled();
+    await user.click(max);
+
+    expect(onChange).toHaveBeenLastCalledWith(0n);
+  });
+
+  it("omits the Max chip when no maximum is supplied", () => {
+    render(<StroopsInput presets={[10]} />);
+    expect(screen.queryByRole("button", { name: "Max" })).toBeNull();
+  });
+
+  it("disables Max for a negative or non-bigint maximum balance", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <StroopsInput maxBalanceStroops={-1n} onChange={onChange} />,
+    );
+
+    const max = screen.getByRole("button", { name: "Max" });
+    expect(max).toBeDisabled();
+    await user.click(max);
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(
+      <StroopsInput maxBalanceStroops={5 as unknown as bigint} onChange={onChange} />,
+    );
+    expect(screen.getByRole("button", { name: "Max" })).toBeDisabled();
+  });
+
+  it("filters out invalid presets", () => {
+    render(<StroopsInput presets={[NaN, -5, Infinity, 10]} />);
+
+    expect(screen.getByRole("button", { name: "10" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "-5" })).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("does not render the quick-amount group without presets or a maximum", () => {
+    render(<StroopsInput />);
+    expect(screen.queryByRole("group", { name: "Quick amounts" })).toBeNull();
+  });
+
+  it("switches between asset units and raw stroops", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StroopsInput value={12_345_678n} showUnitToggle />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    expect(input.value).toBe("1.2345678");
+    expect(input.getAttribute("aria-label")).toBe("Amount in XLM");
+    expect(screen.getByRole("button", { name: "XLM" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+
+    expect(input.value).toBe("12345678");
+    expect(input.getAttribute("aria-label")).toBe("Amount in stroops");
+    expect(input.getAttribute("inputMode")).toBe("numeric");
+    expect(screen.getByRole("button", { name: "stroops" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "XLM" }));
+
+    expect(input.value).toBe("1.2345678");
+    expect(input.getAttribute("aria-label")).toBe("Amount in XLM");
+  });
+
+  it("preserves an uncontrolled amount when the unit changes", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StroopsInput showUnitToggle />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.type(input, "1.5");
+    expect(input.value).toBe("1.5");
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    expect(input.value).toBe("15000000");
+
+    await user.click(screen.getByRole("button", { name: "XLM" }));
+    expect(input.value).toBe("1.5");
+  });
+
+  it("leaves an empty uncontrolled amount empty when the unit changes", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StroopsInput showUnitToggle />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+
+    expect(input.value).toBe("");
+  });
+
+  it("emits raw stroops while typing in the stroops unit", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(<StroopsInput showUnitToggle onChange={onChange} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    await user.type(input, "25000000");
+
+    expect(input.value).toBe("25000000");
+    expect(onChange).toHaveBeenLastCalledWith(25_000_000n);
+  });
+
+  it("rejects non-numeric input in the stroops unit", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(<StroopsInput showUnitToggle onChange={onChange} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    await user.type(input, "12");
+    onChange.mockClear();
+    await user.type(input, "a");
+
+    expect(input.value).toBe("12");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("converts presets and Max into the active stroops unit", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <StroopsInput
+        presets={[10]}
+        maxBalanceStroops={20_000_000n}
+        showUnitToggle
+        onChange={onChange}
+      />,
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    await user.click(screen.getByRole("button", { name: "10" }));
+    expect(input.value).toBe("100000000");
+
+    await user.click(screen.getByRole("button", { name: "Max" }));
+    expect(input.value).toBe("20000000");
+    expect(onChange).toHaveBeenLastCalledWith(20_000_000n);
+  });
+
+  it("keeps large stroops values exact without floating-point loss", () => {
+    const { container } = render(
+      <StroopsInput value={10_000_000_000_000_001n} showUnitToggle />,
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    expect(input.value).toBe("1000000000.0000001");
+  });
+
+  it("renders negative controlled values", () => {
+    const { container } = render(<StroopsInput value={-10_000_000n} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+    expect(input.value).toBe("-1");
+  });
+
+  it("converts fractional presets without floating-point drift", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <StroopsInput presets={[0.1, 2.5]} decimals={2} onChange={onChange} />,
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "0.1" }));
+    expect(onChange).toHaveBeenLastCalledWith(10n);
+    expect(input.value).toBe("0.1");
+
+    await user.click(screen.getByRole("button", { name: "2.5" }));
+    expect(onChange).toHaveBeenLastCalledWith(250n);
+    expect(input.value).toBe("2.5");
+  });
+
+  it("supports a controlled unit and reports unit changes", async () => {
+    const user = userEvent.setup();
+    const onUnitChange = vi.fn();
+    const { container, rerender } = render(
+      <StroopsInput
+        value={10_000_000n}
+        unit="asset"
+        showUnitToggle
+        onUnitChange={onUnitChange}
+      />,
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+
+    expect(onUnitChange).toHaveBeenCalledWith("stroops");
+    expect(input.value).toBe("1");
+
+    rerender(
+      <StroopsInput
+        value={10_000_000n}
+        unit="stroops"
+        showUnitToggle
+        onUnitChange={onUnitChange}
+      />,
+    );
+
+    expect(input.value).toBe("10000000");
+  });
+
+  it("does not report a unit change when the active unit is reselected", async () => {
+    const user = userEvent.setup();
+    const onUnitChange = vi.fn();
+    render(<StroopsInput value={10_000_000n} showUnitToggle onUnitChange={onUnitChange} />);
+
+    await user.click(screen.getByRole("button", { name: "XLM" }));
+
+    expect(onUnitChange).not.toHaveBeenCalled();
+  });
+
+  it("uses the custom currency symbol for the unit toggle and preset labels", () => {
+    render(
+      <StroopsInput
+        currencySymbol="USDC"
+        decimals={6}
+        presets={[10]}
+        showUnitToggle
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "USDC" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "10" })).toHaveAttribute("title", "Set amount to 10 USDC");
+  });
+
+  it("disables the unit toggle and quick amounts when the input is disabled", () => {
+    render(
+      <StroopsInput
+        disabled
+        presets={[10]}
+        maxBalanceStroops={10_000_000n}
+        showUnitToggle
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "XLM" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "stroops" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "10" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Max" })).toBeDisabled();
+  });
+
+  it("shows the raw stroops hint while editing in the stroops unit", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StroopsInput showUnitToggle showStroopsHint />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    await user.type(input, "1500000");
+
+    expect(container.textContent).toContain("1,500,000 stroops");
+  });
+
+  it("activates a preset with the keyboard", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(<StroopsInput presets={[10]} onChange={onChange} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    screen.getByRole("button", { name: "10" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(onChange).toHaveBeenLastCalledWith(100_000_000n);
+    expect(input.value).toBe("10");
+  });
+});
+
+describe("StroopsInput stroops-unit clearing", () => {
+  it("emits zero and clears the value when the stroops input is emptied", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(<StroopsInput showUnitToggle onChange={onChange} />);
+    const input = container.querySelector("input") as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "stroops" }));
+    await user.type(input, "12");
+    onChange.mockClear();
+    await user.clear(input);
+
+    expect(input.value).toBe("");
+    expect(onChange).toHaveBeenLastCalledWith(0n);
+  });
+});

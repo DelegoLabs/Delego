@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@delegolabs/ui";
 import { CopyButton } from "./wallet/CopyButton";
+import { SafeExternalLink } from "./SafeExternalLink";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { explorerContractUrl } from "../lib/contracts";
 import {
@@ -190,9 +191,30 @@ function VerificationDetails({
         </div>
       )}
 
+      <div
+        role="status"
+        aria-label={
+          details.isSourceVerified
+            ? "Verified Source: deployed bytecode matches a published reproducible build"
+            : "Verified Source: deployed bytecode is unverified"
+        }
+        data-testid="verified-source-summary"
+        style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}
+      >
+        <Badge tone={details.isSourceVerified ? "success" : "warning"}>Verified Source</Badge>
+        <span style={{ fontSize: "0.8125rem" }}>
+          {details.isSourceVerified
+            ? `Matches release ${details.release?.releaseTag ?? ""}`.trim()
+            : "No matching published release"}
+        </span>
+      </div>
+
       <dl className="wallet-detail-list">
         <Row label="Contract">
-          <code style={{ wordBreak: "break-all" }}>{details.contractAddress}</code>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
+            <code style={{ wordBreak: "break-all" }}>{details.contractAddress}</code>
+            <CopyButton value={details.contractAddress} label="Copy contract ID" />
+          </span>
         </Row>
         <Row label="WASM hash">
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
@@ -240,13 +262,9 @@ function VerificationDetails({
           </li>
         )}
         <li>
-          <a
-            href={explorerContractUrl(networkId, details.contractAddress)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <SafeExternalLink href={explorerContractUrl(networkId, details.contractAddress)}>
             View on Stellar Expert
-          </a>
+          </SafeExternalLink>
         </li>
       </ul>
     </>

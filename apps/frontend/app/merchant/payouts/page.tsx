@@ -2,30 +2,47 @@
 
 import { useState } from "react";
 import { Card } from "@delegolabs/ui";
-import { LowStockBanner } from "../../../components/merchant/InventoryAlerts";
-import { RevenueAreaChart } from "../../../components/merchant/RevenueAreaChart";
 import { AssetRevenueCards } from "../../../components/merchant/AssetRevenueCards";
-import { useMerchantCatalog } from "../../../hooks/useMerchantCatalog";
-import { useMerchantPayouts } from "../../../hooks/useMerchantPayouts";
-import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders";
-import { useNetwork } from "../../../hooks/useNetwork";
+import { LowStockBanner } from "../../../components/merchant/InventoryAlerts";
 import { PayoutHistoryTable } from "../../../components/PayoutHistoryTable";
-import { stroopsToDisplay, totalNetEarningsStroops, computeAssetRevenueBreakdowns, normalizeAssetCode } from "../../../lib/merchantPayouts";
-import { computePayoutProjections } from "../../../lib/merchantEscrowOrders";
+import { RevenueAreaChart } from "../../../components/merchant/RevenueAreaChart";
+import { useMerchantCatalog } from "../../../hooks/useMerchantCatalog";
+import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders";
+import { useMerchantPayouts } from "../../../hooks/useMerchantPayouts";
+import { useNetwork } from "../../../hooks/useNetwork";
+import {
+  computeAssetRevenueBreakdowns,
+  normalizeAssetCode,
+  stroopsToDisplay,
+} from "../../../lib/merchantPayouts";
+import { computePayoutProjectionsByAsset } from "../../../lib/merchantEscrowOrders";
 
 export default function MerchantPayoutsPage() {
   const { payouts, loading, error } = useMerchantPayouts();
   const { products } = useMerchantCatalog(0);
-  const { orders } = useMerchantEscrowOrders();
+  const {
+    orders,
+    loading: ordersLoading,
+    error: ordersError,
+  } = useMerchantEscrowOrders();
   const { network } = useNetwork();
   const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
-  
-  const totalNet = totalNetEarningsStroops(payouts);
-  const projections = computePayoutProjections(orders);
-  const assetBreakdowns = computeAssetRevenueBreakdowns(payouts, []);
 
+  const fundedEscrows = orders
+    .filter((order) => order.status !== "released")
+    .map((order) => ({
+      amount: order.amountStroops,
+      token: order.currency,
+      status: "funded" as const,
+    }));
+  const assetBreakdowns = computeAssetRevenueBreakdowns(payouts, fundedEscrows);
+  const projectionsByAsset = computePayoutProjectionsByAsset(orders);
   const filteredPayouts = selectedAsset
-    ? payouts.filter((p) => normalizeAssetCode(p.assetCode ?? p.currency) === selectedAsset)
+    ? payouts.filter(
+        (payout) =>
+          normalizeAssetCode(payout.assetCode ?? payout.currency) ===
+          selectedAsset
+      )
     : payouts;
 
   return (
@@ -40,30 +57,74 @@ export default function MerchantPayoutsPage() {
         onSelectAsset={setSelectedAsset}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-        <Card title="Total earnings" ariaLabel="Total net earnings">
-          <p style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
-            {stroopsToDisplay(totalNet)} XLM
-          </p>
-          <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: 0 }}>
-            Net of fees, across {payouts.length} settled payout{payouts.length === 1 ? "" : "s"}.
-          </p>
-        </Card>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: "1rem",
+        }}
+      >
+        {assetBreakdowns.map((asset) => (
+          <Card
+            key={`settled-${asset.assetCode}`}
+            title={`${asset.symbol} net earnings`}
+            ariaLabel={`${asset.symbol} net earnings`}
+          >
+            <p style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
+              {stroopsToDisplay(asset.settledVolumeStroops)} {asset.symbol}
+            </p>
+            <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: 0 }}>
+              Net of fees from settled payouts in {asset.symbol}.
+            </p>
+          </Card>
+        ))}
 
-        <Card title="Projected net payouts" ariaLabel="Projected net payouts from active orders">
-          <p style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }} title="Estimated net after platform fees">
-            {stroopsToDisplay(projections.projectedNetPayout)} XLM
+        {ordersLoading ? (
+          <p role="status" style={{ color: "#6b7280" }}>
+            Loading projected payouts…
           </p>
-          <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: 0 }}>
-            <span title="Pending gross amount locked in active escrows">
-              Gross: {stroopsToDisplay(projections.pendingGrossStroops)} XLM
-            </span>
-            {" · "}
-            <span title="Estimated 1% platform fee withheld at release">
-              Fees: {stroopsToDisplay(projections.estimatedPlatformFees)} XLM
-            </span>
+        ) : ordersError && orders.length === 0 ? (
+          <p role="alert" style={{ color: "#dc2626" }}>
+            Unable to load projected payouts: {ordersError}
           </p>
-        </Card>
+        ) : (
+          <>
+            {ordersError && orders.length > 0 && (
+              <p role="status" style={{ color: "#92400e" }}>
+                Could not refresh orders. Showing projections from the
+                previously loaded data.
+              </p>
+            )}
+            {Array.from(projectionsByAsset, ([assetCode, projection]) => (
+              <Card
+                key={`projected-${assetCode}`}
+                title={`${assetCode} projected net payouts`}
+                ariaLabel={`${assetCode} projected net payouts`}
+              >
+                <p
+                  style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}
+                  title="Estimated net after platform fees"
+                >
+                  {stroopsToDisplay(projection.projectedNetPayout)} {assetCode}
+                </p>
+                <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: 0 }}>
+                  Gross: {stroopsToDisplay(projection.pendingGrossStroops)}{" "}
+                  {assetCode}
+                  {" · "}
+                  Fees: {stroopsToDisplay(
+                    projection.estimatedPlatformFees
+                  )}{" "}
+                  {assetCode}
+                </p>
+              </Card>
+            ))}
+            {!ordersError && projectionsByAsset.size === 0 && (
+              <p style={{ color: "#6b7280" }}>
+                No active escrow payout projections.
+              </p>
+            )}
+          </>
+        )}
       </div>
 
       <RevenueAreaChart payouts={filteredPayouts} />
@@ -79,11 +140,21 @@ export default function MerchantPayoutsPage() {
       ) : (
         <div>
           {selectedAsset && (
-            <p style={{ fontSize: "0.8125rem", color: "#4b5563", margin: "0 0 0.5rem 0" }}>
-              Showing ledger history filtered for <strong>{selectedAsset}</strong>.
+            <p
+              style={{
+                fontSize: "0.8125rem",
+                color: "#4b5563",
+                margin: "0 0 0.5rem 0",
+              }}
+            >
+              Showing ledger history filtered for{" "}
+              <strong>{selectedAsset}</strong>.
             </p>
           )}
-          <PayoutHistoryTable payouts={filteredPayouts} networkId={network.id} />
+          <PayoutHistoryTable
+            payouts={filteredPayouts}
+            networkId={network.id}
+          />
         </div>
       )}
     </div>

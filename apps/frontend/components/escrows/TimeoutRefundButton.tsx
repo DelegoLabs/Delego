@@ -26,6 +26,8 @@ export interface TimeoutRefundButtonProps {
   refundAmountStroops: string;
   /** Seed value for the current ledger; polled from Soroban RPC afterwards. */
   initialLedger?: number;
+  /** Optional confirmation shown before submitting a timeout refund. */
+  confirmMessage?: string;
   onRefunded?: (txHash: string) => void;
 }
 
@@ -39,6 +41,7 @@ export function TimeoutRefundButton({
   timeoutLedger,
   refundAmountStroops,
   initialLedger,
+  confirmMessage,
   onRefunded,
 }: TimeoutRefundButtonProps) {
   const { network } = useNetwork();
@@ -80,6 +83,7 @@ export function TimeoutRefundButton({
 
   const handleRefund = useCallback(async () => {
     if (!state?.canRefund || !address) return;
+    if (confirmMessage && !window.confirm(confirmMessage)) return;
     try {
       // The global lock rejects repeat clicks (here or on any other tx button)
       // until this signature + submission settles.
@@ -111,7 +115,15 @@ export function TimeoutRefundButton({
     } finally {
       setSubmitting(false);
     }
-  }, [address, contractId, network, onRefunded, runLocked, state?.canRefund]);
+  }, [
+    address,
+    confirmMessage,
+    contractId,
+    network,
+    onRefunded,
+    runLocked,
+    state?.canRefund,
+  ]);
 
   if (txHash) {
     return (

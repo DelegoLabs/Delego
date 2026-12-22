@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   PathPaymentSlippageSlider,
   type LiquidityPoolReserves,
@@ -46,6 +46,10 @@ export interface PathPaymentWidgetProps {
   priceImpactWarningThresholdPercent?: number;
   /** Optional pool reserves for AMM depth */
   reserves?: LiquidityPoolReserves | null;
+  /** When true, price impact above 5% requires an explicit checkbox acknowledgment */
+  requireHighImpactConfirmation?: boolean;
+  /** Callback fired when the user acknowledges or clears the high-impact warning */
+  onHighImpactConfirmChange?: (confirmed: boolean) => void;
 }
 
 /**
@@ -70,9 +74,16 @@ export function PathPaymentWidget({
   slippagePresets = [0.1, 0.5, 1.0],
   priceImpactWarningThresholdPercent = 2.0,
   reserves,
+  requireHighImpactConfirmation = false,
+  onHighImpactConfirmChange,
 }: PathPaymentWidgetProps) {
   const selectId = useId();
   const [dismissedWarning, setDismissedWarning] = useState(false);
+  const [highImpactConfirmed, setHighImpactConfirmed] = useState(false);
+  const highImpactConfirmedRef = useRef(false);
+  highImpactConfirmedRef.current = highImpactConfirmed;
+  const onHighImpactConfirmChangeRef = useRef(onHighImpactConfirmChange);
+  onHighImpactConfirmChangeRef.current = onHighImpactConfirmChange;
   const [internalSlippage, setInternalSlippage] = useState<number>(() => {
     return quote?.slippageTolerancePercent ?? estimate?.slippageTolerancePercent ?? 0.5;
   });
@@ -109,6 +120,21 @@ export function PathPaymentWidget({
     activeSlippage > slippageWarningThresholdPercent;
 
   const isCrossAsset = sourceAsset !== destinationAsset;
+  const effectivePriceImpact = effectiveQuote?.estimatedPriceImpactPercent ?? 0;
+
+  // Clear the acknowledgment when the quote or asset pair changes.
+  useEffect(() => {
+    if (highImpactConfirmedRef.current) {
+      setHighImpactConfirmed(false);
+      onHighImpactConfirmChangeRef.current?.(false);
+    }
+  }, [
+    effectivePriceImpact,
+    sourceAsset,
+    destinationAsset,
+    effectiveQuote?.sourceAmount,
+    effectiveQuote?.destinationAmount,
+  ]);
 
   return (
     <div
@@ -224,6 +250,12 @@ export function PathPaymentWidget({
           sourceAmount={effectiveQuote?.sourceAmount}
           sourceToken={sourceAsset}
           reserves={reserves}
+          requireHighImpactConfirmation={requireHighImpactConfirmation}
+          highImpactConfirmed={highImpactConfirmed}
+          onHighImpactConfirmChange={(confirmed) => {
+            setHighImpactConfirmed(confirmed);
+            onHighImpactConfirmChange?.(confirmed);
+          }}
         />
       )}
 
