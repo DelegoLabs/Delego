@@ -8,7 +8,12 @@ export {
   type FormattedAmount,
 } from "./formatAmount.js";
 export { FormField, type FormFieldProps } from "./FormField.js";
-export { StroopsInput, type StroopsInputProps } from "./StroopsInput.js";
+export {
+  StroopsInput,
+  DEFAULT_STROOPS_INPUT_PRESETS,
+  type StroopsInputProps,
+  type StroopsInputUnit,
+} from "./StroopsInput.js";
 export {
   Stepper,
   type StepperProps,
@@ -25,6 +30,7 @@ export {
 export {
   FeeSelector,
   type FeeSelectorProps,
+  type FeeSelectorFiatRate,
   type FeeTier,
   type FeeTierOption,
 } from "./FeeSelector.js";
@@ -43,7 +49,10 @@ export {
 } from "./YieldCounter.js";
 export {
   AgentTraceViewer,
+  classifyAgentStep,
   type AgentTraceViewerProps,
+  type AgentTraceFilter,
+  type AgentStepType,
   type AgentThoughtStep,
 } from "./AgentTraceViewer.js";
 export {
