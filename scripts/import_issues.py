@@ -24,6 +24,7 @@ BACKLOG = os.path.join(
     "frontend-expansion-backlog.md",
 )
 
+
 LABEL_COLORS = {
     "area/data-layer": "0e8a16",
     "area/wallet": "5319e7",
