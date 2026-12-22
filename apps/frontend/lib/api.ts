@@ -2,6 +2,12 @@ import { DelegoClient } from "@delegolabs/sdk";
 import { env } from "./env";
 import { isDemoMode } from "./demoMode";
 import { apiFetch } from "./apiFetch";
+import {
+  isApiUnreachable,
+  isNetworkFetchError,
+  reportApiReachable,
+  reportApiUnreachable,
+} from "./apiReachability";
 import type { PurchaseProposal } from "../types/proposal";
 
 /** Thrown when a mutating request is attempted while demo mode is active. */
@@ -85,20 +91,26 @@ export function createRetryingFetch(
     if (method !== "GET") return doFetch(input, init);
 
     let lastError: unknown = null;
-    for (let attempt = 0; attempt < options.attempts; attempt += 1) {
+    const maxAttempts =
+      !baseFetch && isApiUnreachable() ? 1 : options.attempts;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       try {
         const response = await doFetch(input, init);
-        const hasMoreAttempts = attempt < options.attempts - 1;
+        reportApiReachable();
+        const hasMoreAttempts = attempt < maxAttempts - 1;
         if (!hasMoreAttempts || !shouldRetryResponse(response)) {
           return response;
         }
         await sleep(getBackoffDelayMs(attempt, response, options));
       } catch (err) {
         lastError = err;
-        const hasMoreAttempts = attempt < options.attempts - 1;
+        const hasMoreAttempts = attempt < maxAttempts - 1;
         if (!hasMoreAttempts) break;
         await sleep(getBackoffDelayMs(attempt, null, options));
       }
+    }
+    if (isNetworkFetchError(lastError)) {
+      reportApiUnreachable();
     }
     throw lastError;
   };

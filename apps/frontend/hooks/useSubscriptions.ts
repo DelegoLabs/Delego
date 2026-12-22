@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   applyOptimisticSubscriptionAction,
   fetchSubscriptions,
@@ -62,7 +63,12 @@ export function useSubscriptions(options?: UseSubscriptionsOptions): UseSubscrip
       setSubscriptions(data);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load subscriptions");
+      if (isNetworkFetchError(err)) {
+        reportApiUnreachable();
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load subscriptions");
+      }
     } finally {
       setLoading(false);
     }

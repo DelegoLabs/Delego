@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import type { Delegation } from "@delegolabs/types";
 import { api } from "../lib/api";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   FAMILY_CONFIG,
   isRecordStale,
@@ -180,9 +181,14 @@ export function useAnalytics() {
         }
       } catch (err) {
         if (cancelled) return;
-        setError(
-          err instanceof Error ? err.message : "Failed to fetch delegations"
-        );
+        if (isNetworkFetchError(err)) {
+          reportApiUnreachable();
+          setError(null);
+        } else {
+          setError(
+            err instanceof Error ? err.message : "Failed to fetch delegations"
+          );
+        }
         setStale(true);
       } finally {
         if (!cancelled) setLoading(false);

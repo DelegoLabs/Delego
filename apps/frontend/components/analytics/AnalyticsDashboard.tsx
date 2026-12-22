@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 import type { Delegation, Order } from "@delegolabs/types";
 import { Card } from "@delegolabs/ui";
 import { api } from "../../lib/api";
+import {
+  isNetworkFetchError,
+  reportApiUnreachable,
+} from "../../lib/apiReachability";
 import { getResource } from "../../lib/suspenseResource";
 import { spendByRange, type AnalyticsRange } from "../../lib/analytics";
 import type { ForecastHorizonDays } from "../../lib/spendForecast";
@@ -39,19 +43,35 @@ function asBigInt(value: bigint | string | number): bigint {
 
 function loadDelegations(): Promise<Delegation[]> {
   return getResource("analytics:delegations", async () => {
-    const response = await api.getDelegations();
-    return response.data ?? [];
+    try {
+      const response = await api.getDelegations();
+      return response.data ?? [];
+    } catch (err) {
+      if (isNetworkFetchError(err)) {
+        reportApiUnreachable();
+        return [];
+      }
+      throw err;
+    }
   });
 }
 
 function loadOrders(): Promise<Order[]> {
   return getResource("analytics:orders", async () => {
-    const res = (await api.getOrders()) as ListOrdersResponse;
-    if (res.error) throw new Error(res.error.message);
-    if (!Array.isArray(res.data)) {
-      throw new Error("Analytics orders returned an invalid response.");
+    try {
+      const res = (await api.getOrders()) as ListOrdersResponse;
+      if (res.error) throw new Error(res.error.message);
+      if (!Array.isArray(res.data)) {
+        throw new Error("Analytics orders returned an invalid response.");
+      }
+      return adaptOrders(res.data);
+    } catch (err) {
+      if (isNetworkFetchError(err)) {
+        reportApiUnreachable();
+        return [];
+      }
+      throw err;
     }
-    return adaptOrders(res.data);
   });
 }
 

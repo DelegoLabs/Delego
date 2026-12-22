@@ -1,5 +1,10 @@
 import type { ApiResponse, Order } from "@delegolabs/types";
 import { env } from "../lib/env";
+import {
+  isNetworkFetchError,
+  reportApiReachable,
+  reportApiUnreachable,
+} from "../lib/apiReachability";
 import type { PendingApprovalDto } from "../lib/pendingApprovals";
 
 /**
@@ -16,6 +21,7 @@ const BASE_URL = env.NEXT_PUBLIC_API_URL;
 async function get<T>(path: string): Promise<ApiResponse<T>> {
   try {
     const res = await fetch(`${BASE_URL}${path}`);
+    reportApiReachable();
     const json = (await res.json()) as ApiResponse<T>;
     if (!res.ok && !json.error) {
       return {
@@ -25,6 +31,9 @@ async function get<T>(path: string): Promise<ApiResponse<T>> {
     }
     return json;
   } catch (err) {
+    if (isNetworkFetchError(err)) {
+      reportApiUnreachable();
+    }
     return {
       data: null,
       error: {
@@ -42,6 +51,7 @@ async function post<T>(path: string, body: unknown): Promise<ApiResponse<T>> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    reportApiReachable();
     const json = (await res.json()) as ApiResponse<T>;
     if (!res.ok && !json.error) {
       return {
@@ -51,6 +61,9 @@ async function post<T>(path: string, body: unknown): Promise<ApiResponse<T>> {
     }
     return json;
   } catch (err) {
+    if (isNetworkFetchError(err)) {
+      reportApiUnreachable();
+    }
     return {
       data: null,
       error: {

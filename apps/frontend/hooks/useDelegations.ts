@@ -8,6 +8,7 @@ import type {
   UpdateDelegationInput,
 } from "@delegolabs/types";
 import { api } from "../lib/api";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   enqueueMutation,
   subscribeToQueue,
@@ -246,7 +247,12 @@ export function useDelegations(): UseDelegationsResult {
       } catch (err) {
         if (signal?.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setError("Failed to fetch delegations");
+        if (isNetworkFetchError(err)) {
+          reportApiUnreachable();
+          setError(null);
+        } else {
+          setError("Failed to fetch delegations");
+        }
         setStale(true);
       } finally {
         if (!signal?.aborted) setLoading(false);
