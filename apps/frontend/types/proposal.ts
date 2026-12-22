@@ -9,6 +9,9 @@ export interface PurchaseProposal {
   requiresApproval: boolean;
   spendingLimitRemainingStroops: string;
   expiresAt: string;
+  delegationId?: string;
+  delegationLimitStroops?: string;
+  delegationSpentStroops?: string;
 }
 
 export interface PurchaseProposalCardProps {

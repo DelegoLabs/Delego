@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Amount, Badge, Button, Card } from "@delegolabs/ui";
 import type { PurchaseProposal, PurchaseProposalCardProps } from "../../types/proposal";
 import { useNow } from "../../hooks/useNow";
@@ -8,6 +8,7 @@ import {
   useDemoModeGuard,
   DEMO_MODE_BLOCKED_MESSAGE,
 } from "../../hooks/useDemoModeGuard";
+import { useDelegations } from "../../hooks/useDelegations";
 
 export type { PurchaseProposal, PurchaseProposalCardProps };
 
@@ -27,6 +28,24 @@ function formatCountdown(ms: number): string {
 function shortenAddress(addr: string): string {
   if (addr.length <= 12) return addr;
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+
+/** Parse a stroops value that may be a string, number, or bigint. */
+function toStroops(value: unknown): bigint | null {
+  if (value === null || value === undefined || value === "") return null;
+  try {
+    return BigInt(value as string | number | bigint);
+  } catch {
+    return null;
+  }
+}
+
+/** Percentage of the delegation limit consumed by the purchase (0–100+). */
+function consumedPercent(amount: bigint, limit: bigint): number {
+  if (limit <= 0n) return 100;
+  // Scale to basis points to avoid floating-point precision loss on bigints.
+  const bps = (amount * 10_000n) / limit;
+  return Number(bps) / 100;
 }
 
 /**
@@ -49,6 +68,7 @@ export function PurchaseProposalCard({
 }: PurchaseProposalCardProps) {
   const now = useNow(1_000);
   const { isDemoMode, guard } = useDemoModeGuard();
+  const { delegations } = useDelegations();
 
   // Local UI state
   const [status, setStatus] = useState<"idle" | "approving" | "declining" | "approved" | "declined">("idle");
@@ -119,6 +139,56 @@ export function PurchaseProposalCard({
 
   const amountStroops = BigInt(proposal.amountStroops);
   const remainingStroops = BigInt(proposal.spendingLimitRemainingStroops);
+
+  // ── Delegation budget impact preview (#1359) ────────────────────────────
+
+  const budgetPreview = useMemo(() => {
+    const payload = proposal as PurchaseProposal & {
+      delegationId?: string;
+      delegationLimitStroops?: string | number | bigint;
+      delegationSpentStroops?: string | number | bigint;
+    };
+
+    let limit = toStroops(payload.delegationLimitStroops);
+    let spent = toStroops(payload.delegationSpentStroops);
+
+    // Fall back to the buyer's active delegations when the payload omits them.
+    if (limit === null || spent === null) {
+      const list = Array.isArray(delegations) ? delegations : [];
+      const match = payload.delegationId
+        ? list.find((d) => d.id === payload.delegationId)
+        : list.find((d) => d.status === "active") ?? list[0];
+      if (match) {
+        const matchLimit = toStroops(
+          (match as { limitStroops?: unknown; spendingLimitStroops?: unknown }).limitStroops ??
+            (match as { spendingLimitStroops?: unknown }).spendingLimitStroops,
+        );
+        const matchSpent = toStroops(
+          (match as { spentStroops?: unknown; spent?: unknown }).spentStroops ??
+            (match as { spent?: unknown }).spent,
+        );
+        if (limit === null) limit = matchLimit;
+        if (spent === null) spent = matchSpent;
+      }
+    }
+
+    if (limit === null || limit <= 0n) return null;
+
+    const spentSafe = spent ?? 0n;
+    const remainingBefore = limit - spentSafe;
+    const remainingAfter = remainingBefore - amountStroops;
+    const percentUsed = consumedPercent(amountStroops, limit);
+    const isWarning = percentUsed > 80;
+    const isOverBudget = remainingAfter < 0n;
+
+    return {
+      limit,
+      remainingAfter,
+      percentUsed,
+      isWarning,
+      isOverBudget,
+    };
+  }, [proposal, delegations, amountStroops]);
 
   return (
     <>
@@ -215,6 +285,80 @@ export function PurchaseProposalCard({
               </span>
             </div>
           </div>
+
+          {/* ── Delegation budget impact preview (#1359) ─────────────────── */}
+          {budgetPreview && (
+            <div
+              data-testid="proposal-budget-preview"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.375rem",
+                padding: "0.5rem 0.625rem",
+                borderRadius: "0.375rem",
+                background: budgetPreview.isWarning ? "#fef3c7" : "#f3f4f6",
+                border: `1px solid ${budgetPreview.isWarning ? "#fcd34d" : "#e5e7eb"}`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  fontSize: "0.75rem",
+                  fontWeight: 500,
+                  color: budgetPreview.isWarning ? "#92400e" : "#374151",
+                }}
+              >
+                <span>Remaining delegation budget after purchase</span>
+                <span data-testid="proposal-budget-after">
+                  {budgetPreview.isOverBudget ? (
+                    "Insufficient budget"
+                  ) : (
+                    <Amount stroops={budgetPreview.remainingAfter} currency="XLM" />
+                  )}
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-label="Remaining delegation budget after purchase"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(100, Math.round(budgetPreview.percentUsed))}
+                data-testid="proposal-budget-bar"
+                style={{
+                  height: "0.375rem",
+                  borderRadius: "9999px",
+                  background: budgetPreview.isWarning ? "#fde68a" : "#e5e7eb",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${Math.min(100, Math.max(0, budgetPreview.percentUsed))}%`,
+                    height: "100%",
+                    borderRadius: "9999px",
+                    background: budgetPreview.isWarning ? "#d97706" : "#2563eb",
+                    transition: "width 200ms ease",
+                  }}
+                />
+              </div>
+
+              <span
+                style={{
+                  fontSize: "0.6875rem",
+                  color: budgetPreview.isWarning ? "#92400e" : "#6b7280",
+                }}
+                data-testid="proposal-budget-percent"
+              >
+                {budgetPreview.isOverBudget
+                  ? `Exceeds delegation limit by ${budgetPreview.percentUsed.toFixed(0)}% of budget`
+                  : `Uses ${budgetPreview.percentUsed.toFixed(0)}% of delegation limit`}
+              </span>
+            </div>
+          )}
 
           {/* ── Signature-required hint ──────────────────────────────────── */}
           {proposal.requiresApproval && !isSettled && (
