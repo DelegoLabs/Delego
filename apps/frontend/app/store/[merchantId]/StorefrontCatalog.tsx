@@ -31,6 +31,12 @@ import type { CartItem } from "../../../lib/cart";
 import { useInfiniteScroll } from "../../../hooks/useInfiniteScroll";
 import { ProductQuickView } from "../../../components/storefront/ProductQuickView";
 import type { ProductVariant } from "../../../lib/variantMatrix";
+import {
+  getWishlistItems,
+  removeWishlistItem,
+  saveWishlistItem,
+  type WishlistItem,
+} from "../../../lib/wishlist";
 
 const CATALOG_PAGE_SIZE = 12;
 
@@ -106,6 +112,16 @@ export function StorefrontCatalog({
     images: string[];
     index: number;
   } | null>(null);
+  const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
+  const [wishlistLoaded, setWishlistLoaded] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
+  const [wishlistError, setWishlistError] = useState<string | null>(null);
+  const [busyWishlistProductIds, setBusyWishlistProductIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const wishlistTriggerRef = useRef<HTMLButtonElement>(null);
+  const wishlistCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const wishlistDialogRef = useRef<HTMLElement>(null);
   const { addItem, openDrawer, summary } = useCart();
   const uniqueProducts = useMemo(
     () =>
@@ -118,6 +134,63 @@ export function StorefrontCatalog({
   const scrollKey = useMemo(() => catalogScrollKey(merchantId), [merchantId]);
   const savedPosition = useRef<SavedCatalogPosition | null>(null);
   const restoredPosition = useRef(false);
+  const closeWishlistDrawer = useCallback(() => {
+    setWishlistOpen(false);
+    wishlistTriggerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getWishlistItems()
+      .then((items) => {
+        if (cancelled) return;
+        setWishlistItems(items);
+        setWishlistLoaded(true);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setWishlistError(
+          error instanceof Error ? error.message : "Could not load saved items."
+        );
+        setWishlistLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!wishlistOpen) return;
+    wishlistCloseButtonRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeWishlistDrawer();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = wishlistDialogRef.current;
+      const focusable = dialog?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        wishlistCloseButtonRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [closeWishlistDrawer, wishlistOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -253,14 +326,10 @@ export function StorefrontCatalog({
     disabled: Boolean(paginationError),
   });
 
-  function handleAddToCart(product: MerchantProduct, variant?: ProductVariant) {
-    if (product.variants?.length && !variant) {
-      setQuickViewId(product.id);
-      return;
-    }
-    if (variant && (!product.variants?.includes(variant) || variant.stockCount <= 0)) return;
+  function cartItemFor(product: MerchantProduct, variant?: ProductVariant): CartItem | null {
+    if (variant && (!product.variants?.includes(variant) || variant.stockCount <= 0)) return null;
     const stock = stockFor(product);
-    if (stock && !canAddToCart(stock)) return;
+    if (stock && !canAddToCart(stock)) return null;
     const available = stock ? availableToSell(stock) : 99;
     const productMaxStock = !stock
       ? 99
@@ -270,8 +339,8 @@ export function StorefrontCatalog({
           ? 99
           : 0;
     const maxStock = variant ? Math.min(productMaxStock, variant.stockCount) : productMaxStock;
-    if (maxStock <= 0) return;
-    const item: CartItem = {
+    if (maxStock <= 0) return null;
+    return {
       productId: product.id,
       merchantId,
       merchantName,
@@ -283,12 +352,148 @@ export function StorefrontCatalog({
       quantity: 1,
       maxStock,
     };
+  }
+
+  function handleAddToCart(
+    product: MerchantProduct,
+    variantOrShowCart?: ProductVariant | boolean,
+    showCartArg = true
+  ): boolean {
+    const variant = typeof variantOrShowCart === "boolean" ? undefined : variantOrShowCart;
+    const showCart = typeof variantOrShowCart === "boolean" ? variantOrShowCart : showCartArg;
+    if (product.variants?.length && !variant) {
+      setQuickViewId(product.id);
+      return false;
+    }
+    const item = cartItemFor(product, variant);
+    if (!item) return false;
     addItem(item);
     setQuickViewId(null);
-    openDrawer();
+    if (showCart) openDrawer();
+    return true;
+  }
+
+  async function handleWishlistToggle(product: MerchantProduct) {
+    if (!wishlistLoaded || busyWishlistProductIds.has(product.id)) return;
+    const isSaved = wishlistItems.some(
+      (item) => item.merchantId === merchantId && item.productId === product.id
+    );
+    setWishlistError(null);
+    setBusyWishlistProductIds((current) => new Set(current).add(product.id));
+    try {
+      if (isSaved) {
+        await removeWishlistItem(merchantId, product.id);
+        setWishlistItems((items) =>
+          items.filter(
+            (item) =>
+              item.merchantId !== merchantId || item.productId !== product.id
+          )
+        );
+      } else {
+        const item: WishlistItem = {
+          merchantId,
+          merchantName,
+          payoutAddress,
+          productId: product.id,
+          title: product.name,
+          priceStroops: product.priceStroops,
+          ...(product.assetCode ? { assetCode: product.assetCode } : {}),
+          ...(product.images?.[0] ? { imageUrl: product.images[0] } : {}),
+          savedAt: Date.now(),
+        };
+        await saveWishlistItem(item);
+        setWishlistItems((items) => [
+          item,
+          ...items.filter(
+            (saved) =>
+              saved.merchantId !== merchantId || saved.productId !== product.id
+          ),
+        ]);
+      }
+    } catch (error) {
+      setWishlistError(
+        error instanceof Error ? error.message : "Could not update saved items."
+      );
+    } finally {
+      setBusyWishlistProductIds((current) => {
+        const next = new Set(current);
+        next.delete(product.id);
+        return next;
+      });
+    }
+  }
+
+  async function handleMoveWishlistItemToCart(item: WishlistItem) {
+    if (busyWishlistProductIds.has(item.productId)) return;
+    const product = uniqueProducts.find(
+      (candidate) => candidate.id === item.productId
+    );
+    const cartItem = product ? cartItemFor(product) : null;
+    if (!cartItem) return;
+
+    setWishlistError(null);
+    setBusyWishlistProductIds((current) =>
+      new Set(current).add(item.productId)
+    );
+    try {
+      await removeWishlistItem(item.merchantId, item.productId);
+      setWishlistItems((items) =>
+        items.filter(
+          (saved) =>
+            saved.merchantId !== item.merchantId ||
+            saved.productId !== item.productId
+        )
+      );
+      addItem(cartItem);
+      setWishlistOpen(false);
+      openDrawer();
+    } catch (error) {
+      setWishlistError(
+        error instanceof Error
+          ? error.message
+          : "Could not move this item to the cart."
+      );
+    } finally {
+      setBusyWishlistProductIds((current) => {
+        const next = new Set(current);
+        next.delete(item.productId);
+        return next;
+      });
+    }
+  }
+
+  async function handleRemoveWishlistItem(item: WishlistItem) {
+    if (busyWishlistProductIds.has(item.productId)) return;
+    setWishlistError(null);
+    setBusyWishlistProductIds((current) =>
+      new Set(current).add(item.productId)
+    );
+    try {
+      await removeWishlistItem(item.merchantId, item.productId);
+      setWishlistItems((items) =>
+        items.filter(
+          (saved) =>
+            saved.merchantId !== item.merchantId ||
+            saved.productId !== item.productId
+        )
+      );
+    } catch (error) {
+      setWishlistError(
+        error instanceof Error ? error.message : "Could not remove this item."
+      );
+    } finally {
+      setBusyWishlistProductIds((current) => {
+        const next = new Set(current);
+        next.delete(item.productId);
+        return next;
+      });
+    }
   }
 
   const cartCount = summary.totalQuantity;
+  const merchantWishlistItems = wishlistItems.filter(
+    (item) => item.merchantId === merchantId
+  );
   const policy = merchantPolicy ?? DEFAULT_MERCHANT_POLICY;
   const quickViewProduct = uniqueProducts.find((product) => product.id === quickViewId);
 
@@ -319,6 +524,67 @@ export function StorefrontCatalog({
           />
         </div>
 
+        <button
+          ref={wishlistTriggerRef}
+          type="button"
+          aria-label={`Open saved items — ${merchantWishlistItems.length} saved`}
+          onClick={() => setWishlistOpen(true)}
+          disabled={!wishlistLoaded}
+          data-testid="wishlist-open-btn"
+          style={{
+            position: "relative",
+            marginTop: "1.5rem",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: "2.75rem",
+            height: "2.75rem",
+            padding: "0 0.5rem",
+            borderRadius: "0.625rem",
+            border: "1px solid #d1d5db",
+            background: "#f9fafb",
+            cursor: wishlistLoaded ? "pointer" : "not-allowed",
+            flexShrink: 0,
+          }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+          </svg>
+          {merchantWishlistItems.length > 0 && (
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: "-0.375rem",
+                right: "-0.375rem",
+                minWidth: "1.25rem",
+                height: "1.25rem",
+                padding: "0 0.25rem",
+                borderRadius: "9999px",
+                background: "#be123c",
+                color: "#fff",
+                fontSize: "0.6875rem",
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {merchantWishlistItems.length}
+            </span>
+          )}
+        </button>
+
         {/* Cart badge button */}
         <button
           type="button"
@@ -327,6 +593,7 @@ export function StorefrontCatalog({
           }
           onClick={openDrawer}
           data-testid="cart-open-btn"
+          className="storefront-cart-button focus-visible-ring"
           style={{
             position: "relative",
             marginTop: "1.5rem",
@@ -336,8 +603,6 @@ export function StorefrontCatalog({
             width: "2.75rem",
             height: "2.75rem",
             borderRadius: "0.625rem",
-            border: "1px solid #d1d5db",
-            background: "#f9fafb",
             cursor: "pointer",
             flexShrink: 0,
           }}
@@ -361,6 +626,7 @@ export function StorefrontCatalog({
           {cartCount > 0 && (
             <span
               aria-hidden="true"
+              className="storefront-cart-badge"
               style={{
                 position: "absolute",
                 top: "-0.375rem",
@@ -369,8 +635,6 @@ export function StorefrontCatalog({
                 height: "1.25rem",
                 padding: "0 0.25rem",
                 borderRadius: "9999px",
-                background: "#2563eb",
-                color: "#fff",
                 fontSize: "0.6875rem",
                 fontWeight: 700,
                 display: "flex",
@@ -383,6 +647,7 @@ export function StorefrontCatalog({
           )}
         </button>
       </div>
+      {wishlistError && !wishlistOpen && <p role="alert">{wishlistError}</p>}
 
       {uniqueProducts.length === 0 && <p>This store has no active products.</p>}
       {uniqueProducts.length > 0 && visible.length === 0 && (
@@ -401,6 +666,9 @@ export function StorefrontCatalog({
         {displayedProducts.map((product) => {
           const stock = stockFor(product);
           const blocked = stock ? !canAddToCart(stock) : false;
+          const isSaved = merchantWishlistItems.some(
+            (item) => item.productId === product.id
+          );
           const delivery =
             product.deliveryEstimate ??
             deliveryEstimate ??
@@ -416,7 +684,57 @@ export function StorefrontCatalog({
                 gap: "0.5rem",
               }}
             >
-              <h2 style={{ margin: 0, fontSize: "1rem" }}>{product.name}</h2>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.5rem",
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: "1rem" }}>{product.name}</h2>
+                <button
+                  type="button"
+                  aria-label={
+                    isSaved
+                      ? `Remove ${product.name} from saved items`
+                      : `Save ${product.name} for later`
+                  }
+                  aria-pressed={isSaved}
+                  disabled={
+                    !wishlistLoaded || busyWishlistProductIds.has(product.id)
+                  }
+                  onClick={() => void handleWishlistToggle(product)}
+                  data-testid={`wishlist-toggle-${product.id}`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "2.5rem",
+                    height: "2.5rem",
+                    border: "1px solid #d1d5db",
+                    borderRadius: "9999px",
+                    background: "#fff",
+                    color: isSaved ? "#be123c" : "#6b7280",
+                    cursor: wishlistLoaded ? "pointer" : "not-allowed",
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill={isSaved ? "currentColor" : "none"}
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                  </svg>
+                </button>
+              </div>
               {product.images && product.images.length > 0 && (
                 <div
                   aria-label={`${product.name} images`}
@@ -430,12 +748,11 @@ export function StorefrontCatalog({
                       onClick={() =>
                         setLightbox({ images: product.images!, index })
                       }
+                      className="storefront-product-image-button"
                       style={{
                         flex: "0 0 auto",
                         padding: 0,
-                        border: "1px solid #d1d5db",
                         borderRadius: "0.5rem",
-                        background: "#fff",
                         cursor: "zoom-in",
                         overflow: "hidden",
                         width: "6rem",
@@ -462,7 +779,8 @@ export function StorefrontCatalog({
               />
               {product.description && (
                 <p
-                  style={{ margin: 0, color: "#6b7280", fontSize: "0.875rem" }}
+                  className="storefront-product-description"
+                  style={{ margin: 0, fontSize: "0.875rem" }}
                 >
                   {product.description}
                 </p>
@@ -499,12 +817,11 @@ export function StorefrontCatalog({
                   onClick={() => handleAddToCart(product)}
                   disabled={blocked}
                   data-testid={`add-to-cart-${product.id}`}
+                  className="storefront-add-to-cart focus-visible-ring"
                   style={{
                     padding: "0.4375rem 0.875rem",
                     borderRadius: "0.5rem",
                     border: "none",
-                    background: blocked ? "#d1d5db" : "#2563eb",
-                    color: "#fff",
                     fontWeight: 600,
                     fontSize: "0.8125rem",
                     cursor: blocked ? "not-allowed" : "pointer",
@@ -525,12 +842,12 @@ export function StorefrontCatalog({
                     current === product.id ? null : product.id
                   )
                 }
+                className="storefront-details-toggle"
                 style={{
                   alignSelf: "flex-start",
                   background: "none",
                   border: "none",
                   padding: 0,
-                  color: "#2563eb",
                   cursor: "pointer",
                   fontSize: "0.75rem",
                 }}
@@ -591,13 +908,11 @@ export function StorefrontCatalog({
               }}
             >
               <li
-                className="card"
+                className="card storefront-skeleton"
                 aria-hidden="true"
                 style={{
                   minHeight: "10rem",
                   padding: "0.875rem",
-                  background:
-                    "linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%)",
                   backgroundSize: "400% 100%",
                 }}
               />
@@ -613,6 +928,189 @@ export function StorefrontCatalog({
             Try again
           </button>
         </div>
+      )}
+
+      {wishlistOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close saved items"
+            onClick={closeWishlistDrawer}
+            style={{
+              position: "fixed",
+              inset: 0,
+              border: "none",
+              background: "rgba(0,0,0,0.4)",
+              zIndex: 1000,
+            }}
+          />
+          <section
+            ref={wishlistDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wishlist-drawer-heading"
+            data-testid="wishlist-drawer"
+            style={{
+              position: "fixed",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: "min(100vw, 26rem)",
+              background: "#fff",
+              boxShadow: "-4px 0 24px rgba(0,0,0,0.12)",
+              zIndex: 1001,
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+            }}
+          >
+            <header
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "1rem 1.25rem",
+                borderBottom: "1px solid #e5e7eb",
+              }}
+            >
+              <h2
+                id="wishlist-drawer-heading"
+                style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700 }}
+              >
+                Saved for later
+              </h2>
+              <button
+                ref={wishlistCloseButtonRef}
+                type="button"
+                aria-label="Close saved items"
+                onClick={closeWishlistDrawer}
+                style={{
+                  width: "2rem",
+                  height: "2rem",
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  fontSize: "1.25rem",
+                }}
+              >
+                ✕
+              </button>
+            </header>
+            {wishlistError && (
+              <p role="alert" style={{ margin: "0.75rem 1.25rem 0" }}>
+                {wishlistError}
+              </p>
+            )}
+            <div
+              style={{ flex: 1, overflowY: "auto", padding: "1rem 1.25rem" }}
+            >
+              {merchantWishlistItems.length === 0 ? (
+                <p>Your saved items will appear here.</p>
+              ) : (
+                <ul
+                  aria-label="Saved items"
+                  style={{
+                    listStyle: "none",
+                    margin: 0,
+                    padding: 0,
+                    display: "grid",
+                    gap: "0.75rem",
+                  }}
+                >
+                  {merchantWishlistItems.map((item) => {
+                    const product = uniqueProducts.find(
+                      (candidate) => candidate.id === item.productId
+                    );
+                    const stock = product ? stockFor(product) : null;
+                    const blocked =
+                      !product || Boolean(stock && !canAddToCart(stock));
+                    const busy = busyWishlistProductIds.has(item.productId);
+                    return (
+                      <li
+                        key={`${item.merchantId}:${item.productId}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.75rem",
+                          paddingBottom: "0.75rem",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        {item.imageUrl && (
+                          <div
+                            style={{
+                              width: "3.5rem",
+                              height: "3.5rem",
+                              position: "relative",
+                              borderRadius: "0.5rem",
+                              overflow: "hidden",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Image
+                              src={item.imageUrl}
+                              alt=""
+                              fill
+                              sizes="3.5rem"
+                              style={{ objectFit: "cover" }}
+                            />
+                          </div>
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ margin: 0, fontWeight: 600 }}>
+                            {item.title}
+                          </p>
+                          <p style={{ margin: 0, fontSize: "0.875rem" }}>
+                            {formatPrice(item.priceStroops)}
+                          </p>
+                          {!product && (
+                            <p style={{ margin: 0, color: "#b91c1c" }}>
+                              This product is no longer available.
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={blocked || busy}
+                          onClick={() =>
+                            void handleMoveWishlistItemToCart(item)
+                          }
+                          aria-label={`Move ${item.title} to cart`}
+                          style={{
+                            padding: "0.4375rem 0.625rem",
+                            border: "none",
+                            borderRadius: "0.5rem",
+                            background: blocked ? "#d1d5db" : "#2563eb",
+                            color: "#fff",
+                            fontWeight: 600,
+                            cursor: blocked || busy ? "not-allowed" : "pointer",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          Add to cart
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleRemoveWishlistItem(item)}
+                          aria-label={`Remove ${item.title} from saved items`}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "#6b7280",
+                            cursor: busy ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+        </>
       )}
 
       {uniqueProducts.length > 0 &&

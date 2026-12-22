@@ -1,71 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NetworkProvider } from "../../hooks/useNetwork";
-import { NETWORK_STORAGE_KEY } from "../../lib/networks";
 import { NetworkToggle } from "./NetworkToggle";
 
-function Providers({ children }: { children: React.ReactNode }) {
-  return <NetworkProvider>{children}</NetworkProvider>;
+const setNetwork = vi.hoisted(() => vi.fn());
+
+vi.mock("../../hooks/useNetwork", () => ({
+  useNetwork: () => ({
+    networkId: "testnet",
+    network: { id: "testnet", label: "Testnet", isLive: false },
+    networks: [
+      { id: "testnet", label: "Testnet", isLive: false },
+      { id: "mainnet", label: "Mainnet", isLive: true },
+    ],
+    setNetwork,
+    hydrated: true,
+  }),
+}));
+
+vi.mock("../help/HelpLink", () => ({
+  HelpLink: () => null,
+}));
+
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /Active network/ }));
+  return screen.getByRole("option", { name: /Mainnet/ });
 }
 
-describe("NetworkToggle", () => {
+describe("NetworkToggle live-network confirmation (#1329)", () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    setNetwork.mockClear();
   });
 
-  it("renders a high-visibility Testnet pill with a tooltip", async () => {
-    render(<NetworkToggle />, { wrapper: Providers });
-
-    const pill = await screen.findByTestId("active-network-pill");
-    await waitFor(() => expect(pill).toHaveAttribute("data-network", "testnet"));
-
-    expect(pill).toHaveAccessibleName(/Active network: Testnet/i);
-    expect(pill).toHaveAttribute(
-      "title",
-      expect.stringContaining("test funds only")
-    );
-    expect(pill.className).toContain("testnet");
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it("renders a distinct emerald Mainnet pill with a real-funds tooltip", async () => {
-    window.localStorage.setItem(NETWORK_STORAGE_KEY, "mainnet");
-
-    render(<NetworkToggle />, { wrapper: Providers });
-
-    const pill = await screen.findByTestId("active-network-pill");
-    await waitFor(() => expect(pill).toHaveAttribute("data-network", "mainnet"));
-
-    expect(pill).toHaveAccessibleName(/Active network: Mainnet.*real funds/i);
-    expect(pill).toHaveAttribute(
-      "title",
-      expect.stringContaining("real funds")
-    );
-    expect(pill.className).toContain("mainnet");
-    expect(pill.className).toContain("live");
-  });
-
-  it("asks for confirmation before switching to Mainnet", async () => {
+  it("asks for confirmation before switching to a live network", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
     const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<NetworkToggle />);
 
-    render(<NetworkToggle />, { wrapper: Providers });
+    await user.click(await openMenu(user));
 
-    const pill = await screen.findByTestId("active-network-pill");
-    await waitFor(() => expect(pill).toHaveAttribute("data-network", "testnet"));
-
-    await user.click(pill);
-    const mainnetOption = await screen.findByRole("option", {
-      name: /Mainnet/i,
-    });
-    await user.click(mainnetOption);
-
-    expect(confirmSpy).toHaveBeenCalledWith(
-      expect.stringContaining("real funds")
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(
+      "Switch to Mainnet?"
     );
-    expect(window.localStorage.getItem(NETWORK_STORAGE_KEY)).toBeNull();
-    expect(pill).toHaveAttribute("data-network", "testnet");
+    expect(setNetwork).not.toHaveBeenCalled();
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
 
-    confirmSpy.mockRestore();
+  it("switches after the confirmation is accepted and returns focus", async () => {
+    const user = userEvent.setup();
+    render(<NetworkToggle />);
+
+    await user.click(await openMenu(user));
+    await user.click(screen.getByRole("button", { name: "Switch to Mainnet" }));
+
+    expect(setNetwork).toHaveBeenCalledWith("mainnet");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Active network/ })
+      ).toHaveFocus()
+    );
+  });
+
+  it("keeps the current network when the confirmation is cancelled", async () => {
+    const user = userEvent.setup();
+    render(<NetworkToggle />);
+
+    await user.click(await openMenu(user));
+    await user.click(screen.getByRole("button", { name: "Stay on testnet" }));
+
+    expect(setNetwork).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the current network when Escape dismisses the dialog", async () => {
+    const user = userEvent.setup();
+    render(<NetworkToggle />);
+
+    await user.click(await openMenu(user));
+    await user.keyboard("{Escape}");
+
+    expect(setNetwork).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

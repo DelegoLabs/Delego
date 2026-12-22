@@ -182,7 +182,7 @@ const btnStyle: React.CSSProperties = {
 
 export { clampQuantity, sanitizeQuantityInput, MAX_QUANTITY };
 
-export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheckoutProps, "signEscrow" | "refundEscrow"> = {}) {
+export function CartDrawer({ signEscrow, refundEscrow, treasuries }: Pick<MultiMerchantCheckoutProps, "signEscrow" | "refundEscrow" | "treasuries"> = {}) {
   const {
     summary,
     drawerOpen,
@@ -384,6 +384,7 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
               onRecoveryRequiredChange={setRecoveryRequired}
               signEscrow={signEscrow}
               refundEscrow={refundEscrow}
+              treasuries={treasuries}
               onCancel={() => {
                 setRecoveryRequired(false);
                 setCheckingOut(false);

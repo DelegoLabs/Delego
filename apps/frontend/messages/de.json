@@ -157,6 +157,9 @@
         "back": "Zurück",
         "stepOf": "Schritt {current} von {total}",
         "cancelConfirm": "Diesen Delegationsentwurf verwerfen? Deine Änderungen gehen verloren.",
+        "cancelConfirmTitle": "Diesen Delegationsentwurf verwerfen?",
+        "cancelConfirmDescription": "Deine Änderungen gehen verloren. Das kann nicht rückgängig gemacht werden.",
+        "cancelConfirmAction": "Entwurf verwerfen",
         "resumeDraft": "Du hast einen unvollständigen Delegationsentwurf.",
         "resumeDraftAction": "Fortsetzen",
         "discardDraft": "Verwerfen"

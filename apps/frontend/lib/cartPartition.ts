@@ -9,6 +9,10 @@
 
 import type { CartItem } from "./cart";
 import type { AppliedPromoCode, PromoCodeDiscount } from "./promoCode";
+import {
+  computeEscrowFeeBreakdown,
+  type TreasuryFeeConfig,
+} from "./escrowFees";
 
 export type EscrowStatus =
   | "pending"
@@ -93,4 +97,86 @@ export function allConfirmed(partitions: MerchantCartPartition[]): boolean {
     partitions.length > 0 &&
     partitions.every((p) => p.escrowStatus === "confirmed")
   );
+}
+
+/** Per-merchant escrow fee line shown during checkout. */
+export interface MerchantFeeBreakdown {
+  merchantId: string;
+  merchantName: string;
+  subtotalStroops: string;
+  /** Escrow fee in stroops, or null when the fee config is unavailable. */
+  feeStroops: string | null;
+  /** Merchant net proceeds in stroops, or null when the fee is unknown. */
+  netStroops: string | null;
+  /** Static fee rate in basis points, when configured. */
+  bps?: number;
+  /** True when the fee is an on-chain estimate. */
+  hasEstimate: boolean;
+}
+
+export interface BatchFeeBreakdown {
+  merchants: MerchantFeeBreakdown[];
+  /** Sum of all merchant subtotals, in stroops. */
+  totalSubtotalStroops: string;
+  /** Sum of all merchant fees, or null when any fee is unknown. */
+  totalFeeStroops: string | null;
+  /** True when any merchant fee is unknown or estimated. */
+  hasUnknownFee: boolean;
+  hasEstimate: boolean;
+}
+
+/**
+ * Computes the escrow fee breakdown for every merchant partition using the
+ * shared escrow fee helper. Missing fee config yields null fees rather than
+ * zeros, so the UI can show "—" instead of false precision.
+ */
+export function computeMerchantFees(
+  partitions: MerchantCartPartition[],
+  treasuries: TreasuryFeeConfig[] | null | undefined
+): BatchFeeBreakdown {
+  let totalSubtotal = 0n;
+  let totalFee: bigint | null = 0n;
+  let hasUnknownFee = false;
+  let hasEstimate = false;
+  const merchants: MerchantFeeBreakdown[] = [];
+
+  for (const partition of partitions) {
+    let subtotal = 0n;
+    try {
+      subtotal = BigInt(partition.subtotalStroops);
+    } catch {
+      subtotal = 0n;
+    }
+    totalSubtotal += subtotal;
+
+    const breakdown = computeEscrowFeeBreakdown(subtotal, treasuries);
+    if (breakdown.totalFeeStroops === null) {
+      totalFee = null;
+      hasUnknownFee = true;
+    } else if (totalFee !== null) {
+      totalFee += breakdown.totalFeeStroops;
+    }
+    if (breakdown.hasEstimate) hasEstimate = true;
+
+    const singleLine = breakdown.lines.length === 1 ? breakdown.lines[0] : undefined;
+    merchants.push({
+      merchantId: partition.merchantId,
+      merchantName: partition.merchantName,
+      subtotalStroops: subtotal.toString(),
+      feeStroops:
+        breakdown.totalFeeStroops === null ? null : breakdown.totalFeeStroops.toString(),
+      netStroops:
+        breakdown.netStroops === null ? null : breakdown.netStroops.toString(),
+      ...(singleLine?.bps !== undefined ? { bps: singleLine.bps } : {}),
+      hasEstimate: breakdown.hasEstimate,
+    });
+  }
+
+  return {
+    merchants,
+    totalSubtotalStroops: totalSubtotal.toString(),
+    totalFeeStroops: totalFee === null ? null : totalFee.toString(),
+    hasUnknownFee,
+    hasEstimate,
+  };
 }

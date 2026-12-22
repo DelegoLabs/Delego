@@ -22,6 +22,7 @@ import {
   type DelegationWizardStepId,
 } from "../../lib/delegationWizard";
 import { parseStroopsAmount, parseTimeoutDays } from "../../lib/yieldEscrow";
+import { ConfirmDialog } from "../ConfirmDialog";
 import { WizardStepAgent } from "./wizard/WizardStepAgent";
 import { WizardStepScope } from "./wizard/WizardStepScope";
 import { WizardStepLimits } from "./wizard/WizardStepLimits";
@@ -84,6 +85,7 @@ export function DelegationWizard({
   }, [hydrated, hasStoredDraft, resumeDraft]);
 
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [touchedSteps, setTouchedSteps] = useState<Set<DelegationWizardStepId>>(
     new Set()
@@ -142,8 +144,15 @@ export function DelegationWizard({
 
   const handleCancel = () => {
     if (isDraftDirty(draft, defaultWalletId)) {
-      if (!window.confirm(tSteps("cancelConfirm"))) return;
+      setConfirmingCancel(true);
+      return;
     }
+    discardDraft();
+    onCancel?.();
+  };
+
+  const handleConfirmCancel = () => {
+    setConfirmingCancel(false);
     discardDraft();
     onCancel?.();
   };
@@ -344,6 +353,17 @@ export function DelegationWizard({
           </Button>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmingCancel}
+        title={tSteps("cancelConfirmTitle")}
+        description={tSteps("cancelConfirmDescription")}
+        confirmLabel={tSteps("cancelConfirmAction")}
+        cancelLabel={tCommon("cancel")}
+        tone="danger"
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setConfirmingCancel(false)}
+      />
     </Card>
   );
 }
