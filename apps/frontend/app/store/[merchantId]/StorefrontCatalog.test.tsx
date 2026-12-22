@@ -3,7 +3,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import { vi } from "vitest";
 import { StorefrontCatalog } from "./StorefrontCatalog";
@@ -55,24 +54,30 @@ describe("StorefrontCatalog infinite scrolling", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("renders an initial page, appends the next products, and ends the catalog", async () => {
-    render(
-      <StorefrontCatalog
-        products={products}
-        merchantId="merchant"
-        merchantName="Merchant"
-        payoutAddress="GABC"
-      />
-    );
-    expect(screen.getByText("Product 12")).toBeInTheDocument();
-    expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
+    vi.useFakeTimers();
+    try {
+      render(
+        <StorefrontCatalog
+          products={products}
+          merchantId="merchant"
+          merchantName="Merchant"
+          payoutAddress="GABC"
+        />
+      );
+      expect(screen.getByText("Product 12")).toBeInTheDocument();
+      expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
 
-    await act(async () => IntersectionObserverMock.instances[0].trigger());
-    expect(screen.getByLabelText("Loading more products")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByText("Product 13")).toBeInTheDocument()
-    );
-    expect(screen.getByText("Product 1")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("end of this catalog");
+      act(() => IntersectionObserverMock.instances[0].trigger());
+      expect(screen.getByLabelText("Loading more products")).toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(0);
+      });
+      expect(screen.getByText("Product 13")).toBeInTheDocument();
+      expect(screen.getByText("Product 1")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("end of this catalog");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("resets the visible page when the search changes", () => {

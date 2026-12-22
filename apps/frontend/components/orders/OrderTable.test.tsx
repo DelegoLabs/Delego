@@ -202,4 +202,22 @@ describe("OrderTable", () => {
 
     expect(pushMock).not.toHaveBeenCalled();
   });
+
+  it("labels every order cell for the mobile card layout and keeps invoice actions available", () => {
+    render(<OrderTable orders={sampleOrders} />);
+
+    const orderRow = screen.getAllByRole("row")[1];
+    const cells = within(orderRow).getAllByRole("cell");
+
+    expect(cells.map((cell) => cell.getAttribute("data-label"))).toEqual([
+      "Order",
+      "Merchant",
+      "Status",
+      "Items",
+      "Total",
+      "Created",
+      "Invoice",
+    ]);
+    expect(within(orderRow).getByRole("button", { name: "PDF" })).toBeVisible();
+  });
 });

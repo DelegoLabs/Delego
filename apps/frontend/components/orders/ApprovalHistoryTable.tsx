@@ -21,8 +21,8 @@ export function ApprovalHistoryTable({ records }: ApprovalHistoryTableProps) {
   const { currencyId, rate } = useCurrency();
 
   return (
-    <div className="comparison-table-wrapper">
-      <table className="comparison-table order-table">
+    <div className="comparison-table-wrapper responsive-card-table-wrapper">
+      <table className="comparison-table order-table responsive-card-table">
         <thead>
           <tr>
             <th scope="col">Order</th>
@@ -39,7 +39,7 @@ export function ApprovalHistoryTable({ records }: ApprovalHistoryTableProps) {
         <tbody>
           {records.map((record) => (
             <tr key={record.orderId}>
-              <td>
+              <td data-label="Order">
                 <Link
                   href={`/orders/${record.orderId}`}
                   className="order-id"
@@ -48,30 +48,30 @@ export function ApprovalHistoryTable({ records }: ApprovalHistoryTableProps) {
                   {record.orderId}
                 </Link>
               </td>
-              <td>{record.item}</td>
-              <td>{record.merchantId || "—"}</td>
-              <td className="order-amount">
+              <td data-label="Item">{record.item}</td>
+              <td data-label="Merchant">{record.merchantId || "—"}</td>
+              <td data-label="Amount" className="order-amount">
                 <Amount
                   stroops={record.amountStroops}
                   currency={currencyId}
                   xlmUsdRate={rate?.xlmUsdRate}
                 />
               </td>
-              <td>
+              <td data-label="Decision">
                 <Badge
                   tone={record.decision === "approved" ? "success" : "error"}
                 >
                   {record.decision === "approved" ? "Approved" : "Rejected"}
                 </Badge>
               </td>
-              <td>{record.reason || "—"}</td>
-              <td>
+              <td data-label="Reason">{record.reason || "—"}</td>
+              <td data-label="Decided">
                 <time dateTime={record.decidedAt.toISOString()}>
                   {formatDecidedAt(record.decidedAt)}
                 </time>
               </td>
-              <td>{record.agentId || "—"}</td>
-              <td>{record.delegationId}</td>
+              <td data-label="Agent">{record.agentId || "—"}</td>
+              <td data-label="Delegation">{record.delegationId}</td>
             </tr>
           ))}
         </tbody>

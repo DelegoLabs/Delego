@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Card, Badge } from "@delegolabs/ui";
 import type { BadgeTone } from "@delegolabs/ui";
@@ -113,10 +114,14 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
                       }
                       aria-label={t("buyerClaim.photoAriaLabel", { index: index + 1 })}
                     >
-                      <img
+                      <Image
                         src={imageUrl}
                         alt={t("buyerClaim.photoAlt", { index: index + 1 })}
+                        fill
+                        sizes="120px"
+                        unoptimized
                         loading="lazy"
+                        style={{ objectFit: "cover" }}
                       />
                       <div className="dispute-image-overlay">
                         <span className="dispute-zoom-icon">🔍</span>
@@ -161,10 +166,14 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
                           }
                           aria-label={t("merchantResponse.proofAriaLabel", { index: index + 1 })}
                         >
-                          <img
+                          <Image
                             src={imageUrl}
                             alt={t("merchantResponse.proofAlt", { index: index + 1 })}
+                            fill
+                            sizes="120px"
+                            unoptimized
                             loading="lazy"
+                            style={{ objectFit: "cover" }}
                           />
                           <div className="dispute-image-overlay">
                             <span className="dispute-zoom-icon">🔍</span>

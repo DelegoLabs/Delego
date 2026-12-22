@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { PendingApprovalQueue, shortenAddress } from "./PendingApprovalQueue";
 import type { PendingApprovalItem } from "../../lib/pendingApprovals";
 import type { UseOsNotificationsResult } from "../../hooks/useOsNotifications";
@@ -305,5 +305,175 @@ describe("PendingApprovalQueue", () => {
     expect(
       screen.queryByTestId("pending-approvals-os-notify-toggle")
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PendingApprovalQueue bulk signing", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseOsNotifications.mockReturnValue(defaultOsNotifications());
+  });
+
+  it("shows a bulk action bar with the selected count and clears it", () => {
+    renderQueue({
+      items: [item({ orderId: "ord_1" }), item({ orderId: "ord_2" })],
+    });
+
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_1" }));
+
+    const bar = screen.getByTestId("pending-approvals-bulk-bar");
+    expect(bar).toHaveTextContent("1 selected");
+    expect(screen.getByRole("button", { name: "Sign selected (1)" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+  });
+
+  it("only allows signable rows to be selected", () => {
+    renderQueue({
+      items: [
+        item({ orderId: "signable" }),
+        item({ orderId: "expired", expiresAt: new Date("2026-09-24T11:00:00Z") }),
+        item({ orderId: "mine", requestedBy: SIGNER }),
+      ],
+    });
+
+    expect(screen.getByRole("checkbox", { name: "Select signable" })).toBeEnabled();
+    expect(screen.getByRole("checkbox", { name: "Select expired" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Select mine" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select expired" }));
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+  });
+
+  it("selects and deselects every signable row at once", () => {
+    renderQueue({
+      items: [
+        item({ orderId: "ord_1" }),
+        item({ orderId: "ord_2" }),
+        item({ orderId: "mine", requestedBy: SIGNER }),
+      ],
+    });
+
+    const selectAll = screen.getByTestId("pending-approvals-select-all");
+    expect(selectAll).not.toBeChecked();
+    expect(screen.getByText("Select all (2)")).toBeInTheDocument();
+
+    fireEvent.click(selectAll);
+
+    expect(screen.getByRole("checkbox", { name: "Select ord_1" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select ord_2" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select mine" })).not.toBeChecked();
+    expect(screen.getByText("Deselect all (2)")).toBeInTheDocument();
+
+    fireEvent.click(selectAll);
+
+    expect(screen.getByRole("checkbox", { name: "Select ord_1" })).not.toBeChecked();
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+  });
+
+  it("disables select-all when no visible row is signable", () => {
+    renderQueue({
+      items: [item({ orderId: "mine", requestedBy: SIGNER })],
+    });
+
+    expect(screen.getByTestId("pending-approvals-select-all")).toBeDisabled();
+  });
+
+  it("signs selected rows one at a time and reports live progress", async () => {
+    let resolveFirst!: () => void;
+    const onSign = vi.fn((orderId: string) => {
+      if (orderId === "ord_1") {
+        return new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve();
+    });
+
+    renderQueue({
+      items: [item({ orderId: "ord_1" }), item({ orderId: "ord_2" })],
+      onSign,
+    });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign selected (2)" }));
+
+    await waitFor(() => expect(onSign).toHaveBeenCalledTimes(1));
+    expect(onSign).toHaveBeenNthCalledWith(1, "ord_1", { silent: true });
+    expect(screen.getByText("Signing 0 of 2…")).toBeInTheDocument();
+    // The second signature waits for the first to settle.
+    expect(onSign).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirst();
+    });
+
+    await waitFor(() => expect(onSign).toHaveBeenCalledTimes(2));
+    expect(onSign).toHaveBeenNthCalledWith(2, "ord_2", { silent: true });
+    await waitFor(() =>
+      expect(screen.getByTestId("pending-approvals-bulk-summary")).toHaveTextContent(
+        "Bulk sign complete: 2 signed."
+      )
+    );
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+  });
+
+  it("keeps per-row success and failure status after a batch settles", async () => {
+    const onSign = vi.fn((orderId: string) => {
+      if (orderId === "ord_2") {
+        return Promise.reject(new Error("Signer is not authorized"));
+      }
+      return Promise.resolve();
+    });
+
+    renderQueue({
+      items: [item({ orderId: "ord_1" }), item({ orderId: "ord_2" })],
+      onSign,
+    });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign selected (2)" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("pending-approvals-bulk-summary")).toHaveTextContent(
+        "Bulk sign complete: 1 signed, 1 failed."
+      )
+    );
+    expect(screen.getByTestId("pending-approval-ord_1")).toHaveTextContent("Signed");
+    expect(screen.getByRole("alert")).toHaveTextContent("Signer is not authorized");
+    const results = screen.getByTestId("pending-approvals-bulk-results");
+    expect(results).toHaveTextContent("ord_1: Signed");
+    expect(results).toHaveTextContent("ord_2: Failed — Signer is not authorized");
+    expect(screen.queryByTestId("pending-approvals-bulk-bar")).not.toBeInTheDocument();
+  });
+
+  it("disables row actions and checkboxes while a batch is running", async () => {
+    let resolveFirst!: () => void;
+    const onSign = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        })
+    );
+
+    renderQueue({ items: [item({ orderId: "ord_1" })], onSign });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select ord_1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign selected (1)" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Sign selected (1)" })).toBeDisabled()
+    );
+    expect(screen.getByRole("checkbox", { name: "Select ord_1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Approve & sign" })).toBeDisabled();
+
+    await act(async () => {
+      resolveFirst();
+    });
   });
 });

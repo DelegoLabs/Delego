@@ -6,6 +6,7 @@ import { Button } from "@delegolabs/ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import {
   createPasskeyCredential,
+  isPlatformAuthenticatorAvailable,
   isWebAuthnSupported,
   passkeyErrorMessage,
   registerPasskey,
@@ -51,9 +52,26 @@ export function PasskeyRegistrationStepper({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [credential, setCredential] = useState<PasskeyRegistrationResult | null>(null);
+  const [platformAuthenticatorAvailable, setPlatformAuthenticatorAvailable] = useState<boolean | null>(null);
   const supported = isWebAuthnSupported();
 
   useFocusTrap({ containerRef: panelRef, isActive: isOpen, onEscape: onClose });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setPlatformAuthenticatorAvailable(null);
+    if (!supported) {
+      setPlatformAuthenticatorAvailable(false);
+      return;
+    }
+    void isPlatformAuthenticatorAvailable().then((available) => {
+      if (!cancelled) setPlatformAuthenticatorAvailable(available);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, supported]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -165,7 +183,26 @@ export function PasskeyRegistrationStepper({
               </div>
             )}
 
-            {supported && stellarAddress && (
+            {supported && platformAuthenticatorAvailable === false && (
+              <div className="passkey-stepper-alert" role="status">
+                <strong>This device has no built-in passkey authenticator.</strong>
+                <br />
+                Passkeys here use Face ID, Touch ID, or Windows Hello, and none is available.
+                You can keep signing with the Freighter browser extension, or enable a device
+                passkey (for example Windows Hello or your device biometrics) and try again.
+                <br />
+                <a
+                  href="https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/isUserVerifyingPlatformAuthenticatorAvailable_static"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ marginTop: "0.5rem", display: "inline-block" }}
+                >
+                  Learn about platform authenticators
+                </a>
+              </div>
+            )}
+
+            {supported && platformAuthenticatorAvailable !== false && stellarAddress && (
               <label
                 className="passkey-stepper-field"
                 style={{ display: "flex", flexDirection: "column", gap: "0.25rem", marginTop: "0.5rem" }}
@@ -286,7 +323,7 @@ export function PasskeyRegistrationStepper({
 
         {/* Actions */}
         <div className="passkey-stepper-actions">
-          {currentStep === "welcome" && supported && stellarAddress && (
+          {currentStep === "welcome" && supported && platformAuthenticatorAvailable !== false && stellarAddress && (
             <>
               <Button variant="ghost" type="button" onClick={handleClose}>
                 Cancel
