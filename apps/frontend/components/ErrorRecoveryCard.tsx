@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { classifyFailure, type FailureCategory } from "../lib/errorRecovery";
 
 /**
  * Error shape Next.js hands to `error.tsx` / `global-error.tsx`. On a server
@@ -173,6 +174,12 @@ const collapseButtonStyle: CSSProperties = {
 };
 
 type RecoveryLocale = "en" | "de";
+type KnownFailureCategory = Exclude<FailureCategory, "unknown">;
+
+interface FailureMessage {
+  title: string;
+  description: string;
+}
 
 const recoveryCopy: Record<
   RecoveryLocale,
@@ -180,8 +187,12 @@ const recoveryCopy: Record<
     title: string;
     description: string;
     errorReference: string;
+    failureHint: string;
+    offlineStatus: string;
+    offlineRetryHint: string;
     tryAgain: string;
     returnToDashboard: string;
+    failures: Record<KnownFailureCategory, FailureMessage>;
   }
 > = {
   en: {
@@ -189,16 +200,59 @@ const recoveryCopy: Record<
     description:
       "An unexpected error stopped this page from loading. Nothing was lost — try again, or head back to the dashboard.",
     errorReference: "Error reference:",
+    failureHint: "Error code:",
+    offlineStatus:
+      "Try Again is paused while you're offline. It re-enables as soon as your connection returns.",
+    offlineRetryHint: "Reconnect to the internet to try again.",
     tryAgain: "Try Again",
     returnToDashboard: "Return to Dashboard",
+    failures: {
+      offline: {
+        title: "You're offline",
+        description:
+          "This page needs a connection to load. Your data is safe — reconnect to the internet, then try again.",
+      },
+      network: {
+        title: "Can't reach Delego",
+        description:
+          "The request didn't get through. Check your connection, then try again.",
+      },
+      http: {
+        title: "Delego couldn't complete that request",
+        description:
+          "The server ran into a problem. This is usually temporary — wait a moment, then try again.",
+      },
+    },
   },
   de: {
     title: "Etwas ist schiefgelaufen",
     description:
       "Ein unerwarteter Fehler hat das Laden dieser Seite verhindert. Es ist nichts verloren gegangen — versuche es erneut oder kehre zum Dashboard zurück.",
     errorReference: "Fehlerreferenz:",
+    failureHint: "Fehlercode:",
+    offlineStatus:
+      "Erneut versuchen ist pausiert, solange du offline bist. Es wird wieder aktiviert, sobald die Verbindung zurück ist.",
+    offlineRetryHint:
+      "Stelle die Internetverbindung wieder her, um es erneut zu versuchen.",
     tryAgain: "Erneut versuchen",
     returnToDashboard: "Zurück zum Dashboard",
+    failures: {
+      offline: {
+        title: "Du bist offline",
+        description:
+          "Diese Seite braucht eine Verbindung. Deine Daten sind sicher — stelle die Internetverbindung wieder her und versuche es dann erneut.",
+      },
+      network: {
+        title: "Delego ist nicht erreichbar",
+        description:
+          "Die Anfrage kam nicht durch. Prüfe deine Verbindung und versuche es dann erneut.",
+      },
+      http: {
+        title: "Delego konnte die Anfrage nicht abschließen",
+        description:
+          "Auf dem Server ist ein Problem aufgetreten. Das ist meist vorübergehend — warte einen Moment und versuche es dann erneut.",
+      },
+    },
   },
 };
 
@@ -229,6 +283,7 @@ export function ErrorRecoveryCard({
 }: ErrorRecoveryCardProps) {
   const [locale, setLocale] = useState<RecoveryLocale>("en");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     reportClientError(error, boundary);
@@ -238,8 +293,24 @@ export function ErrorRecoveryCard({
     setLocale(getRecoveryLocale(boundary));
   }, [boundary]);
 
+  useEffect(() => {
+    const update = () => setIsOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
   const digest = error.digest;
   const copy = recoveryCopy[locale];
+  const classification = classifyFailure(error, { isOnline });
+  const failure =
+    classification.category === "unknown"
+      ? { title: copy.title, description: copy.description }
+      : copy.failures[classification.category];
   const isDev = process.env.NODE_ENV === "development";
   const diagnosticInfo = isDev
     ? `${error.name}: ${error.message}${error.stack ? `\n\n${error.stack}` : ""}`
@@ -253,15 +324,43 @@ export function ErrorRecoveryCard({
       data-testid="error-recovery-card"
       style={cardStyle}
     >
-      <h1 style={titleStyle}>{copy.title}</h1>
-      <p style={descriptionStyle}>{copy.description}</p>
+      <h1 style={titleStyle}>{failure.title}</h1>
+      <p style={descriptionStyle}>{failure.description}</p>
+      {classification.code ? (
+        <p style={referenceStyle} data-testid="error-failure-hint">
+          {copy.failureHint} <code style={codeStyle}>{classification.code}</code>
+        </p>
+      ) : null}
       {digest ? (
         <p style={referenceStyle}>
           {copy.errorReference} <code style={codeStyle}>{digest}</code>
         </p>
       ) : null}
+      {!isOnline ? (
+        <p
+          id="error-recovery-offline-status"
+          role="status"
+          style={referenceStyle}
+        >
+          {copy.offlineStatus}
+        </p>
+      ) : null}
       <div style={actionsStyle}>
-        <button type="button" onClick={reset} style={primaryActionStyle}>
+        <button
+          type="button"
+          onClick={reset}
+          style={
+            isOnline
+              ? primaryActionStyle
+              : { ...primaryActionStyle, opacity: 0.6, cursor: "not-allowed" }
+          }
+          disabled={!isOnline}
+          aria-describedby={
+            isOnline ? undefined : "error-recovery-offline-status"
+          }
+          title={isOnline ? undefined : copy.offlineRetryHint}
+          className="focus-visible-ring"
+        >
           {copy.tryAgain}
         </button>
         {/* A plain anchor forces a full document reload, which clears any

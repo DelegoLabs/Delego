@@ -575,6 +575,7 @@ export function StorefrontCatalog({
           }
           onClick={openDrawer}
           data-testid="cart-open-btn"
+          className="storefront-cart-button focus-visible-ring"
           style={{
             position: "relative",
             marginTop: "1.5rem",
@@ -584,8 +585,6 @@ export function StorefrontCatalog({
             width: "2.75rem",
             height: "2.75rem",
             borderRadius: "0.625rem",
-            border: "1px solid #d1d5db",
-            background: "#f9fafb",
             cursor: "pointer",
             flexShrink: 0,
           }}
@@ -609,6 +608,7 @@ export function StorefrontCatalog({
           {cartCount > 0 && (
             <span
               aria-hidden="true"
+              className="storefront-cart-badge"
               style={{
                 position: "absolute",
                 top: "-0.375rem",
@@ -617,8 +617,6 @@ export function StorefrontCatalog({
                 height: "1.25rem",
                 padding: "0 0.25rem",
                 borderRadius: "9999px",
-                background: "#2563eb",
-                color: "#fff",
                 fontSize: "0.6875rem",
                 fontWeight: 700,
                 display: "flex",
@@ -732,12 +730,11 @@ export function StorefrontCatalog({
                       onClick={() =>
                         setLightbox({ images: product.images!, index })
                       }
+                      className="storefront-product-image-button"
                       style={{
                         flex: "0 0 auto",
                         padding: 0,
-                        border: "1px solid #d1d5db",
                         borderRadius: "0.5rem",
-                        background: "#fff",
                         cursor: "zoom-in",
                         overflow: "hidden",
                         width: "6rem",
@@ -764,7 +761,8 @@ export function StorefrontCatalog({
               />
               {product.description && (
                 <p
-                  style={{ margin: 0, color: "#6b7280", fontSize: "0.875rem" }}
+                  className="storefront-product-description"
+                  style={{ margin: 0, fontSize: "0.875rem" }}
                 >
                   {product.description}
                 </p>
@@ -801,12 +799,11 @@ export function StorefrontCatalog({
                   onClick={() => handleAddToCart(product)}
                   disabled={blocked}
                   data-testid={`add-to-cart-${product.id}`}
+                  className="storefront-add-to-cart focus-visible-ring"
                   style={{
                     padding: "0.4375rem 0.875rem",
                     borderRadius: "0.5rem",
                     border: "none",
-                    background: blocked ? "#d1d5db" : "#2563eb",
-                    color: "#fff",
                     fontWeight: 600,
                     fontSize: "0.8125rem",
                     cursor: blocked ? "not-allowed" : "pointer",
@@ -824,12 +821,12 @@ export function StorefrontCatalog({
                     current === product.id ? null : product.id
                   )
                 }
+                className="storefront-details-toggle"
                 style={{
                   alignSelf: "flex-start",
                   background: "none",
                   border: "none",
                   padding: 0,
-                  color: "#2563eb",
                   cursor: "pointer",
                   fontSize: "0.75rem",
                 }}
@@ -890,13 +887,11 @@ export function StorefrontCatalog({
               }}
             >
               <li
-                className="card"
+                className="card storefront-skeleton"
                 aria-hidden="true"
                 style={{
                   minHeight: "10rem",
                   padding: "0.875rem",
-                  background:
-                    "linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%)",
                   backgroundSize: "400% 100%",
                 }}
               />
