@@ -112,3 +112,84 @@ export function getRecentDeliveryErrors(
 export function formatSuccessRate(successRatePercentage: number): number {
   return Math.floor(successRatePercentage * 10) / 10;
 }
+
+/** One point on the delivery latency chart. */
+export interface LatencySeriesPoint {
+  timestamp: Date;
+  durationMs: number;
+  httpStatus: number;
+  endpointUrl: string;
+}
+
+export interface LatencySeriesOptions {
+  /** Restrict the series to a single endpoint URL. */
+  endpointUrl?: string;
+  /** Keep only the most recent N points (default 50). */
+  limit?: number;
+}
+
+export const DEFAULT_LATENCY_SERIES_LIMIT = 50;
+
+/**
+ * Builds a latency time series from the delivery log, sorted oldest-first.
+ * Entries without a finite `durationMs` are skipped. When `limit` is set the
+ * most recent N points are kept (still returned oldest-first).
+ */
+export function buildLatencySeries(
+  logs: WebhookDeliveryLog[],
+  options: LatencySeriesOptions = {}
+): LatencySeriesPoint[] {
+  const { endpointUrl, limit = DEFAULT_LATENCY_SERIES_LIMIT } = options;
+
+  const points = logs
+    .filter((log) => {
+      if (endpointUrl !== undefined && log.endpointUrl !== endpointUrl) return false;
+      return typeof log.durationMs === "number" && Number.isFinite(log.durationMs);
+    })
+    .map((log) => ({
+      timestamp: log.deliveredAt,
+      durationMs: log.durationMs as number,
+      httpStatus: log.httpStatus,
+      endpointUrl: log.endpointUrl,
+    }))
+    .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+  if (limit >= 0 && points.length > limit) {
+    return points.slice(points.length - limit);
+  }
+  return points;
+}
+
+export interface LatencySummary {
+  minMs: number;
+  maxMs: number;
+  averageMs: number;
+  p95Ms: number;
+}
+
+/**
+ * Summarizes a latency series for chart annotations. Returns null for an
+ * empty series. `p95Ms` uses nearest-rank on the sorted durations.
+ */
+export function summarizeLatency(series: LatencySeriesPoint[]): LatencySummary | null {
+  if (series.length === 0) return null;
+
+  const durations = series
+    .map((point) => point.durationMs)
+    .filter((ms) => Number.isFinite(ms))
+    .sort((a, b) => a - b);
+  if (durations.length === 0) return null;
+
+  const total = durations.reduce((sum, ms) => sum + ms, 0);
+  const p95Index = Math.min(
+    durations.length - 1,
+    Math.max(0, Math.ceil(0.95 * durations.length) - 1)
+  );
+
+  return {
+    minMs: durations[0],
+    maxMs: durations[durations.length - 1],
+    averageMs: total / durations.length,
+    p95Ms: durations[p95Index],
+  };
+}
