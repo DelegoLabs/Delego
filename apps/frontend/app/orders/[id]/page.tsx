@@ -14,6 +14,8 @@ import { PathPaymentQuotePanel } from "../../../components/orders/PathPaymentQuo
 import { stroopsToDecimal } from "../../../hooks/usePathPaymentQuote";
 import { getConfiguredContracts } from "../../../lib/contracts";
 import { OrderTrackingCard } from "../../../components/orders/OrderTrackingCard";
+import { OrderStatusBadge } from "../../../components/orders/OrderStatusBadge";
+import { CopyButton } from "../../../components/wallet/CopyButton";
 
 const OnChainVerificationPanel = dynamic(
   () =>
@@ -69,6 +71,12 @@ export default function OrderDetailPage() {
     networkFeeStroops: fee,
     category: (order as { category?: string | null }).category,
   });
+  const transactionHash =
+    order.transactionHash ??
+    (typeof order.metadata?.transactionHash === "string"
+      ? order.metadata.transactionHash
+      : null);
+  const escrowContractId = order.escrowContractId ?? null;
 
   return (
     <div className="settings-page">
@@ -77,6 +85,71 @@ export default function OrderDetailPage() {
         <Link href="/orders" prefetch={true} className="receipt-back-link">
           ← Back to Transaction History
         </Link>
+      </div>
+
+      <div className="no-print">
+        <Card title="Escrow & Settlement" ariaLabel="Escrow and settlement details">
+          <dl className="receipt-meta">
+            <div className="receipt-meta-row">
+              <dt>Escrow status</dt>
+              <dd>
+                <OrderStatusBadge status={order.status} />
+              </dd>
+            </div>
+            <div className="receipt-meta-row">
+              <dt>Stellar transaction hash</dt>
+              <dd>
+                {transactionHash ? (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <code data-testid="order-transaction-hash">
+                      {transactionHash}
+                    </code>
+                    <CopyButton
+                      value={transactionHash}
+                      label="Copy transaction hash"
+                    />
+                  </span>
+                ) : (
+                  <span>Not available yet</span>
+                )}
+              </dd>
+            </div>
+            <div className="receipt-meta-row">
+              <dt>Escrow contract</dt>
+              <dd>
+                {escrowContractId ? (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.75rem",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <code>{escrowContractId}</code>
+                    <Link
+                      href={`/escrows/${encodeURIComponent(escrowContractId)}`}
+                      prefetch={true}
+                      className="receipt-back-link"
+                      style={{ marginBottom: 0 }}
+                    >
+                      View Escrow Details
+                    </Link>
+                  </span>
+                ) : (
+                  <span>Not yet escrowed</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </Card>
       </div>
 
       {/* Pre-approval view: expanded so the tax estimate is visible up front (#723). */}

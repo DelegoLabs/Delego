@@ -154,6 +154,10 @@ components:
         escrowContractId:
           type: string
           nullable: true
+        transactionHash:
+          type: string
+          nullable: true
+          description: Stellar payment or escrow transaction hash.
         rejectionReason:
           $ref: "#/components/schemas/RejectionReasonCode"
           nullable: true
