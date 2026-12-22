@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TimeoutRefundButton } from "./TimeoutRefundButton";
 import { WALLET_CANCELLED_MESSAGE } from "../../services/wallet";
 import { resetTransactionLock } from "../../hooks/useTransactionLock";
@@ -8,6 +8,10 @@ import { resetTransactionLock } from "../../hooks/useTransactionLock";
 const { invokeEscrowRefundMock } = vi.hoisted(() => ({
   invokeEscrowRefundMock: vi.fn(),
 }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 vi.mock("../../hooks/useNetwork", () => ({
   useNetwork: () => ({
@@ -45,16 +49,34 @@ vi.mock("../../lib/timeoutRefund", () => ({
   signWithFreighter: vi.fn(),
 }));
 
-function renderButton() {
+function renderButton(confirmMessage?: string) {
   return render(
     <TimeoutRefundButton
       contractId="CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       timeoutLedger={100}
       refundAmountStroops="10000000"
       initialLedger={100}
+      confirmMessage={confirmMessage}
     />
   );
 }
+
+describe("TimeoutRefundButton confirmation", () => {
+  beforeEach(() => {
+    invokeEscrowRefundMock.mockReset();
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+  });
+
+  it("does not submit a timeout refund when the user cancels confirmation", async () => {
+    const user = userEvent.setup();
+    renderButton("Claim this refund?");
+
+    await user.click(screen.getByRole("button", { name: /claim full refund/i }));
+
+    expect(window.confirm).toHaveBeenCalledWith("Claim this refund?");
+    expect(invokeEscrowRefundMock).not.toHaveBeenCalled();
+  });
+});
 
 describe("TimeoutRefundButton wallet rejection handling (#743)", () => {
   beforeEach(() => {

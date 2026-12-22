@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { Delegation, Order } from "@delegolabs/types";
 import { Card } from "@delegolabs/ui";
 import { api } from "../../lib/api";
@@ -19,10 +20,16 @@ import { StaleBadge } from "../offline/StaleBadge";
 import type { SpendingOverview as SpendingOverviewType } from "../../hooks/useAnalytics";
 import type { SpendingCategoryRange } from "../../lib/spendingByCategory";
 import { WidgetBoundary } from "../dashboard/WidgetBoundary";
+import {
+  SAMPLE_ANALYTICS_DELEGATIONS,
+  SAMPLE_ANALYTICS_ORDERS,
+} from "../../lib/sampleAnalyticsData";
 
 const OVERVIEW_MIN_HEIGHT = "12rem";
 const CHART_MIN_HEIGHT = "20rem";
 const TABLE_MIN_HEIGHT = "16rem";
+const SAMPLE_ORDERS_RESOURCE = Promise.resolve(SAMPLE_ANALYTICS_ORDERS);
+const SAMPLE_DELEGATIONS_RESOURCE = Promise.resolve(SAMPLE_ANALYTICS_DELEGATIONS);
 
 function asBigInt(value: bigint | string | number): bigint {
   if (typeof value === "bigint") return value;
@@ -40,7 +47,10 @@ function loadDelegations(): Promise<Delegation[]> {
 function loadOrders(): Promise<Order[]> {
   return getResource("analytics:orders", async () => {
     const res = (await api.getOrders()) as ListOrdersResponse;
-    if (!Array.isArray(res.data)) return [];
+    if (res.error) throw new Error(res.error.message);
+    if (!Array.isArray(res.data)) {
+      throw new Error("Analytics orders returned an invalid response.");
+    }
     return adaptOrders(res.data);
   });
 }
@@ -71,21 +81,29 @@ function overviewFrom(delegations: Delegation[]): SpendingOverviewType {
   };
 }
 
-function OverviewWidget() {
-  const delegations = use(loadDelegations());
-  return <SpendingOverview overview={overviewFrom(delegations)} />;
+function OverviewWidget({ preview }: { preview: boolean }) {
+  const delegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
+  return (
+    <SpendingOverview
+      overview={overviewFrom(delegations)}
+    />
+  );
 }
 
 function ChartWidget({
   range,
   locale,
   onRangeChange,
+  preview,
 }: {
   range: AnalyticsRange;
   locale: string;
   onRangeChange: (range: AnalyticsRange) => void;
+  preview: boolean;
 }) {
-  const orders = use(loadOrders());
+  const orders = use(preview ? SAMPLE_ORDERS_RESOURCE : loadOrders());
   const buckets = useMemo(
     () => spendByRange(orders, range, { locale }),
     [orders, range, locale]
@@ -102,11 +120,13 @@ function ChartWidget({
   );
 }
 
-function ComparisonWidget() {
-  const delegations = use(loadDelegations());
+function ComparisonWidget({ preview }: { preview: boolean }) {
+  const displayedDelegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
   return (
     <Card title="Delegation Comparison">
-      {delegations.length === 0 ? (
+      {displayedDelegations.length === 0 ? (
         <p>No delegations to compare.</p>
       ) : (
         <div className="comparison-table-wrapper">
@@ -121,7 +141,7 @@ function ComparisonWidget() {
               </tr>
             </thead>
             <tbody>
-              {delegations.map((del) => (
+              {displayedDelegations.map((del) => (
                 <tr key={del.id}>
                   <td>{del.agentId}</td>
                   <td>
@@ -153,15 +173,17 @@ function ComparisonWidget() {
   );
 }
 
-function UtilizationWidget() {
-  const delegations = use(loadDelegations());
+function UtilizationWidget({ preview }: { preview: boolean }) {
+  const displayedDelegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
   return (
     <Card title="Spending Utilization">
-      {delegations.length === 0 ? (
+      {displayedDelegations.length === 0 ? (
         <p>No spending data to display.</p>
       ) : (
         <div className="utilization-bars">
-          {delegations.map((del) => {
+          {displayedDelegations.map((del) => {
             const maxTotal = asBigInt(del.policy.maxTotal);
             const maxPer = asBigInt(del.policy.maxPerTransaction);
             const utilization =
@@ -181,6 +203,65 @@ function UtilizationWidget() {
           })}
         </div>
       )}
+    </Card>
+  );
+}
+
+export function AnalyticsEmptyState({
+  preview,
+  onPreviewChange,
+}: {
+  preview: boolean;
+  onPreviewChange: (preview: boolean) => void;
+}) {
+  const t = useTranslations("analytics.preview");
+  const orders = use(loadOrders());
+
+  if (orders.length > 0) return null;
+
+  return (
+    <Card>
+      <section
+        aria-labelledby="analytics-empty-state-title"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "1rem",
+          padding: "0.25rem",
+        }}
+      >
+        <div>
+          <h2 id="analytics-empty-state-title" style={{ margin: "0 0 0.25rem", fontSize: "1rem" }}>
+            {t("title")}
+          </h2>
+          <p style={{ margin: 0, color: "#6b7280", fontSize: "0.875rem" }}>
+            {t("description")}
+          </p>
+          {preview && (
+            <p role="status" style={{ margin: "0.5rem 0 0", color: "#854d0e", fontSize: "0.8125rem" }}>
+              {t("activeNotice")}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-pressed={preview}
+          onClick={() => onPreviewChange(!preview)}
+          style={{
+            padding: "0.625rem 0.875rem",
+            border: "1px solid #2563eb",
+            borderRadius: "0.5rem",
+            background: preview ? "#eff6ff" : "#2563eb",
+            color: preview ? "#1d4ed8" : "#fff",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          {preview ? t("disable") : t("enable")}
+        </button>
+      </section>
     </Card>
   );
 }
@@ -214,6 +295,8 @@ export function AnalyticsDashboard({
   cachedAt = null,
   ttlMs,
 }: AnalyticsDashboardProps) {
+  const [preview, setPreview] = useState(false);
+
   return (
     <div className="analytics-dashboard">
       <StaleBadge
@@ -222,11 +305,15 @@ export function AnalyticsDashboard({
         cachedAt={cachedAt}
         ttlMs={ttlMs}
       />
+      <WidgetBoundary name="Analytics empty state" minHeight="6rem">
+        <AnalyticsEmptyState preview={preview} onPreviewChange={setPreview} />
+      </WidgetBoundary>
       <WidgetBoundary name="Spending by category" minHeight={CHART_MIN_HEIGHT}>
         <SpendingByCategoryCard
           range={spendingCategoryRange}
           onRangeChange={onSpendingCategoryRangeChange}
           locale={locale}
+          preview={preview}
         />
       </WidgetBoundary>
       <WidgetBoundary name="Spending over time" minHeight={CHART_MIN_HEIGHT}>
@@ -234,16 +321,17 @@ export function AnalyticsDashboard({
           range={range}
           locale={locale}
           onRangeChange={onRangeChange}
+          preview={preview}
         />
       </WidgetBoundary>
       <WidgetBoundary name="Spending overview" minHeight={OVERVIEW_MIN_HEIGHT}>
-        <OverviewWidget />
+        <OverviewWidget preview={preview} />
       </WidgetBoundary>
       <WidgetBoundary name="Delegation comparison" minHeight={TABLE_MIN_HEIGHT}>
-        <ComparisonWidget />
+        <ComparisonWidget preview={preview} />
       </WidgetBoundary>
       <WidgetBoundary name="Spending utilization" minHeight={TABLE_MIN_HEIGHT}>
-        <UtilizationWidget />
+        <UtilizationWidget preview={preview} />
       </WidgetBoundary>
     </div>
   );

@@ -54,26 +54,53 @@ export function NetworkToggle() {
     setOpen(false);
   }
 
+  const networkTooltip = network.isLive
+    ? "Mainnet is active. This network uses real funds — every transaction spends real XLM."
+    : "Testnet is active. This network uses test funds only — no real money is moved.";
+
+  const pillStyle: React.CSSProperties = network.isLive
+    ? {
+        background: "linear-gradient(135deg, #047857, #10b981)",
+        borderColor: "#059669",
+        color: "#ffffff",
+        boxShadow: "0 0 0 2px rgba(16, 185, 129, 0.25)",
+      }
+    : {
+        background: "linear-gradient(135deg, #0369a1, #38bdf8)",
+        borderColor: "#0284c7",
+        color: "#ffffff",
+        boxShadow: "0 0 0 2px rgba(56, 189, 248, 0.25)",
+      };
+
   return (
     <div className="network-toggle" ref={containerRef}>
       <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
         <button
           type="button"
-          className={`network-toggle-button${network.isLive ? " live" : ""}`}
+          className={`network-toggle-button network-pill ${network.id}${network.isLive ? " live" : ""}`}
           onClick={() => setOpen((v) => !v)}
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`Active network: ${network.label}. Change network`}
+          aria-label={`Active network: ${network.label}${network.isLive ? " (real funds)" : " (test funds)"}. Change network`}
+          title={networkTooltip}
+          data-testid="active-network-pill"
+          data-network={network.id}
+          style={pillStyle}
           // Avoid a flash of the wrong value before localStorage is read.
           suppressHydrationWarning
         >
           <span
             className={`network-dot${network.isLive ? " live" : ""}`}
             aria-hidden="true"
+            style={{ background: network.isLive ? "#ffffff" : "#e0f2fe" }}
           />
           <span className="network-toggle-label">{network.label}</span>
           {network.isLive && <span className="network-live-badge">LIVE</span>}
-          <span className="network-toggle-caret" aria-hidden="true">
+          <span
+            className="network-toggle-caret"
+            aria-hidden="true"
+            style={{ color: "inherit" }}
+          >
             ▾
           </span>
         </button>

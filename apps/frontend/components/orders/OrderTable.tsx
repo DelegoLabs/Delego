@@ -113,8 +113,8 @@ export function OrderTable({ orders }: OrderTableProps) {
   };
 
   return (
-    <div className="comparison-table-wrapper">
-      <table className="comparison-table order-table">
+    <div className="comparison-table-wrapper responsive-card-table-wrapper">
+      <table className="comparison-table order-table responsive-card-table">
         <thead>
           <tr>
             <th scope="col">Order</th>
@@ -168,7 +168,7 @@ export function OrderTable({ orders }: OrderTableProps) {
               onClick={(event) => handleRowClick(event, order.id)}
               onKeyDown={(event) => handleRowKeyDown(event, order.id)}
             >
-              <td>
+              <td data-label="Order">
                 {/* Table row link, potentially many per page — prefetch on
                     hover/intent only, not viewport, to avoid a prefetch
                     storm as the table scrolls into view (#621). */}
@@ -176,19 +176,19 @@ export function OrderTable({ orders }: OrderTableProps) {
                   {order.id}
                 </HoverPrefetchLink>
               </td>
-              <td>{order.merchantId}</td>
-              <td>
+              <td data-label="Merchant">{order.merchantId}</td>
+              <td data-label="Status">
                 <OrderStatusBadge status={order.status} />
               </td>
-              <td>{itemCount(order)}</td>
-              <td className="order-amount">
+              <td data-label="Items">{itemCount(order)}</td>
+              <td data-label="Total" className="order-amount">
                 <Amount
                   stroops={order.totalStroops}
                   currency={currencyId}
                   xlmUsdRate={rate?.xlmUsdRate}
                 />
               </td>
-              <td>
+              <td data-label="Created">
                 {formatDateTimeWithPreferences(
                   new Date(order.createdAt),
                   locale,
@@ -196,7 +196,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                   { year: "numeric", month: "short", day: "numeric" }
                 )}
               </td>
-              <td>
+              <td data-label="Invoice">
                 <DownloadInvoiceButton
                   order={order}
                   variant="ghost"
