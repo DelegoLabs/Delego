@@ -2281,6 +2281,51 @@ body.font-sans-system {
   color: var(--color-text-secondary);
 }
 
+/* Approvals: compact key reminder above the queue (#1456) */
+.hotkey-hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.hotkey-hint kbd {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  margin-right: 0.25rem;
+  font-family: inherit;
+}
+
+.hotkey-hint-all,
+.hotkey-hint-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hotkey-hint-all {
+  margin-left: auto;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.hotkey-hint-dismiss {
+  color: var(--color-text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+}
+
 /* Merchant whitelist picker (#524) */
 .merchant-whitelist-picker {
   display: flex;
