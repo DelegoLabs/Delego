@@ -18,6 +18,8 @@ export interface CatalogFilterState {
   maxPrice?: number;
   /** When true, only products with stockQuantity > 0 are shown. */
   inStockOnly?: boolean;
+  /** When true, only products at or below the low-stock threshold are shown. */
+  lowStockOnly?: boolean;
   /** Minimum average rating 0–5 (inclusive). Undefined = no restriction. */
   minRating?: number;
 }

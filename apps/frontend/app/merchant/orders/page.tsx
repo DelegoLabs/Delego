@@ -9,6 +9,7 @@ import { ShipmentUploadModal } from "../../../components/orders/ShipmentUploadMo
 import { DeliveryEvidenceUploader } from "../../../components/escrows/DeliveryEvidenceUploader";
 import { VirtualTable } from "../../../components/orders/VirtualTable";
 import { deadlineUrgency, type MerchantEscrowOrder } from "../../../lib/merchantEscrowOrders";
+import { exportMerchantOrdersCsv } from "../../../lib/merchantOrdersCsv";
 
 type Tab = "toShip" | "shipped" | "settled";
 
@@ -35,13 +36,47 @@ export default function MerchantOrdersPage() {
   const [activeTab, setActiveTab] = useState<Tab>("toShip");
   const [shipModalOrderId, setShipModalOrderId] = useState<string | null>(null);
   const [evidenceOrderId, setEvidenceOrderId] = useState<string | null>(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const activeStatuses = TABS.find((t) => t.key === activeTab)!.statuses;
   const visibleOrders = orders.filter((o) => activeStatuses.includes(o.status));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-      <h1>Orders</h1>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+        <h1 style={{ margin: 0 }}>Orders</h1>
+        <button
+          type="button"
+          disabled={loading || visibleOrders.length === 0}
+          onClick={() => {
+            const exported = exportMerchantOrdersCsv(visibleOrders);
+            setExportMessage(
+              exported
+                ? `Exported ${visibleOrders.length} order${visibleOrders.length === 1 ? "" : "s"} to CSV.`
+                : "No orders to export."
+            );
+          }}
+          title={visibleOrders.length === 0 ? "No orders in this queue to export" : undefined}
+          style={{
+            padding: "0.5rem 0.875rem",
+            borderRadius: "0.5rem",
+            border: "none",
+            background: loading || visibleOrders.length === 0 ? "#9ca3af" : "#2563eb",
+            color: "#fff",
+            fontWeight: 600,
+            fontSize: "0.8125rem",
+            cursor: loading || visibleOrders.length === 0 ? "not-allowed" : "pointer",
+          }}
+        >
+          Export Orders CSV
+        </button>
+      </div>
+
+      {exportMessage && (
+        <p role="status" aria-live="polite" style={{ margin: 0, fontSize: "0.8125rem", color: "#374151" }}>
+          {exportMessage}
+        </p>
+      )}
 
       <div role="tablist" style={{ display: "flex", gap: "0.5rem" }}>
         {TABS.map((tab) => {

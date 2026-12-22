@@ -25,6 +25,7 @@ import {
   MobileCatalogFilterDrawer,
 } from "../../../components/filters/CatalogFilterSidebar";
 import { CatalogCsvImporter } from "../../../components/merchant/CatalogCsvImporter";
+import { BulkUpdateProductsModal } from "../../../components/merchant/BulkUpdateProductsModal";
 import { importMerchantCatalog } from "../../../lib/merchantRegistration";
 import type { CatalogImportRow } from "../../../lib/catalogCsv";
 import type { CsvImportRow } from "../../../lib/csvCatalogImport";
@@ -32,6 +33,8 @@ import type { CsvImportRow } from "../../../lib/csvCatalogImport";
 export default function MerchantCatalogPage() {
   const [page, setPage] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const { products, total, loading, error, toggleListed, refresh } = useMerchantCatalog(page);
   const { filters, setFilters, resetFilters, hydrated } = useCatalogFilters();
@@ -61,6 +64,45 @@ export default function MerchantCatalogPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
   const filtersActive = hasActiveFilters(filters);
+
+  const selectedProducts = useMemo(
+    () => visibleProducts.filter((product) => selectedIds.has(product.id)),
+    [visibleProducts, selectedIds]
+  );
+  const allVisibleSelected =
+    visibleProducts.length > 0 && selectedProducts.length === visibleProducts.length;
+
+  const toggleSelected = (productId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = () => {
+    setSelectedIds((prev) => {
+      if (allVisibleSelected) {
+        const next = new Set(prev);
+        visibleProducts.forEach((product) => next.delete(product.id));
+        return next;
+      }
+      const next = new Set(prev);
+      visibleProducts.forEach((product) => next.add(product.id));
+      return next;
+    });
+  };
+
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage);
+    setSelectedIds(new Set());
+  };
+
+  const closeBulkModal = () => {
+    setBulkOpen(false);
+    setSelectedIds(new Set());
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -113,6 +155,51 @@ export default function MerchantCatalogPage() {
       </div>
 
       <InventoryThresholdField />
+
+      {visibleProducts.length > 0 && (
+        <div
+          role="group"
+          aria-label="Bulk catalog actions"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+            padding: "0.625rem 0.75rem",
+            border: "1px solid #e5e7eb",
+            borderRadius: "0.5rem",
+            background: "#f9fafb",
+          }}
+        >
+          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8125rem" }}>
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleSelectAllVisible}
+              aria-label="Select all products on this page"
+            />
+            Select all on this page
+          </label>
+          <button
+            type="button"
+            disabled={selectedProducts.length === 0}
+            onClick={() => setBulkOpen(true)}
+            style={{
+              padding: "0.375rem 0.75rem",
+              borderRadius: "0.5rem",
+              border: "none",
+              background: selectedProducts.length === 0 ? "#9ca3af" : "#2563eb",
+              color: "#fff",
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              cursor: selectedProducts.length === 0 ? "not-allowed" : "pointer",
+            }}
+          >
+            Bulk Update Stock / Price ({selectedProducts.length})
+          </button>
+        </div>
+      )}
 
       <CatalogCsvImporter
         onImport={async (rows) => {
@@ -177,6 +264,15 @@ export default function MerchantCatalogPage() {
                     opacity: product.isListed ? 1 : 0.6,
                   }}
                 >
+                  <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(product.id)}
+                      onChange={() => toggleSelected(product.id)}
+                      aria-label={`Select ${product.title}`}
+                    />
+                    Select
+                  </label>
                   <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>{product.title}</span>
                   <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>SKU {product.sku}</span>
                   {product.category && (
@@ -226,7 +322,7 @@ export default function MerchantCatalogPage() {
               <button
                 type="button"
                 disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => goToPage(Math.max(0, page - 1))}
                 style={{ padding: "0.375rem 0.75rem", borderRadius: "0.5rem", border: "1px solid #d1d5db", cursor: page === 0 ? "not-allowed" : "pointer" }}
               >
                 Previous
@@ -237,7 +333,7 @@ export default function MerchantCatalogPage() {
               <button
                 type="button"
                 disabled={page + 1 >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                onClick={() => goToPage(Math.min(totalPages - 1, page + 1))}
                 style={{
                   padding: "0.375rem 0.75rem",
                   borderRadius: "0.5rem",
@@ -260,6 +356,13 @@ export default function MerchantCatalogPage() {
         categories={categories}
         onChange={setFilters}
         onReset={resetFilters}
+      />
+
+      <BulkUpdateProductsModal
+        open={bulkOpen}
+        products={selectedProducts}
+        onClose={closeBulkModal}
+        onUpdated={() => void refresh()}
       />
     </div>
   );

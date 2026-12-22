@@ -11,6 +11,10 @@ export interface MerchantEscrowOrder {
   shippingAddress: string;
   fundedAt: string;
   deadline: string;
+  /** Carrier code captured when the merchant marks the order shipped. */
+  carrier?: string;
+  /** Tracking number captured when the merchant marks the order shipped. */
+  trackingNumber?: string;
 }
 
 const retryingFetch = createRetryingFetch();
