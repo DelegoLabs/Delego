@@ -25,7 +25,7 @@ beforeEach(() => vi.clearAllMocks());
 const receipt = (id: string) => ({ escrowId: `escrow-${id}`, txHash: `tx-${id}` });
 async function authorize(id: string) {
   fireEvent.click(within(screen.getByTestId(`partition-card-${id}`)).getByRole("button", { name: "Authorize escrow" }));
-  await waitFor(() => expect(within(screen.getByTestId(`partition-card-${id}`)).queryByText(/Awaiting signature/)).not.toBeInTheDocument());
+  await waitFor(() => expect(within(screen.getByTestId(`partition-card-${id}`)).queryByText(/Awaiting Signature/i)).not.toBeInTheDocument());
 }
 
 describe("multi merchant recovery", () => {
@@ -125,6 +125,53 @@ describe("multi merchant recovery", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(refund).not.toHaveBeenCalled();
     expect(cart.clearCart).not.toHaveBeenCalled();
+  });
+
+  it("shows Pending, Awaiting Signature, Confirmed and Failed step labels", async () => {
+    let resolveB!: (receipt: EscrowReceipt) => void;
+    const sign = vi.fn()
+      .mockResolvedValueOnce(receipt("a"))
+      .mockImplementationOnce(() => new Promise<EscrowReceipt>(r => { resolveB = r; }))
+      .mockRejectedValueOnce(new Error("Rejected"));
+    render(<MultiMerchantCheckout signEscrow={sign} />);
+
+    expect(screen.getByTestId("step-status-a")).toHaveTextContent("Pending");
+    expect(screen.getByTestId("step-status-b")).toHaveTextContent("Pending");
+    expect(screen.getByTestId("step-status-c")).toHaveTextContent("Pending");
+
+    await authorize("a");
+    expect(screen.getByTestId("step-status-a")).toHaveTextContent("Confirmed");
+
+    fireEvent.click(within(screen.getByTestId("partition-card-b")).getByRole("button", { name: "Authorize escrow" }));
+    expect(screen.getByTestId("step-status-b")).toHaveTextContent("Awaiting Signature");
+    await act(async () => resolveB(receipt("b")));
+    await authorize("c");
+    expect(screen.getByTestId("step-status-c")).toHaveTextContent("Failed");
+    expect(within(screen.getByTestId("partition-card-c")).getByRole("button", { name: "Retry Signing" })).toBeInTheDocument();
+  });
+
+  it("shows a per-merchant escrow fee breakdown and total", () => {
+    render(
+      <MultiMerchantCheckout
+        signEscrow={vi.fn()}
+        treasuries={[{ address: "G", label: "Platform fee", bps: 100 }]}
+      />
+    );
+    expect(screen.getByTestId("batch-fee-breakdown")).toBeInTheDocument();
+    // Each merchant has a 1 XLM subtotal and a 1% (0.01 XLM) fee.
+    for (const id of ["a", "b", "c"]) {
+      expect(screen.getByTestId(`partition-fee-${id}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`partition-fee-amount-${id}`)).toHaveTextContent("0.01");
+      expect(screen.getByTestId(`partition-net-amount-${id}`)).toHaveTextContent("0.99");
+      expect(screen.getByTestId(`fee-line-${id}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("batch-total-fees")).toHaveTextContent("0.03");
+  });
+
+  it("renders unknown fees as a dash when no fee config is available", () => {
+    render(<MultiMerchantCheckout signEscrow={vi.fn()} treasuries={null} />);
+    expect(screen.getByTestId("partition-fee-amount-a")).toHaveTextContent("—");
+    expect(screen.getByTestId("batch-total-fees")).toHaveTextContent("—");
   });
 
   it("guards drawer dismissal and releases the guard after refunds", async () => {
