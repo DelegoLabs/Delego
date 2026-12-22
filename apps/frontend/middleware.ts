@@ -14,6 +14,7 @@ function isProtectedRoute(pathname: string): boolean {
   );
 }
 
+
 function isPublicRoute(pathname: string): boolean {
   return PUBLIC_ROUTES.some(
     (route) =>
