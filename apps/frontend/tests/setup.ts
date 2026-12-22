@@ -2,16 +2,8 @@
 import "@testing-library/jest-dom";
 import "fake-indexeddb/auto";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import * as axeModule from "vitest-axe";
+import * as axeMatchers from "vitest-axe/matchers";
 import { server } from "../mocks/server";
-
-// `vitest-axe`'s pinned version does not expose a `vitest-axe/matchers`
-// subpath, so pull the matchers off the root module. Handle both the
-// default-export shape (`{ default: { toHaveNoViolations } }`) and the
-// named-export shape (`{ toHaveNoViolations }`).
-const axeMatchers =
-  (axeModule as { default?: Record<string, unknown> }).default ??
-  (axeModule as unknown as Record<string, unknown>);
 
 expect.extend(axeMatchers);
 
