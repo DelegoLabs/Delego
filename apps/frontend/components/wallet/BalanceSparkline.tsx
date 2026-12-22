@@ -24,6 +24,7 @@ export function BalanceSparkline({
   className = "",
 }: BalanceSparklineProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   const padding = { top: 16, bottom: 24, left: 16, right: 16 };
   const innerWidth = width - padding.left - padding.right;
@@ -89,13 +90,17 @@ export function BalanceSparkline({
 
   const { points, pathD, areaD } = pointsData;
   const lastPt = points[points.length - 1];
-  const activePt = hoverIndex !== null ? points[hoverIndex] : lastPt;
+  const activeIndex = focusedIndex ?? hoverIndex;
+  const activePt = activeIndex !== null ? points[activeIndex] : lastPt;
   const activeTimestamp = activePt.date;
   const activeBalance = `${activePt.balance.toLocaleString(undefined, {
     maximumFractionDigits: 4,
   })} XLM`;
   const tooltipText = `${activeTimestamp}: ${activeBalance}`;
-  const tooltipX = Math.min(Math.max(activePt.x, 74), width - padding.right - 74);
+  const tooltipX = Math.min(
+    Math.max(activePt.x, 74),
+    width - padding.right - 74
+  );
   const tooltipY = Math.max(activePt.y - 12, padding.top + 12);
 
   return (
@@ -168,14 +173,14 @@ export function BalanceSparkline({
               key={pt.date + idx}
               cx={pt.x}
               cy={pt.y}
-              r={hoverIndex === idx ? 5 : idx === points.length - 1 ? 4 : 0}
+              r={activeIndex === idx ? 5 : idx === points.length - 1 ? 4 : 0}
               fill={
-                hoverIndex === idx
+                activeIndex === idx
                   ? "var(--color-bg-surface)"
                   : "var(--color-accent)"
               }
               stroke="var(--color-accent)"
-              strokeWidth={hoverIndex === idx ? 2.5 : 0}
+              strokeWidth={activeIndex === idx ? 2.5 : 0}
               style={{ transition: "r 0.15s ease" }}
               pointerEvents="none"
             />
@@ -215,10 +220,10 @@ export function BalanceSparkline({
               tabIndex={0}
               aria-label={`${pt.date}: ${pt.balance.toLocaleString(undefined, { maximumFractionDigits: 4 })} XLM`}
               onMouseEnter={() => setHoverIndex(idx)}
-              onFocus={() => setHoverIndex(idx)}
-              onBlur={() => setHoverIndex(null)}
+              onFocus={() => setFocusedIndex(idx)}
+              onBlur={() => setFocusedIndex(null)}
               onKeyDown={(event) => {
-                if (event.key === "Escape") setHoverIndex(null);
+                if (event.key === "Escape") setFocusedIndex(null);
               }}
             />
           ))}

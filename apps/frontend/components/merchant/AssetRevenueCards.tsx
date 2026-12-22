@@ -17,7 +17,13 @@ export function AssetRevenueCards({
 }: AssetRevenueCardsProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
         <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 650 }}>
           Revenue by Settlement Asset
         </h3>
@@ -38,13 +44,29 @@ export function AssetRevenueCards({
         )}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1rem" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: "1rem",
+        }}
+      >
         {breakdowns.map((b) => {
           const isSelected = selectedAsset === b.assetCode;
           return (
             <div
               key={b.assetCode}
+              role="button"
+              tabIndex={0}
+              aria-label={`Filter payouts by ${b.symbol}`}
+              aria-pressed={isSelected}
               onClick={() => onSelectAsset(isSelected ? null : b.assetCode)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelectAsset(isSelected ? null : b.assetCode);
+                }
+              }}
               style={{
                 cursor: "pointer",
                 borderRadius: "0.5rem",
@@ -52,9 +74,24 @@ export function AssetRevenueCards({
                 transition: "all 0.2s ease",
               }}
             >
-              <Card title={`${b.symbol} Revenue Breakdown`} ariaLabel={`${b.symbol} revenue summary`}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <Card
+                title={`${b.symbol} Revenue Breakdown`}
+                ariaLabel={`${b.symbol} revenue summary`}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.5rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
+                    }}
+                  >
                     <span style={{ fontSize: "1.25rem", fontWeight: 700 }}>
                       {stroopsToDisplay(b.settledVolumeStroops)} {b.symbol}
                     </span>
@@ -63,16 +100,37 @@ export function AssetRevenueCards({
                     </span>
                   </div>
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.75rem", color: "#6b7280" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.25rem",
+                      fontSize: "0.75rem",
+                      color: "#6b7280",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
                       <span>Pending Escrow:</span>
                       <span style={{ fontWeight: 600, color: "#d97706" }}>
-                        {stroopsToDisplay(b.pendingEscrowVolumeStroops)} {b.symbol}
+                        {stroopsToDisplay(b.pendingEscrowVolumeStroops)}{" "}
+                        {b.symbol}
                       </span>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
                       <span>Refunded:</span>
-                      <span>{stroopsToDisplay(b.refundedVolumeStroops)} {b.symbol}</span>
+                      <span>
+                        {stroopsToDisplay(b.refundedVolumeStroops)} {b.symbol}
+                      </span>
                     </div>
                   </div>
                 </div>
