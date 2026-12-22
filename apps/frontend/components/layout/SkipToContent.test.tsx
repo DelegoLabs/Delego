@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { axe } from "vitest-axe";
 import { APP_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import en from "../../messages/en.json";
+import { expectNoA11yViolations } from "../../tests/a11y";
 import de from "../../messages/de.json";
 
 /** Mirrors the landmark structure of app/layout.tsx. */
@@ -104,14 +105,14 @@ describe("SkipToContent", () => {
       const { container } = render(<Layout />);
       const results = await axe(container, options);
       expect(results.violations.filter((v) => v.id === "skip-link")).toEqual([]);
-      expect(results.violations).toEqual([]);
+      expectNoA11yViolations(results);
     });
 
     it("has no violations while the link is focused", async () => {
       const user = userEvent.setup();
       const { container } = render(<Layout />);
       await user.tab();
-      expect((await axe(container, options)).violations).toEqual([]);
+      expectNoA11yViolations(await axe(container, options));
     });
 
     it("has no violations after focus moves to the main landmark", async () => {
@@ -119,7 +120,7 @@ describe("SkipToContent", () => {
       const { container } = render(<Layout />);
       await user.tab();
       await user.keyboard("{Enter}");
-      expect((await axe(container, options)).violations).toEqual([]);
+      expectNoA11yViolations(await axe(container, options));
     });
   });
 });

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@delegolabs/ui";
+import { Button, EmptyState, TrackingIcon } from "@delegolabs/ui";
+import type { PackageTrackingInfo } from "@delegolabs/types";
 import { useOrders } from "../../hooks/useOrders";
 import { isTerminal } from "../../lib/orders";
 import { OrderTrackingCard } from "../../components/orders/OrderTrackingCard";
@@ -28,10 +29,9 @@ function formatUpdated(date: Date | null, locale: string): string {
 function collectCarriers(orders: ReturnType<typeof useOrders>["orders"]): string[] {
   const carriers = new Set<string>();
   for (const order of orders) {
-    if (order.packages && order.packages.length > 0) {
-      for (const pkg of order.packages) {
-        if (pkg.carrierName) carriers.add(pkg.carrierName);
-      }
+    const packages: PackageTrackingInfo[] = order.packages ?? [];
+    for (const pkg of packages) {
+      if (pkg.carrierName) carriers.add(pkg.carrierName);
     }
   }
   return [...carriers].sort();
@@ -75,9 +75,11 @@ export default function TrackingPage() {
     order: ReturnType<typeof useOrders>["orders"][number]
   ): boolean {
     if (selectedCarriers.size === 0) return true;
-    if (!order.packages || order.packages.length === 0) return false;
-    return order.packages.some(
-      (pkg) => pkg.carrierName && selectedCarriers.has(pkg.carrierName)
+    const packages: PackageTrackingInfo[] = order.packages ?? [];
+    if (packages.length === 0) return false;
+    return packages.some(
+      (pkg: PackageTrackingInfo) =>
+        Boolean(pkg.carrierName) && selectedCarriers.has(pkg.carrierName)
     );
   }
 
@@ -190,13 +192,27 @@ export default function TrackingPage() {
           </div>
         </section>
       ) : active.length === 0 ? (
-        <div className="card">
-          <p>
-            {selectedCarriers.size > 0
+        <EmptyState
+          icon={<TrackingIcon size={28} />}
+          title={
+            selectedCarriers.size > 0
               ? "No in-flight orders match the selected carrier."
-              : "No orders are currently in flight."}
-          </p>
-        </div>
+              : t("empty")
+          }
+          description={
+            selectedCarriers.size > 0
+              ? "Try a different carrier or clear the filter."
+              : "In-flight orders will appear here as they move through delivery."
+          }
+          primaryAction={
+            selectedCarriers.size > 0
+              ? {
+                  label: "Clear filter",
+                  onClick: () => setSelectedCarriers(new Set()),
+                }
+              : { label: "View all orders", href: "/orders" }
+          }
+        />
       ) : (
         <div className="grid">
           {active.map((order) => (

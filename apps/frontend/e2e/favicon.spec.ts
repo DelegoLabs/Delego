@@ -18,7 +18,11 @@ for (const route of ROUTES) {
       if (/favicon|\/icon\.svg/.test(res.url()) && res.status() >= 400) missing.push(res.url());
     });
     await page.goto(route);
-    await page.waitForLoadState("networkidle");
+    // The app keeps long-lived requests open (polling, live status), so
+    // "networkidle" never settles. Wait for the load event and a short grace
+    // period for late favicon requests instead.
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(500);
     await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /icon/);
     expect(missing).toEqual([]);
   });

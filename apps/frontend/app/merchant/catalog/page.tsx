@@ -25,10 +25,12 @@ import {
   MobileCatalogFilterDrawer,
 } from "../../../components/filters/CatalogFilterSidebar";
 import { CatalogCsvImporter } from "../../../components/merchant/CatalogCsvImporter";
+import { BulkUpdateProductsModal } from "../../../components/merchant/BulkUpdateProductsModal";
 import { importMerchantCatalog } from "../../../lib/merchantRegistration";
 import type { CatalogImportRow } from "../../../lib/catalogCsv";
 import type { CsvImportRow } from "../../../lib/csvCatalogImport";
 import { DuplicateProductModal } from "../../../components/DuplicateProductModal";
+import { ProductRowMenu } from "../../../components/merchant/ProductRowMenu";
 import {
   collectTakenSkus,
   type DuplicateProductDraft,
@@ -39,85 +41,6 @@ import {
   saveCatalogVariants,
 } from "../../../lib/variantMatrix";
 import type { MerchantProduct } from "../../../lib/merchantCatalog";
-
-/** Per-product "⋯" actions menu (#1012). */
-function ProductRowMenu({
-  product,
-  onDuplicate,
-}: {
-  product: MerchantProduct;
-  onDuplicate: (product: MerchantProduct) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const menuId = `product-actions-${product.id}`;
-
-  return (
-    <div
-      style={{ position: "relative", alignSelf: "flex-end" }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        aria-label={`Actions for ${product.title}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          border: "1px solid #d1d5db",
-          borderRadius: "0.375rem",
-          background: "#fff",
-          padding: "0 0.5rem",
-          cursor: "pointer",
-          lineHeight: 1.5,
-        }}
-      >
-        ⋯
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "calc(100% + 4px)",
-            zIndex: 10,
-            minWidth: 140,
-            background: "#fff",
-            border: "1px solid #e5e7eb",
-            borderRadius: "0.5rem",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
-            padding: "0.25rem",
-          }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onDuplicate(product);
-            }}
-            style={{
-              display: "block",
-              width: "100%",
-              textAlign: "left",
-              border: "none",
-              background: "transparent",
-              padding: "0.375rem 0.5rem",
-              fontSize: "0.8125rem",
-              cursor: "pointer",
-            }}
-          >
-            Duplicate
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function MerchantCatalogPage() {
   const [page, setPage] = useState(0);
@@ -182,6 +105,45 @@ export default function MerchantCatalogPage() {
   const totalPages = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
   const filtersActive = hasActiveFilters(filters);
 
+  const selectedProducts = useMemo(
+    () => visibleProducts.filter((product) => selectedIds.has(product.id)),
+    [visibleProducts, selectedIds]
+  );
+  const allVisibleSelected =
+    visibleProducts.length > 0 && selectedProducts.length === visibleProducts.length;
+
+  const toggleSelected = (productId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = () => {
+    setSelectedIds((prev) => {
+      if (allVisibleSelected) {
+        const next = new Set(prev);
+        visibleProducts.forEach((product) => next.delete(product.id));
+        return next;
+      }
+      const next = new Set(prev);
+      visibleProducts.forEach((product) => next.add(product.id));
+      return next;
+    });
+  };
+
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage);
+    setSelectedIds(new Set());
+  };
+
+  const closeBulkModal = () => {
+    setBulkOpen(false);
+    setSelectedIds(new Set());
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <LowStockBannerAlert
@@ -233,6 +195,51 @@ export default function MerchantCatalogPage() {
       </div>
 
       <InventoryThresholdField />
+
+      {visibleProducts.length > 0 && (
+        <div
+          role="group"
+          aria-label="Bulk catalog actions"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+            padding: "0.625rem 0.75rem",
+            border: "1px solid #e5e7eb",
+            borderRadius: "0.5rem",
+            background: "#f9fafb",
+          }}
+        >
+          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8125rem" }}>
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleSelectAllVisible}
+              aria-label="Select all products on this page"
+            />
+            Select all on this page
+          </label>
+          <button
+            type="button"
+            disabled={selectedProducts.length === 0}
+            onClick={() => setBulkOpen(true)}
+            style={{
+              padding: "0.375rem 0.75rem",
+              borderRadius: "0.5rem",
+              border: "none",
+              background: selectedProducts.length === 0 ? "#9ca3af" : "#2563eb",
+              color: "#fff",
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              cursor: selectedProducts.length === 0 ? "not-allowed" : "pointer",
+            }}
+          >
+            Bulk Update Stock / Price ({selectedProducts.length})
+          </button>
+        </div>
+      )}
 
       <CatalogCsvImporter
         onImport={async (rows) => {
@@ -347,7 +354,7 @@ export default function MerchantCatalogPage() {
               <button
                 type="button"
                 disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => goToPage(Math.max(0, page - 1))}
                 style={{ padding: "0.375rem 0.75rem", borderRadius: "0.5rem", border: "1px solid #d1d5db", cursor: page === 0 ? "not-allowed" : "pointer" }}
               >
                 Previous
@@ -358,7 +365,7 @@ export default function MerchantCatalogPage() {
               <button
                 type="button"
                 disabled={page + 1 >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                onClick={() => goToPage(Math.min(totalPages - 1, page + 1))}
                 style={{
                   padding: "0.375rem 0.75rem",
                   borderRadius: "0.5rem",

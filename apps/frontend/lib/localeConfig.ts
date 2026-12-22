@@ -21,6 +21,11 @@ export type SupportedLocale = "en-US" | "es-ES" | "fr-FR" | "ja-JP";
 export interface LocaleConfig {
   locale: SupportedLocale;
   /** Endonym shown in the switcher (e.g. "Français", not "French"). */
+  nativeName: string;
+  /**
+   * @deprecated Use `nativeName`. Kept as an alias so existing callers keep
+   * working while they migrate.
+   */
   languageName: string;
   flagEmoji: string;
   /** True for right-to-left scripts; drives document direction + CSS. */
@@ -29,10 +34,34 @@ export interface LocaleConfig {
 
 /** Ordered list of locales surfaced in the footer switcher. */
 export const SUPPORTED_LOCALES: readonly LocaleConfig[] = [
-  { locale: "en-US", languageName: "English", flagEmoji: "🇺🇸", rtl: false },
-  { locale: "es-ES", languageName: "Español", flagEmoji: "🇪🇸", rtl: false },
-  { locale: "fr-FR", languageName: "Français", flagEmoji: "🇫🇷", rtl: false },
-  { locale: "ja-JP", languageName: "日本語", flagEmoji: "🇯🇵", rtl: false },
+  {
+    locale: "en-US",
+    nativeName: "English",
+    languageName: "English",
+    flagEmoji: "🇺🇸",
+    rtl: false,
+  },
+  {
+    locale: "es-ES",
+    nativeName: "Español",
+    languageName: "Español",
+    flagEmoji: "🇪🇸",
+    rtl: false,
+  },
+  {
+    locale: "fr-FR",
+    nativeName: "Français",
+    languageName: "Français",
+    flagEmoji: "🇫🇷",
+    rtl: false,
+  },
+  {
+    locale: "ja-JP",
+    nativeName: "日本語",
+    languageName: "日本語",
+    flagEmoji: "🇯🇵",
+    rtl: false,
+  },
 ];
 
 /** Locale used until the visitor explicitly picks one. */
@@ -55,6 +84,11 @@ export function getLocaleConfig(locale: SupportedLocale): LocaleConfig {
     SUPPORTED_LOCALES.find((config) => config.locale === locale) ??
     SUPPORTED_LOCALES[0]
   );
+}
+
+/** Endonym (native language name) for a locale, e.g. "Français". */
+export function getLocaleNativeName(locale: SupportedLocale): string {
+  return getLocaleConfig(locale).nativeName;
 }
 
 /** Whether the locale is written right-to-left. */

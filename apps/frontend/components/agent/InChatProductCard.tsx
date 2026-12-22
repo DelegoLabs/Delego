@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback, type SyntheticEvent } from "react";
+import { useState, useCallback } from "react";
 import Image from "next/image";
-import { Amount, Badge, Button, Card } from "@delegolabs/ui";
+import { Badge, Button, Card } from "@delegolabs/ui";
 import { RestockNotifyPopover } from "../storefront/RestockNotifyPopover";
 import { PriceDisplay } from "../storefront/PriceDisplay";
 

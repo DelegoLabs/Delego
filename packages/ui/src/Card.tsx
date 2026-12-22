@@ -17,7 +17,11 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   ariaDescribedBy?: string;
 }
 
-/** Simple card container with accessibility support — themed via CSS custom properties */
+/**
+ * Simple card container with accessibility support. Surfaces, borders, and
+ * text use the host theme's CSS custom properties, so cards stay legible in
+ * light, dark, and high-contrast themes; the fallbacks are the light values.
+ */
 export function Card({
   title,
   children,
@@ -38,11 +42,11 @@ export function Card({
       aria-labelledby={!ariaLabel && title ? `${cardId}-title` : undefined}
       aria-describedby={ariaDescribedBy}
       style={{
-        border: "1px solid var(--ui-card-border, #e5e7eb)",
+        border: "1px solid var(--color-border-subtle, #e5e7eb)",
         borderRadius: "0.5rem",
         padding: "1rem",
-        background: "var(--ui-card-bg, #fff)",
-        color: "var(--ui-card-fg, inherit)",
+        background: "var(--color-bg-card, #ffffff)",
+        color: "var(--color-text-primary, inherit)",
         ...style,
       }}
       {...props}

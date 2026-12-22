@@ -12,7 +12,7 @@
  *    (enforced at compile time — the tests reference typed variables).
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   DelegoClient,
   type Delegation,

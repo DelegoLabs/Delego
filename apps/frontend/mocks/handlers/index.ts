@@ -7,6 +7,10 @@ import { healthHandlers } from "./health";
 import { capabilitiesHandlers, pendingApprovalHandlers } from "./approvals";
 import { erasureHandlers } from "./erasure";
 import { pushHandlers } from "./push";
+import { merchantHandlers } from "./merchants";
+import { subscriptionHandlers } from "./subscriptions";
+import { evidenceHandlers } from "./evidence";
+import { questionHandlers } from "./questions";
 
 /**
  * Default handler set for tests, Storybook, and dev-mode mocking (FE-045).
@@ -26,6 +30,10 @@ export const handlers = [
   ...pendingApprovalHandlers,
   ...erasureHandlers,
   ...pushHandlers,
+  ...merchantHandlers,
+  ...subscriptionHandlers,
+  ...evidenceHandlers,
+  ...questionHandlers,
 ];
 
 export {
@@ -90,3 +98,33 @@ export {
   resetPushSubscriptions,
   getPushSubscriptions,
 } from "./push";
+
+export {
+  merchantHandlers,
+  merchantHandlersEmpty,
+  merchantHandlersError,
+  storefrontHandlerNotFound,
+  seedMerchants,
+  resetMerchants,
+} from "./merchants";
+
+export {
+  subscriptionHandlers,
+  subscriptionHandlersEmpty,
+  subscriptionHandlersError,
+  seedSubscriptions,
+  resetSubscriptions,
+} from "./subscriptions";
+
+export {
+  evidenceHandlers,
+  evidenceHandlersNotFound,
+  evidenceHandlersError,
+  seedEvidence,
+  resetEvidence,
+} from "./evidence";
+
+export {
+  questionHandlers,
+  resetProductQuestions,
+} from "./questions";

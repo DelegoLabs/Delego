@@ -3,8 +3,6 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import type { Dispute } from "@delegolabs/types";
-import { server } from "../../mocks/server";
-import { http, HttpResponse } from "msw";
 import { resetDisputeResponses } from "../../mocks/handlers/index";
 import { DisputeResponseDrawer } from "./DisputeResponseDrawer";
 
@@ -25,8 +23,6 @@ vi.mock("../../hooks/useDemoModeGuard", () => ({
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const BASE_URL = "https://api.example.com";
 
 const dispute: Dispute = {
   id: "dsp_1",

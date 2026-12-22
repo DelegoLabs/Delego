@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "brand": "Delego",
     "tagline": "Delegiere Einkäufe an KI-Agenten mit Ausgabenkontrolle"
@@ -213,7 +213,31 @@
       "domain": "Geschäftsdomain verifiziert",
       "businessEntity": "Unternehmen on-chain verifiziert"
     },
-    "loading": "Loading verification status..."
+    "loading": "Verifizierungsstatus wird geladen...",
+    "tierComparison": {
+      "title": "Stufenanforderungen",
+      "description": "Vergleiche die erforderlichen Prüfungen für jede Händlerstufe.",
+      "tier": "Stufe {tier}"
+    },
+    "documentTimeline": {
+      "title": "Zeitachse der Dokumentenprüfung",
+      "description": "Verfolge eingereichte Dokumente und deren aktuellen Prüfstatus.",
+      "empty": "Es wurden noch keine Identitätsdokumente eingereicht.",
+      "submittedAt": "Eingereicht:",
+      "reviewedAt": "Prüfstatus aktualisiert:",
+      "reupload": "Dokument erneut hochladen",
+      "reuploadFor": "{document} erneut hochladen"
+    },
+    "documentTypes": {
+      "passport": "Reisepass",
+      "id_card": "Personalausweis",
+      "business_license": "Gewerbeschein"
+    },
+    "documentStatus": {
+      "pending": "Prüfung ausstehend",
+      "verified": "Verifiziert",
+      "rejected": "Abgelehnt"
+    }
   },
   "bulkFulfillment": {
     "selectAll": "Alle zu versendenden Bestellungen auswählen",
@@ -274,7 +298,14 @@
   },
   "analytics": {
     "title": "Analysen",
-    "subtitle": "Vergleiche Delegationsrichtlinien und sieh dir aggregierte Ausgabendaten an"
+    "subtitle": "Vergleiche Delegationsrichtlinien und sieh dir aggregierte Ausgabendaten an",
+    "preview": {
+      "title": "Noch keine Bestellungen",
+      "description": "Entdecke anhand beispielhafter Daten, welche Informationen dein Analytics-Dashboard zeigt.",
+      "enable": "Beispieldaten ansehen",
+      "disable": "Beispielvorschau schließen",
+      "activeNotice": "Die Beispielvorschau ist aktiv. Die Werte sind illustrativ und wirken sich nicht auf dein Konto aus."
+    }
   },
   "notFound": {
     "description": "Die gesuchte Seite existiert nicht.",
@@ -328,30 +359,40 @@
     "viewOnExplorer": "Vertrag im Explorer anzeigen",
     "revoke": "Widerrufen",
     "revoking": "Wird widerrufen…",
-    "revokeAriaLabel": "Freigabe für {label} widerrufen"
- ,
-      "selectAllAriaLabel": "Alle Freigaben auswählen",
-      "selectRowAriaLabel": "{label} auswählen",
-      "batchToolbarAriaLabel": "Stapelaktionen-Werkzeugleiste",
-      "selectedCount": "{count, plural, one {# Freigabe ausgewählt} other {# Freigaben ausgewählt}}",
-      "revokeSelected": "Ausgewählte widerrufen",
-      "revokeSelectedAriaLabel": "Widerrufe {count, plural, one {# ausgewählte Freigabe} other {# ausgewählte Freigaben}}",
-      "confirmTitle": "Ausgewählte Freigaben widerrufen",
-      "confirmDesc": "{count, plural, one {# Freigabe} other {# Freigaben}} werden widerrufen. Dies kann nicht rückgängig gemacht werden.",
-      "confirmListAriaLabel": "Freigaben zum Widerrufen",
-      "confirmRevoke": "{count, plural, one {# Freigabe} other {# Freigaben}} widerrufen",
-      "confirmRevokeAriaLabel": "Widerrufen von {count, plural, one {# Freigabe} other {# Freigaben}} bestätigen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
-      "closeModalAriaLabel": "Modal schließen",
-      "batchRevoking": "{current} von {total} wird widerrufen…",
-      "progressAriaLabel": "Widerrufsfortschritt",
-      "batchRevokeSuccess": "{count, plural, one {# Freigabe erfolgreich widerrufen.} other {# Freigaben erfolgreich widerrufen.}}",
-      "batchRevokeError": "Beim Stapelwiderruf ist ein Fehler aufgetreten."
+    "revokeAriaLabel": "Freigabe für {label} widerrufen",
+    "selectAllAriaLabel": "Alle Freigaben auswählen",
+    "selectRowAriaLabel": "{label} auswählen",
+    "batchToolbarAriaLabel": "Stapelaktionen-Werkzeugleiste",
+    "selectedCount": "{count, plural, one {# Freigabe ausgewählt} other {# Freigaben ausgewählt}}",
+    "revokeSelected": "Ausgewählte widerrufen",
+    "revokeSelectedAriaLabel": "Widerrufe {count, plural, one {# ausgewählte Freigabe} other {# ausgewählte Freigaben}}",
+    "confirmTitle": "Ausgewählte Freigaben widerrufen",
+    "confirmDesc": "{count, plural, one {# Freigabe} other {# Freigaben}} werden widerrufen. Dies kann nicht rückgängig gemacht werden.",
+    "confirmListAriaLabel": "Freigaben zum Widerrufen",
+    "confirmRevoke": "{count, plural, one {# Freigabe} other {# Freigaben}} widerrufen",
+    "confirmRevokeAriaLabel": "Widerrufen von {count, plural, one {# Freigabe} other {# Freigaben}} bestätigen",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "closeModalAriaLabel": "Modal schließen",
+    "batchRevoking": "{current} von {total} wird widerrufen…",
+    "progressAriaLabel": "Widerrufsfortschritt",
+    "batchRevokeSuccess": "{count, plural, one {# Freigabe erfolgreich widerrufen.} other {# Freigaben erfolgreich widerrufen.}}",
+    "batchRevokeError": "Beim Stapelwiderruf ist ein Fehler aufgetreten."
   },
   "escrows": {
     "pageTitle": "Treuhandkonten",
     "pageDescription": "Verfolge deine aktiven Treuhandvereinbarungen und überwache den Fondsstatus on-chain.",
+    "detailActions": {
+      "toolbarLabel": "Schnellaktionen für Treuhand",
+      "release": "Freigeben",
+      "confirmRelease": "Gelder für dieses Treuhandkonto freigeben? Diese Aktion kann nicht rückgängig gemacht werden.",
+      "dispute": "Streitfall eröffnen",
+      "disputeDisabled": "Ein Streitfall kann nur für ein finanziertes Treuhandkonto ohne ungelösten Streitfall eröffnet werden.",
+      "refund": "Rückerstattung anfordern",
+      "confirmRefund": "Möchtest du die Rückerstattung nach Fristablauf für dieses Treuhandkonto anfordern?",
+      "refundDisabled": "Eine Rückerstattung nach Fristablauf ist nur für finanzierte Treuhandkonten mit konfiguriertem Vertrag und Zeitlimit verfügbar.",
+      "resolutionDeadline": "Frist zur Streitbeilegung"
+    },
     "filters": {
       "searchPlaceholder": "Nach Treuhand, Bestellung, Käufer oder Verkäufer suchen",
       "searchAriaLabel": "Treuhandkonten durchsuchen",
@@ -566,6 +607,63 @@
         "orderPrefix": "Bestellung {orderId}"
       },
       "generatedAt": "Erstellt am {timestamp}"
+    }
+  },
+  "login": {
+    "title": "Bei Delego anmelden",
+    "subtitle": "Verbinde deine Stellar-Wallet, um Delegationen, Freigaben und Bestellungen zu verwalten.",
+    "cardTitle": "Wallet auswählen",
+    "cardAriaLabel": "Bei Delego anmelden",
+    "chooseWalletHint": "Wähle eine installierte Wallet-Erweiterung, verbinde ein Ledger-Hardwaregerät oder installiere eine unterstützte Wallet. Deine Auswahl wird für diesen Browser gespeichert.",
+    "connectingTo": "Verbindung mit {wallet} wird hergestellt…",
+    "connected": "Wallet verbunden. Weiterleitung…",
+    "connectedWallet": "Mit {wallet} verbunden. Weiterleitung…",
+    "unavailable": "{wallet} wurde nicht erkannt. Installiere die Wallet und versuche es erneut.",
+    "ledgerUnavailable": "Für die Ledger-Hardware-Wallet wird WebHID-Unterstützung in diesem Browser benötigt.",
+    "connectionFailed": "Wallet konnte nicht verbunden werden. Bitte versuche es erneut.",
+    "connectionCancelled": "Wallet-Verbindung wurde abgebrochen. Wähle eine Wallet, um es erneut zu versuchen.",
+    "orDivider": "Oder ohne Wallet erkunden",
+    "demoTitle": "Delego testen?",
+    "demoDescription": "Erkunde die App mit Beispieldaten im schreibgeschützten Demo-Modus. Keine Wallet und kein echtes Guthaben erforderlich.",
+    "tryDemo": "Demo-Modus testen",
+    "demoStarting": "Demo-Modus wird gestartet…",
+    "browseScenarios": "Demo-Szenario auswählen",
+    "securityNote": "Delego greift niemals auf deine privaten Schlüssel oder deine Seed-Phrase zu. Du bestätigst jede Transaktion direkt in deiner Wallet.",
+    "loading": "Anmeldeoptionen werden geladen…",
+    "wallets": {
+      "availableWalletsAriaLabel": "Verfügbare Wallets",
+      "statusChecking": "Wird geprüft…",
+      "statusNotInstalled": "Nicht installiert",
+      "statusReady": "Bereit zum Verbinden",
+      "statusConnected": "Verbunden",
+      "connecting": "Wird verbunden…",
+      "connectWith": "Mit {wallet} verbinden",
+      "install": "{wallet} installieren",
+      "modalTitle": "Wallet auswählen",
+      "modalDescription": "Verbinde dich mit einer installierten Erweiterung oder installiere eine, um fortzufahren. Deine Auswahl wird für diesen Browser gespeichert.",
+      "descriptions": {
+        "freighter": "Browser-Erweiterung für den Desktop",
+        "lobstr": "Signer-Erweiterung gekoppelt mit LOBSTR Mobile",
+        "ledger": "Hardware-Wallet über WebHID"
+      },
+      "ledgerWizard": {
+        "title": "Ledger-Hardware-Wallet verbinden",
+        "closeAriaLabel": "Ledger-Assistent schließen",
+        "step1": "Verbinde dein Ledger-Gerät per USB.",
+        "step2": "Entsperre dein Gerät mit deiner PIN.",
+        "step3": "Öffne die Stellar-App auf deinem Ledger-Gerät.",
+        "step4": "Wähle unten Ledger verbinden aus.",
+        "bip32PathLabel": "BIP32-Ableitungspfad",
+        "connecting": "Wird verbunden…",
+        "connect": "Ledger verbinden",
+        "connectedTitle": "Ledger verbunden",
+        "deviceLabel": "Gerät: {device}",
+        "deviceFallback": "Ledger-Gerät",
+        "publicKeyLabel": "Öffentlicher Schlüssel: {publicKey}",
+        "connectFailed": "Verbindung zum Ledger-Gerät fehlgeschlagen. Bitte versuche es erneut.",
+        "done": "Fertig",
+        "cancel": "Abbrechen"
+      }
     }
   }
 }
