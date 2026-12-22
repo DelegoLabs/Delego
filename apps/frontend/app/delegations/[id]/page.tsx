@@ -13,6 +13,8 @@ import { useCurrency } from "../../../hooks/useCurrency";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { LimitUsageBar } from "../../../components/delegations/LimitUsageBar";
 import { PauseResumeConfirmModal } from "../../../components/delegations/PauseResumeConfirmModal";
+import { EditLimitsModal } from "../../../components/delegations/EditLimitsModal";
+import type { EditLimitsPolicy } from "../../../lib/editLimitsValidation";
 import { OrderTable } from "../../../components/orders/OrderTable";
 import { EscrowCard } from "../../../components/escrows/EscrowCard";
 
@@ -33,9 +35,20 @@ export default function DelegationDetailPage() {
   );
 
   const [showPauseModal, setShowPauseModal] = useState(false);
+  const [showEditLimitsModal, setShowEditLimitsModal] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
 
   const delegation = delegations.find((d) => d.id === delegationId);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      (window.location.hash === "#edit-limits" ||
+        window.location.hash === "#edit-merchants")
+    ) {
+      setShowEditLimitsModal(true);
+    }
+  }, [delegationId]);
 
   useEffect(() => {
     if (currentTabParam && (currentTabParam === "activity" || currentTabParam === "orders" || currentTabParam === "escrows")) {
@@ -88,6 +101,18 @@ export default function DelegationDetailPage() {
       const nextStatus = isPaused ? "active" : "paused";
       await updateDelegation(delegation.id, { status: nextStatus });
       setShowPauseModal(false);
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const handleSaveEditLimits = async (policy: EditLimitsPolicy) => {
+    setModalLoading(true);
+    try {
+      const updated = await updateDelegation(delegation.id, { policy });
+      if (updated) {
+        setShowEditLimitsModal(false);
+      }
     } finally {
       setModalLoading(false);
     }
@@ -184,6 +209,13 @@ export default function DelegationDetailPage() {
             {/* Action Buttons */}
             {!isTerminal && (
               <div className="form-actions" style={{ display: "flex", gap: "0.5rem" }}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowEditLimitsModal(true)}
+                  data-testid="edit-limits-button"
+                >
+                  Edit Limits
+                </Button>
                 <Button variant="secondary" onClick={() => setShowPauseModal(true)}>
                   {isPaused ? "Resume Delegation" : "Pause Delegation"}
                 </Button>
@@ -309,6 +341,14 @@ export default function DelegationDetailPage() {
         agentId={delegation.agentId}
         onConfirm={handleConfirmPauseToggle}
         onCancel={() => setShowPauseModal(false)}
+        loading={modalLoading}
+      />
+
+      <EditLimitsModal
+        isOpen={showEditLimitsModal}
+        delegation={delegation}
+        onSave={handleSaveEditLimits}
+        onCancel={() => setShowEditLimitsModal(false)}
         loading={modalLoading}
       />
     </div>

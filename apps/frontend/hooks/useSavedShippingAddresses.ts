@@ -5,9 +5,11 @@ import type { SavedShippingAddress } from "@delegolabs/types";
 import {
   SAVED_SHIPPING_ADDRESSES_EVENT,
   deleteShippingAddress,
+  getDefaultBillingAddress,
   getDefaultShippingAddress,
   getSavedShippingAddresses,
   saveShippingAddress,
+  setDefaultBillingAddress,
   setDefaultShippingAddress,
 } from "../lib/savedShippingAddresses";
 
@@ -59,16 +61,23 @@ export function useSavedShippingAddresses() {
     setDefaultShippingAddress(id);
   }, []);
 
+  const setDefaultBilling = useCallback((id: string | null) => {
+    setDefaultBillingAddress(id);
+  }, []);
+
   const defaultAddress = getDefaultShippingAddress(addresses);
+  const defaultBillingAddress = getDefaultBillingAddress(addresses);
 
   return {
     addresses,
     defaultAddress,
+    defaultBillingAddress,
     isLoaded,
     addAddress,
     editAddress,
     deleteAddress,
     setDefault,
+    setDefaultBilling,
     refresh,
   };
 }
