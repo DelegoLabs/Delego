@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Amount, Badge, Button, type BadgeTone } from "@delegolabs/ui";
 import {
   canSignPendingApproval,
@@ -10,6 +10,7 @@ import {
   type PendingApprovalItem,
   type PendingApprovalUrgency,
 } from "../../lib/pendingApprovals";
+import { runBatch, summarizeBatch, type BatchItemResult } from "../../lib/batchRunner";
 import { useCurrency } from "../../hooks/useCurrency";
 import { useOsNotifications } from "../../hooks/useOsNotifications";
 
@@ -19,14 +20,42 @@ export interface PendingApprovalQueueProps {
   signerAddress: string | null;
   /** Order IDs with an in-flight signature; their row's button is disabled. */
   signingIds?: ReadonlySet<string>;
-  /** Approves + signs `orderId`. Throw to surface a row-level error. */
-  onSign: (orderId: string) => Promise<unknown> | unknown;
+  /**
+   * Approves + signs `orderId`. Throw to surface a row-level error.
+   * Bulk signing passes `{ silent: true }` so the caller can skip its
+   * per-item announcement and let the action bar report the batch once.
+   */
+  onSign: (
+    orderId: string,
+    options?: { silent?: boolean }
+  ) => Promise<unknown> | unknown;
   /** Clock used for expiry countdowns; defaults to the caller passing `useNow()`. */
   now?: Date;
   loading?: boolean;
   /** Shown above the list when the queue couldn't be loaded. */
   error?: string | null;
   onRetry?: () => void;
+}
+
+interface RowStatus {
+  status: "success" | "error";
+  message?: string;
+}
+
+interface BulkProgress {
+  completed: number;
+  total: number;
+}
+
+type BulkSummary = { success: number; error: number; skipped: number };
+
+const SIGNING_FAILED_MESSAGE = "Signing failed. Please try again.";
+
+function bulkSummaryText(summary: BulkSummary): string {
+  const parts = [`${summary.success} signed`];
+  if (summary.error > 0) parts.push(`${summary.error} failed`);
+  if (summary.skipped > 0) parts.push(`${summary.skipped} skipped`);
+  return `Bulk sign complete: ${parts.join(", ")}.`;
 }
 
 const URGENCY_TONES: Record<PendingApprovalUrgency, BadgeTone> = {
@@ -66,20 +95,100 @@ export function PendingApprovalQueue({
     setEnabled: setOsNotificationsEnabled,
     requestPermission: requestOsNotificationPermission,
   } = useOsNotifications();
-  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [rowStatus, setRowStatus] = useState<Record<string, RowStatus>>({});
   const [inFlightId, setInFlightId] = useState<string | null>(null);
   const [urgentOnly, setUrgentOnly] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<BulkProgress | null>(null);
+  const [bulkSummary, setBulkSummary] = useState<BulkSummary | null>(null);
+  const [bulkResults, setBulkResults] = useState<
+    BatchItemResult<PendingApprovalItem, unknown>[] | null
+  >(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const busyIds = new Set<string>([
     ...(signingIds ?? []),
     ...(inFlightId ? [inFlightId] : []),
   ]);
-  const ordered = sortPendingApprovals(items);
-  const urgentItems = ordered.filter((item) => {
-    const urgency = pendingApprovalUrgency(item, now);
-    return urgency === "critical" || urgency === "warning";
-  });
+  const ordered = useMemo(() => sortPendingApprovals(items), [items]);
+  const urgentItems = useMemo(
+    () =>
+      ordered.filter((item) => {
+        const urgency = pendingApprovalUrgency(item, now);
+        return urgency === "critical" || urgency === "warning";
+      }),
+    [ordered, now]
+  );
   const visible = urgentOnly ? urgentItems : ordered;
+
+  // Only rows the connected signer may actually act on are selectable.
+  const eligibleIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of ordered) {
+      if (canSignPendingApproval(item, signerAddress, now).allowed) {
+        ids.add(item.orderId);
+      }
+    }
+    return ids;
+  }, [ordered, signerAddress, now]);
+
+  const visibleEligibleIds = useMemo(
+    () =>
+      visible
+        .filter((item) => eligibleIds.has(item.orderId))
+        .map((item) => item.orderId),
+    [visible, eligibleIds]
+  );
+  const allVisibleSelected =
+    visibleEligibleIds.length > 0 &&
+    visibleEligibleIds.every((id) => selectedIds.has(id));
+  const someVisibleSelected = visibleEligibleIds.some((id) => selectedIds.has(id));
+
+  // Drop selections that stop being signable (wallet disconnected, window
+  // closed, or the row left the queue after a successful signature).
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (eligibleIds.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [eligibleIds]);
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [someVisibleSelected, allVisibleSelected]);
+
+  function toggleSelected(orderId: string) {
+    if (!eligibleIds.has(orderId)) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of visibleEligibleIds) {
+        if (allVisibleSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
 
   async function handleOsNotificationToggle(checked: boolean) {
     if (!checked) {
@@ -96,22 +205,86 @@ export function PendingApprovalQueue({
 
   async function handleSign(orderId: string) {
     setInFlightId(orderId);
-    setRowErrors((prev) => {
+    setRowStatus((prev) => {
       const next = { ...prev };
       delete next[orderId];
       return next;
     });
     try {
       await onSign(orderId);
+      setRowStatus((prev) => ({ ...prev, [orderId]: { status: "success" } }));
     } catch (err) {
-      setRowErrors((prev) => ({
+      setRowStatus((prev) => ({
         ...prev,
-        [orderId]:
-          err instanceof Error ? err.message : "Signing failed. Please try again.",
+        [orderId]: {
+          status: "error",
+          message: err instanceof Error ? err.message : SIGNING_FAILED_MESSAGE,
+        },
       }));
     } finally {
       setInFlightId(null);
     }
+  }
+
+  /**
+   * Signs every selected transaction one at a time (concurrency 1) so a
+   * failure is isolated to its own row and the bar can report live progress.
+   */
+  async function handleSignSelected() {
+    if (bulkRunning) return;
+    const targets = ordered.filter((item) => selectedIds.has(item.orderId));
+    if (targets.length === 0) return;
+
+    setBulkRunning(true);
+    setBulkSummary(null);
+    setBulkResults(null);
+    setBulkProgress({ completed: 0, total: targets.length });
+    setRowStatus((prev) => {
+      const next = { ...prev };
+      for (const target of targets) delete next[target.orderId];
+      return next;
+    });
+
+    const results = await runBatch(
+      targets,
+      async (item) => {
+        const result = await onSign(item.orderId, { silent: true });
+        if (result === false) throw new Error(SIGNING_FAILED_MESSAGE);
+        return result;
+      },
+      {
+        concurrency: 1,
+        isEligible: (item) => {
+          const check = canSignPendingApproval(item, signerAddress, now);
+          return check.allowed
+            ? { eligible: true }
+            : { eligible: false, reason: check.reason };
+        },
+        onItemSettled: (result) => {
+          if (result.status !== "skipped") {
+            setRowStatus((prev) => ({
+              ...prev,
+              [result.item.orderId]:
+                result.status === "success"
+                  ? { status: "success" }
+                  : {
+                      status: "error",
+                      message: result.error ?? SIGNING_FAILED_MESSAGE,
+                    },
+            }));
+          }
+          setBulkProgress((prev) =>
+            prev ? { ...prev, completed: prev.completed + 1 } : prev
+          );
+        },
+      }
+    );
+
+    setBulkSummary(summarizeBatch(results));
+    setBulkResults(results);
+    setBulkRunning(false);
+    setBulkProgress(null);
+    setSelectedIds(new Set());
   }
 
   if (loading && items.length === 0) {
@@ -141,22 +314,46 @@ export function PendingApprovalQueue({
       )}
 
       <div className="pending-approvals-toolbar">
-        <button
-          type="button"
-          className={`pending-approvals-filter-chip focus-visible-ring${
-            urgentOnly ? " pending-approvals-filter-chip-active" : ""
-          }`}
-          aria-pressed={urgentOnly}
-          onClick={() => setUrgentOnly((prev) => !prev)}
-          data-testid="pending-approvals-urgent-filter"
-        >
-          Urgent / Expiring soon
-          {urgentItems.length > 0 && (
-            <span className="pending-approvals-filter-count">
-              {urgentItems.length}
-            </span>
+        <div className="pending-approvals-toolbar-group">
+          <button
+            type="button"
+            className={`pending-approvals-filter-chip focus-visible-ring${
+              urgentOnly ? " pending-approvals-filter-chip-active" : ""
+            }`}
+            aria-pressed={urgentOnly}
+            onClick={() => setUrgentOnly((prev) => !prev)}
+            data-testid="pending-approvals-urgent-filter"
+          >
+            Urgent / Expiring soon
+            {urgentItems.length > 0 && (
+              <span className="pending-approvals-filter-count">
+                {urgentItems.length}
+              </span>
+            )}
+          </button>
+
+          {ordered.length > 0 && (
+            <label className="pending-approvals-select-all">
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                checked={allVisibleSelected}
+                disabled={visibleEligibleIds.length === 0 || bulkRunning}
+                onChange={toggleSelectAll}
+                aria-label={
+                  allVisibleSelected
+                    ? "Deselect all signable approvals"
+                    : "Select all signable approvals"
+                }
+                data-testid="pending-approvals-select-all"
+              />
+              <span>
+                {allVisibleSelected ? "Deselect all" : "Select all"} (
+                {visibleEligibleIds.length})
+              </span>
+            </label>
           )}
-        </button>
+        </div>
 
         {osNotificationsSupported && (
           <label
@@ -177,6 +374,33 @@ export function PendingApprovalQueue({
           </label>
         )}
       </div>
+
+      {bulkSummary && (
+        <div
+          className="pending-approvals-bulk-summary"
+          role="status"
+          data-testid="pending-approvals-bulk-summary"
+        >
+          <p style={{ margin: 0 }}>{bulkSummaryText(bulkSummary)}</p>
+          {bulkResults && bulkResults.length > 0 && (
+            <ul
+              className="pending-approvals-bulk-results"
+              data-testid="pending-approvals-bulk-results"
+            >
+              {bulkResults.map((result) => (
+                <li key={result.item.orderId}>
+                  <strong>{result.item.orderId}</strong>:{" "}
+                  {result.status === "success"
+                    ? "Signed"
+                    : result.status === "error"
+                      ? `Failed — ${result.error ?? SIGNING_FAILED_MESSAGE}`
+                      : `Skipped — ${result.error ?? "Not eligible"}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {ordered.length === 0 ? (
         <p className="pending-approvals-empty" data-testid="pending-approvals-empty">
@@ -208,6 +432,17 @@ export function PendingApprovalQueue({
                 className={`pending-approvals-item pending-approvals-item-${urgency}`}
                 data-testid={`pending-approval-${item.orderId}`}
               >
+                <div className="pending-approvals-item-select">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${item.orderId}`}
+                    checked={selectedIds.has(item.orderId)}
+                    disabled={!check.allowed || bulkRunning}
+                    onChange={() => toggleSelected(item.orderId)}
+                    aria-describedby={check.reason ? reasonId : undefined}
+                  />
+                </div>
+
                 <div className="pending-approvals-item-main">
                   <p className="pending-approvals-item-title">
                     <strong>{item.orderId}</strong>
@@ -239,7 +474,7 @@ export function PendingApprovalQueue({
                   <Button
                     variant="primary"
                     onClick={() => void handleSign(item.orderId)}
-                    disabled={!check.allowed || busy}
+                    disabled={!check.allowed || busy || bulkRunning}
                     loading={busy || undefined}
                     aria-describedby={check.reason ? reasonId : undefined}
                   >
@@ -250,9 +485,18 @@ export function PendingApprovalQueue({
                       {check.reason}
                     </p>
                   )}
-                  {rowErrors[item.orderId] && (
+                  {rowStatus[item.orderId]?.status === "success" && (
+                    <p
+                      role="status"
+                      className="pending-approvals-row-success"
+                      style={{ margin: 0 }}
+                    >
+                      Signed
+                    </p>
+                  )}
+                  {rowStatus[item.orderId]?.status === "error" && (
                     <p role="alert" className="settings-status error" style={{ margin: 0 }}>
-                      {rowErrors[item.orderId]}
+                      {rowStatus[item.orderId]?.message}
                     </p>
                   )}
                 </div>
@@ -260,6 +504,44 @@ export function PendingApprovalQueue({
             );
           })}
         </ul>
+      )}
+
+      {selectedIds.size > 0 && (
+        <div
+          role="region"
+          aria-label="Bulk sign actions"
+          className="pending-approvals-bulk-bar"
+          data-testid="pending-approvals-bulk-bar"
+        >
+          <div className="pending-approvals-bulk-status">
+            <span className="pending-approvals-bulk-count">
+              {selectedIds.size} selected
+            </span>
+            {bulkProgress && (
+              <span
+                className="pending-approvals-bulk-progress"
+                role="status"
+                aria-live="polite"
+              >
+                Signing {bulkProgress.completed} of {bulkProgress.total}…
+              </span>
+            )}
+          </div>
+          <div className="pending-approvals-bulk-actions">
+            <Button variant="ghost" size="sm" onClick={clearSelection} disabled={bulkRunning}>
+              Clear selection
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void handleSignSelected()}
+              disabled={bulkRunning || selectedIds.size === 0}
+              loading={bulkRunning || undefined}
+            >
+              Sign selected ({selectedIds.size})
+            </Button>
+          </div>
+        </div>
       )}
     </section>
   );

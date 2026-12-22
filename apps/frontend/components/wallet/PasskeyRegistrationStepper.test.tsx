@@ -5,6 +5,7 @@ import { PasskeyRegistrationStepper } from "./PasskeyRegistrationStepper";
 // Mock the passkey library functions
 vi.mock("../../lib/passkey", () => ({
   isWebAuthnSupported: vi.fn(() => true),
+  isPlatformAuthenticatorAvailable: vi.fn(() => Promise.resolve(true)),
   createPasskeyCredential: vi.fn(),
   registerPasskey: vi.fn(),
   passkeyErrorMessage: vi.fn((err: unknown) => {
@@ -295,5 +296,33 @@ describe("PasskeyRegistrationStepper", () => {
       fireEvent.click(overlay);
       expect(mockOnClose).toHaveBeenCalled();
     }
+  });
+
+  it("shows fallback guidance when no platform authenticator is available", async () => {
+    const { isPlatformAuthenticatorAvailable } = await import("../../lib/passkey");
+    vi.mocked(isPlatformAuthenticatorAvailable).mockResolvedValue(false);
+
+    renderStepper();
+
+    await waitFor(() => {
+      expect(screen.getByText(/This device has no built-in passkey authenticator/i)).toBeInTheDocument();
+    }, { timeout: 2000 });
+
+    // Fallback instructions instead of the registration form.
+    expect(screen.getByText(/Freighter browser extension/i)).toBeInTheDocument();
+    expect(screen.queryByText("Register passkey")).not.toBeInTheDocument();
+  });
+
+  it("renders the registration form when a platform authenticator is available", async () => {
+    const { isPlatformAuthenticatorAvailable } = await import("../../lib/passkey");
+    vi.mocked(isPlatformAuthenticatorAvailable).mockResolvedValue(true);
+
+    renderStepper();
+
+    await waitFor(() => {
+      expect(screen.getByText("Register passkey")).toBeInTheDocument();
+    }, { timeout: 2000 });
+
+    expect(screen.queryByText(/This device has no built-in passkey authenticator/i)).not.toBeInTheDocument();
   });
 });

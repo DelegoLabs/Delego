@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 
 export interface EvidenceLightboxProps {
   imageUrl: string;
@@ -58,10 +59,14 @@ export function EvidenceLightbox({ imageUrl, title, onClose }: EvidenceLightboxP
           className="evidence-lightbox-content"
           onClick={(e) => e.stopPropagation()}
         >
-          <img
+          <Image
             src={imageUrl}
             alt={title}
             className="evidence-lightbox-image"
+            fill
+            sizes="95vw"
+            unoptimized
+            style={{ objectFit: "contain" }}
           />
         </div>
 
@@ -146,6 +151,7 @@ export function EvidenceLightbox({ imageUrl, title, onClose }: EvidenceLightboxP
         }
 
         .evidence-lightbox-content {
+          position: relative;
           flex: 1;
           display: flex;
           align-items: center;
@@ -156,9 +162,6 @@ export function EvidenceLightbox({ imageUrl, title, onClose }: EvidenceLightboxP
         }
 
         .evidence-lightbox-image {
-          max-width: 100%;
-          max-height: 100%;
-          object-fit: contain;
           border-radius: 0.5rem;
           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
         }

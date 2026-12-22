@@ -7,18 +7,25 @@ import {
   MAX_HOLDING_DAYS,
   MAX_PRINCIPAL_USD,
   SLIDER_MAX_HOLDING_DAYS,
+  PROTOCOL_FEE_PERCENT,
 } from "./yieldProjection";
 
 describe("projectYield", () => {
   it("projects zero earnings for a zero principal", () => {
     const result = projectYield({ principalAmount: 0, estimatedHoldingDays: 30 });
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
+    expect(result.protocolFeeUsd).toBe(0);
+    expect(result.netYieldUsd).toBe(0);
     expect(result.principalAmount).toBe(0);
   });
 
   it("projects zero earnings for zero days", () => {
     const result = projectYield({ principalAmount: 1000, estimatedHoldingDays: 0 });
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
+    expect(result.protocolFeeUsd).toBe(0);
+    expect(result.netYieldUsd).toBe(0);
     expect(result.estimatedHoldingDays).toBe(0);
   });
 
@@ -26,12 +33,16 @@ describe("projectYield", () => {
     const result = projectYield({ principalAmount: -500, estimatedHoldingDays: 30 });
     expect(result.principalAmount).toBe(0);
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
+    expect(result.netYieldUsd).toBe(0);
   });
 
   it("returns zeroed values for negative days", () => {
     const result = projectYield({ principalAmount: 1000, estimatedHoldingDays: -10 });
     expect(result.estimatedHoldingDays).toBe(0);
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
+    expect(result.netYieldUsd).toBe(0);
   });
 
   it("handles non-finite inputs without producing NaN", () => {
@@ -55,8 +66,8 @@ describe("projectYield", () => {
       aprPercent: 4.5,
     });
     // 10000 * ((1 + 0.045/365)^365 - 1) ≈ 10000 * 0.04603 ≈ 460.30
-    expect(result.projectedEarningsUsd).toBeGreaterThan(450);
-    expect(result.projectedEarningsUsd).toBeLessThan(470);
+    expect(result.grossYieldUsd).toBeGreaterThan(450);
+    expect(result.grossYieldUsd).toBeLessThan(470);
   });
 
   it("projects higher earnings for longer holding periods", () => {
@@ -77,7 +88,7 @@ describe("projectYield", () => {
     const apr = 4.5;
     const compound = projectYield({ principalAmount: principal, estimatedHoldingDays: days, aprPercent: apr });
     const simple = principal * (apr / 100) * (days / 365);
-    expect(compound.projectedEarningsUsd).toBeGreaterThan(simple);
+    expect(compound.grossYieldUsd).toBeGreaterThan(simple);
   });
 
   it("returns zero earnings when aprPercent is negative", () => {
@@ -87,6 +98,8 @@ describe("projectYield", () => {
       aprPercent: -5,
     });
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
+    expect(result.netYieldUsd).toBe(0);
     expect(result.aprPercent).toBe(0);
   });
 
@@ -97,6 +110,7 @@ describe("projectYield", () => {
       aprPercent: 0,
     });
     expect(result.projectedEarningsUsd).toBe(0);
+    expect(result.grossYieldUsd).toBe(0);
   });
 
   it("clamps holding days to the maximum", () => {
@@ -124,9 +138,45 @@ describe("projectYield", () => {
     expect(DEFAULT_HOLDING_DAYS).toBe(30);
   });
 
-  it("slider bounds are sane", () => {
-    expect(MIN_HOLDING_DAYS).toBe(1);
-    expect(SLIDER_MAX_HOLDING_DAYS).toBeGreaterThan(DEFAULT_HOLDING_DAYS);
+  it("slider bounds are 7–90 days", () => {
+    expect(MIN_HOLDING_DAYS).toBe(7);
+    expect(SLIDER_MAX_HOLDING_DAYS).toBe(90);
     expect(SLIDER_MAX_HOLDING_DAYS).toBeLessThanOrEqual(MAX_HOLDING_DAYS);
+  });
+
+  describe("APY breakdown fields", () => {
+    it("grossYieldUsd is the full compound interest before the fee", () => {
+      const result = projectYield({ principalAmount: 10_000, estimatedHoldingDays: 365 });
+      // gross should be greater than net
+      expect(result.grossYieldUsd).toBeGreaterThan(result.netYieldUsd);
+    });
+
+    it("protocolFeeUsd is PROTOCOL_FEE_PERCENT of grossYieldUsd", () => {
+      const result = projectYield({ principalAmount: 10_000, estimatedHoldingDays: 90 });
+      const expectedFee = Math.round(result.grossYieldUsd * (PROTOCOL_FEE_PERCENT / 100) * 100) / 100;
+      expect(result.protocolFeeUsd).toBe(expectedFee);
+    });
+
+    it("netYieldUsd equals grossYieldUsd minus protocolFeeUsd", () => {
+      const result = projectYield({ principalAmount: 5_000, estimatedHoldingDays: 60 });
+      expect(result.netYieldUsd).toBeCloseTo(result.grossYieldUsd - result.protocolFeeUsd, 5);
+    });
+
+    it("projectedEarningsUsd is an alias for netYieldUsd", () => {
+      const result = projectYield({ principalAmount: 1000, estimatedHoldingDays: 30 });
+      expect(result.projectedEarningsUsd).toBe(result.netYieldUsd);
+    });
+
+    it("all breakdown fields are zero when principal is zero", () => {
+      const result = projectYield({ principalAmount: 0, estimatedHoldingDays: 30 });
+      expect(result.grossYieldUsd).toBe(0);
+      expect(result.protocolFeeUsd).toBe(0);
+      expect(result.netYieldUsd).toBe(0);
+    });
+
+    it("PROTOCOL_FEE_PERCENT is a positive number", () => {
+      expect(PROTOCOL_FEE_PERCENT).toBeGreaterThan(0);
+      expect(PROTOCOL_FEE_PERCENT).toBeLessThan(100);
+    });
   });
 });

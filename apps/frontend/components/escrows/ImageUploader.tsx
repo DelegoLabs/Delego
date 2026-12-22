@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { Button } from "@delegolabs/ui";
 import { stripImageMetadata, revokePreviewUrls, type CleanedImageFile } from "../../lib/imageMetadata";
 
@@ -112,11 +113,17 @@ export function ImageUploader({
         <div className="image-uploader-grid" role="list">
           {cleanedImages.map((cleaned, index) => (
             <div key={cleaned.previewUrl} className="image-uploader-item" role="listitem">
-              <img
-                src={cleaned.previewUrl}
-                alt={`Preview ${index + 1}: ${cleaned.originalName}`}
-                className="image-uploader-thumbnail"
-              />
+              <div className="image-uploader-thumbnail-frame">
+                <Image
+                  src={cleaned.previewUrl}
+                  alt={`Preview ${index + 1}: ${cleaned.originalName}`}
+                  className="image-uploader-thumbnail"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 200px"
+                  unoptimized
+                  style={{ objectFit: "cover" }}
+                />
+              </div>
               <div className="image-uploader-item-info">
                 <span className="image-uploader-filename" title={cleaned.originalName}>
                   {cleaned.originalName}

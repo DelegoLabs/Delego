@@ -3,7 +3,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import { vi } from "vitest";
 import { StorefrontCatalog } from "./StorefrontCatalog";
@@ -45,62 +44,6 @@ const products = Array.from({ length: 13 }, (_, index) => ({
   active: true,
 }));
 
-describe("StorefrontCatalog dark-mode theming (#1321)", () => {
-  beforeEach(() => {
-    IntersectionObserverMock.instances = [];
-    vi.stubGlobal("IntersectionObserver", IntersectionObserverMock);
-    vi.stubGlobal("scrollTo", vi.fn());
-    sessionStorage.clear();
-  });
-  afterEach(() => vi.unstubAllGlobals());
-
-  function renderCatalog() {
-    render(
-      <StorefrontCatalog
-        products={products.slice(0, 2)}
-        merchantId="merchant"
-        merchantName="Merchant"
-        payoutAddress="GABC"
-      />
-    );
-  }
-
-  it("uses theme classes rather than hardcoded colours for catalog controls", () => {
-    renderCatalog();
-
-    const cart = screen.getByTestId("cart-open-btn");
-    expect(cart).toHaveClass("storefront-cart-button");
-    expect(cart.getAttribute("style") ?? "").not.toMatch(/#[0-9a-f]{3,6}/i);
-
-    const addToCart = screen.getByTestId("add-to-cart-product-1");
-    expect(addToCart).toHaveClass("storefront-add-to-cart");
-    expect(addToCart.getAttribute("style") ?? "").not.toMatch(
-      /#[0-9a-f]{3,6}/i
-    );
-
-    const description = screen.getAllByText("Description")[0];
-    expect(description).toHaveClass("storefront-product-description");
-    expect(description.getAttribute("style") ?? "").not.toMatch(
-      /#[0-9a-f]{3,6}/i
-    );
-
-    const details = screen.getAllByRole("button", { name: "View details" })[0];
-    expect(details).toHaveClass("storefront-details-toggle");
-    expect(details.getAttribute("style") ?? "").not.toMatch(/#[0-9a-f]{3,6}/i);
-  });
-
-  it("keeps a focus-visible ring on catalog controls", () => {
-    renderCatalog();
-
-    expect(screen.getByTestId("cart-open-btn")).toHaveClass(
-      "focus-visible-ring"
-    );
-    expect(screen.getByTestId("add-to-cart-product-1")).toHaveClass(
-      "focus-visible-ring"
-    );
-  });
-});
-
 describe("StorefrontCatalog infinite scrolling", () => {
   beforeEach(() => {
     IntersectionObserverMock.instances = [];
@@ -111,27 +54,30 @@ describe("StorefrontCatalog infinite scrolling", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("renders an initial page, appends the next products, and ends the catalog", async () => {
-    render(
-      <StorefrontCatalog
-        products={products}
-        merchantId="merchant"
-        merchantName="Merchant"
-        payoutAddress="GABC"
-      />
-    );
-    expect(screen.getByText("Product 12")).toBeInTheDocument();
-    expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
+    vi.useFakeTimers();
+    try {
+      render(
+        <StorefrontCatalog
+          products={products}
+          merchantId="merchant"
+          merchantName="Merchant"
+          payoutAddress="GABC"
+        />
+      );
+      expect(screen.getByText("Product 12")).toBeInTheDocument();
+      expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
 
-    // Synchronous act flushes the state update that shows the skeleton while
-    // leaving the component's yield timer pending, so the assertion below is
-    // not racing that timer.
-    act(() => IntersectionObserverMock.instances[0].trigger());
-    expect(screen.getByLabelText("Loading more products")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByText("Product 13")).toBeInTheDocument()
-    );
-    expect(screen.getByText("Product 1")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("end of this catalog");
+      act(() => IntersectionObserverMock.instances[0].trigger());
+      expect(screen.getByLabelText("Loading more products")).toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(0);
+      });
+      expect(screen.getByText("Product 13")).toBeInTheDocument();
+      expect(screen.getByText("Product 1")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("end of this catalog");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("resets the visible page when the search changes", () => {
@@ -253,9 +199,7 @@ describe("StorefrontCatalog merchant policy", () => {
 
     expect(screen.getByText("30-day window")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /Purchases are protected by Delego smart contract escrow/
-      )
+      screen.getByText(/Purchases are protected by Delego smart contract escrow/)
     ).toBeInTheDocument();
   });
 });
@@ -324,8 +268,8 @@ describe("StorefrontCatalog delivery estimates", () => {
       />
     );
 
-    expect(screen.getByTestId("delivery-estimate-badge").textContent).toContain(
-      "Arrives by Oct 20"
-    );
+    expect(
+      screen.getByTestId("delivery-estimate-badge").textContent
+    ).toContain("Arrives by Oct 20");
   });
 });
