@@ -7,6 +7,9 @@ import { locales, LOCALE_COOKIE, type Locale } from "../../i18n/config";
 const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
   de: "Deutsch",
+  es: "Español",
+  fr: "Français",
+  ja: "日本語",
 };
 
 /**

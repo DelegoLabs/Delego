@@ -7,7 +7,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import WalletPage from "./page";
+import messages from "../../messages/en.json";
 
 // ── Stable stubs (overridden per-test where needed) ──────────────────────────
 
@@ -22,11 +24,15 @@ vi.mock("../../hooks/useWallet", () => ({
   })),
 }));
 
-vi.mock("../../hooks/useNetwork", () => ({
-  useNetwork: vi.fn(() => ({
-    network: { horizonUrl: "https://horizon-testnet.stellar.org", isLive: false },
-  })),
-}));
+vi.mock("../../hooks/useNetwork", () => {
+  // A stable object is required: TokenAllowancesCard's fetch callback depends
+  // on `network`, so a fresh literal per render would re-run its effect forever.
+  const network = {
+    horizonUrl: "https://horizon-testnet.stellar.org",
+    isLive: false,
+  };
+  return { useNetwork: vi.fn(() => ({ network })) };
+});
 
 vi.mock("../../hooks/useBalanceHistory", () => ({
   useBalanceHistory: vi.fn(() => ({
@@ -100,14 +106,41 @@ vi.mock("../../components/wallet/BalanceSparkline", () => ({
 vi.mock("../../components/wallet/AssetBreakdownTable", () => ({
   AssetBreakdownTable: () => null,
 }));
+vi.mock("../../components/wallet/TokenAllowancesCard", () => ({
+  TokenAllowancesCard: () => null,
+}));
 vi.mock("../../components/wallet/CopyButton", () => ({
   CopyButton: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("../../components/wallet/TokenAllowancesCard", () => ({
+  TokenAllowancesCard: () => null,
+}));
+vi.mock("../../components/wallet/TransactionHistoryCard", () => ({
+  TransactionHistoryCard: () => (
+    <section aria-label="Recent Transactions">Recent Transactions</section>
+  ),
+}));
+vi.mock("../../components/wallet/ReceiveQRModal", () => ({
+  ReceiveQRModal: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? (
+      <div role="dialog" aria-label="Receive payment">
+        Receive payment
+      </div>
+    ) : null,
 }));
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 import { useWallet } from "../../hooks/useWallet";
 import { useBalanceHistory } from "../../hooks/useBalanceHistory";
+
+function renderPage() {
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <WalletPage />
+    </NextIntlClientProvider>
+  );
+}
 
 describe("WalletPage — null-safety and loading states (#899)", () => {
   beforeEach(() => {
@@ -132,16 +165,16 @@ describe("WalletPage — null-safety and loading states (#899)", () => {
   });
 
   it("renders without throwing when wallet is disconnected (address is null)", () => {
-    expect(() => render(<WalletPage />)).not.toThrow();
+    expect(() => renderPage()).not.toThrow();
   });
 
   it("renders the disconnected status badge", () => {
-    render(<WalletPage />);
+    renderPage();
     expect(screen.getByText("Not connected")).toBeInTheDocument();
   });
 
   it("does not render the balance card while disconnected", () => {
-    render(<WalletPage />);
+    renderPage();
     expect(screen.queryByText("Balance History & Asset Breakdown")).toBeNull();
   });
 
@@ -163,7 +196,7 @@ describe("WalletPage — null-safety and loading states (#899)", () => {
       refetch: vi.fn(),
     });
 
-    const { container } = render(<WalletPage />);
+    const { container } = renderPage();
     expect(container.querySelector(".skeleton-form")).not.toBeNull();
   });
 
@@ -185,7 +218,63 @@ describe("WalletPage — null-safety and loading states (#899)", () => {
       refetch: vi.fn(),
     });
 
-    render(<WalletPage />);
+    renderPage();
     expect(screen.getByText("Fund your testnet account")).toBeInTheDocument();
+  });
+
+  it("renders the receive button and transaction history when connected", () => {
+    (useWallet as ReturnType<typeof vi.fn>).mockReturnValue({
+      status: "connected",
+      address: "GABC1234",
+      network: "testnet",
+      networkPassphrase: "Test SDF Network ; September 2015",
+      error: null,
+      toast: null,
+    });
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue({
+      balances: [],
+      series: [],
+      status: "idle",
+      isUnfunded: false,
+      accountNotFound: false,
+      refetch: vi.fn(),
+    });
+
+    render(<WalletPage />);
+
+    expect(
+      screen.getByRole("button", { name: /receive \/ show qr/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Recent Transactions" })
+    ).toBeInTheDocument();
+  });
+
+  it("opens the receive modal from the wallet page", () => {
+    (useWallet as ReturnType<typeof vi.fn>).mockReturnValue({
+      status: "connected",
+      address: "GABC1234",
+      network: "testnet",
+      networkPassphrase: "Test SDF Network ; September 2015",
+      error: null,
+      toast: null,
+    });
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue({
+      balances: [],
+      series: [],
+      status: "idle",
+      isUnfunded: false,
+      accountNotFound: false,
+      refetch: vi.fn(),
+    });
+
+    render(<WalletPage />);
+    expect(screen.queryByRole("dialog", { name: "Receive payment" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /receive \/ show qr/i }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Receive payment" })
+    ).toBeInTheDocument();
   });
 });

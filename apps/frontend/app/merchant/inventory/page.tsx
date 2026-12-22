@@ -7,7 +7,7 @@ export default function MerchantInventoryPage() {
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem", maxWidth: "48rem" }}>
       <header>
         <h1 style={{ margin: 0 }}>Inventory Settings</h1>
-        <p style={{ margin: "0.25rem 0 0", color: "#6b7280", fontSize: "0.875rem" }}>
+        <p style={{ margin: "0.25rem 0 0", color: "var(--color-text-subtle)", fontSize: "0.875rem" }}>
           Configure low stock alerts and automated external supplier restock hooks.
         </p>
       </header>

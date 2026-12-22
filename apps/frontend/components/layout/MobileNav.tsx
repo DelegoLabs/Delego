@@ -8,6 +8,8 @@ import { activeNavHref, navItems } from "./navItems";
 import { NavPendingBadge } from "./NavPendingBadge";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { FabButton } from "../agent/FabButton";
+import { fetchUnreadProposalCount } from "../../lib/proposalUnreadCount";
+import { isDemoMode } from "../../lib/demoMode";
 
 export interface MobileNavProps {
   /** Whether the drawer is currently open */
@@ -54,21 +56,23 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
 
   // Poll for unread proposal count; replace with real data source when wired.
   useEffect(() => {
+    if (isDemoMode()) return;
+
     let cancelled = false;
+    const controller = new AbortController();
     const load = async () => {
-      try {
-        const res = await fetch("/api/proposals/unread-count");
-        if (!res.ok) return;
-        const data = (await res.json()) as { count?: number };
-        if (!cancelled) setUnreadProposalsCount(data.count ?? 0);
-      } catch {
-        // Non-fatal: badge simply stays at its previous value.
+      const count = await fetchUnreadProposalCount({
+        signal: controller.signal,
+      });
+      if (!cancelled && count !== null) {
+        setUnreadProposalsCount(count);
       }
     };
-    load();
+    void load();
     const id = window.setInterval(load, 60_000);
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearInterval(id);
     };
   }, []);
@@ -115,6 +119,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
           <ul className="nav-list">
             {navItems.map((item) => {
               const isActive = item.href === activeNavHref(pathname);
+              const NavIcon = item.icon;
               return (
                 <li key={item.href}>
                   <Link
@@ -126,12 +131,12 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                     onClick={onClose}
                     tabIndex={open ? 0 : -1}
                   >
-                  <span className="nav-icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  {t(item.labelKey)}
-                  {item.badge === "pendingApprovals" && <NavPendingBadge />}
-                </Link>
+                    <span className="nav-icon" aria-hidden="true">
+                      <NavIcon size={18} />
+                    </span>
+                    {t(item.labelKey)}
+                    {item.badge === "pendingApprovals" && <NavPendingBadge />}
+                  </Link>
                 </li>
               );
             })}

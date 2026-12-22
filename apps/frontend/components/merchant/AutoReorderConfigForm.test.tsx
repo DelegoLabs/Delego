@@ -3,8 +3,6 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AutoReorderConfigForm } from "./AutoReorderConfigForm";
 import {
-  AUTO_REORDER_CONFIG_KEY,
-  DEFAULT_AUTO_REORDER_CONFIG,
   loadAutoReorderConfig,
   type AutoReorderConfig,
 } from "../../lib/autoReorder";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@delegolabs/ui";
 import type { Escrow } from "@delegolabs/types";
 import { runBatch, summarizeBatch, type BatchItemResult } from "../../lib/batchRunner";
@@ -13,6 +14,10 @@ import { escrowKey } from "../../lib/escrows";
 export interface StickyActionBarProps {
   selected: Escrow[];
   onClearSelection: () => void;
+  /** Render the supplied single-escrow actions in the responsive detail-page bar. */
+  variant?: "batch" | "detail";
+  ariaLabel?: string;
+  children?: ReactNode;
   /** Releases a single escrow — wired by the caller to the real release API. Omit to disable the release action. */
   onReleaseOne?: (escrow: Escrow) => Promise<unknown>;
   concurrency?: number;
@@ -30,12 +35,28 @@ type BatchKind = "release" | "extend";
 export function StickyActionBar({
   selected,
   onClearSelection,
+  variant = "batch",
+  ariaLabel = "Escrow quick actions",
+  children,
   onReleaseOne,
   concurrency = 3,
 }: StickyActionBarProps) {
   const [running, setRunning] = useState<BatchKind | null>(null);
   const [results, setResults] = useState<BatchItemResult<Escrow, unknown>[] | null>(null);
   const [preset, setPreset] = useState<ExtensionPreset>("+1d");
+
+  if (variant === "detail") {
+    return (
+      <div
+        role="toolbar"
+        aria-label={ariaLabel}
+        data-testid="escrow-detail-action-bar"
+        className="escrow-detail-action-bar"
+      >
+        <div className="escrow-detail-action-bar__actions">{children}</div>
+      </div>
+    );
+  }
 
   if (selected.length === 0) return null;
 

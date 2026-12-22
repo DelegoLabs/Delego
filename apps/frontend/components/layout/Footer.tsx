@@ -6,6 +6,9 @@ import { LocaleSelector } from "./LocaleSelector";
 /**
  * Application footer (Issue #1). Hosts the global locale switcher so the
  * language can be changed from anywhere without a trip to settings.
+ *
+ * Locale state is owned by the app-level `LocalePreferenceProvider` in
+ * `AppProviders`, never duplicated here.
  */
 export function Footer() {
   const t = useTranslations("footer");

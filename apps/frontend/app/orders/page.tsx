@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { OrderStatus } from "@delegolabs/types";
-import { Button } from "@delegolabs/ui";
+import { Button, EmptyState, OrdersIcon } from "@delegolabs/ui";
 import { useOrders } from "../../hooks/useOrders";
 import { useQueryParamState } from "../../hooks/useQueryParamState";
 import {
@@ -141,13 +141,24 @@ export default function OrdersPage() {
           <div className="skeleton-text" />
         </div>
       ) : visible.totalItems === 0 ? (
-        <div className="card">
-          <p>
-            {orders.length === 0
-              ? "No orders yet. Orders placed by your agents will appear here."
-              : "No orders match the current filters."}
-          </p>
-        </div>
+        <EmptyState
+          icon={<OrdersIcon size={28} />}
+          title={
+            orders.length === 0
+              ? "No orders yet"
+              : "No orders match the current filters"
+          }
+          description={
+            orders.length === 0
+              ? "Orders placed by your agents will appear here."
+              : "Try a different search or reset the filters."
+          }
+          primaryAction={
+            orders.length === 0
+              ? { label: "Browse the store", href: "/store" }
+              : { label: "Reset filters", onClick: handleReset }
+          }
+        />
       ) : (
         <>
           <OrderTable orders={visible.items} />

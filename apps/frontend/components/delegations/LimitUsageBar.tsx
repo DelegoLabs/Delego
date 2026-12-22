@@ -17,6 +17,10 @@ export interface SpendLedgerEntry {
 export interface LimitUsageBarProps {
   spent: bigint | number;
   cap: bigint | number;
+  /** Optional daily spend cap for the daily allowance breakdown. */
+  dailyCap?: bigint | number;
+  /** Spend within the trailing 24-hour window. */
+  dailySpent?: bigint | number;
   periodRollover?: Date | string | null;
   density?: "compact" | "expanded";
   ledgerEntries?: SpendLedgerEntry[];
@@ -26,6 +30,8 @@ export interface LimitUsageBarProps {
 export function LimitUsageBar({
   spent,
   cap,
+  dailyCap,
+  dailySpent = 0n,
   periodRollover,
   density = "compact",
   ledgerEntries = [],
@@ -34,6 +40,26 @@ export function LimitUsageBar({
   const { currencyId, rate } = useCurrency();
   const headroomInfo = calculateSpendHeadroom(spent, cap);
   const rolloverText = formatPeriodRollover(periodRollover);
+
+  const hasDailyBreakdown = dailyCap !== undefined;
+  const dailyCapBig =
+    dailyCap === undefined
+      ? null
+      : typeof dailyCap === "number"
+        ? BigInt(Math.max(0, Math.floor(dailyCap)))
+        : dailyCap < 0n
+          ? 0n
+          : dailyCap;
+  const dailySpentBig =
+    typeof dailySpent === "number"
+      ? BigInt(Math.max(0, Math.floor(dailySpent)))
+      : dailySpent < 0n
+        ? 0n
+        : dailySpent;
+  const remainingDaily =
+    dailyCapBig !== null && dailyCapBig > dailySpentBig
+      ? dailyCapBig - dailySpentBig
+      : 0n;
 
   const toneColorMap = {
     calm: {
@@ -263,7 +289,7 @@ export function LimitUsageBar({
               color: "var(--color-text-muted, #6b7280)",
             }}
           >
-            Remaining Headroom
+            Remaining Total Allowance
           </span>
           <strong style={{ fontSize: "1rem", color: currentTheme.text }}>
             <Amount
@@ -281,7 +307,7 @@ export function LimitUsageBar({
               color: "var(--color-text-muted, #6b7280)",
             }}
           >
-            Period Cap
+            Total Cap
           </span>
           <strong
             style={{
@@ -297,6 +323,87 @@ export function LimitUsageBar({
           </strong>
         </div>
       </div>
+
+      {hasDailyBreakdown && dailyCapBig !== null && (
+        <div
+          data-testid="daily-allowance-breakdown"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: "1rem",
+            marginTop: "1rem",
+            paddingTop: "1rem",
+            borderTop: "1px dashed var(--color-border, #e5e7eb)",
+          }}
+        >
+          <div>
+            <span
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                color: "var(--color-text-muted, #6b7280)",
+              }}
+            >
+              Daily Spent (24h)
+            </span>
+            <strong
+              style={{
+                fontSize: "1rem",
+                color: "var(--color-text-main, #111827)",
+              }}
+            >
+              <Amount
+                stroops={dailySpentBig}
+                currency={currencyId}
+                xlmUsdRate={rate?.xlmUsdRate}
+              />
+            </strong>
+          </div>
+          <div>
+            <span
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                color: "var(--color-text-muted, #6b7280)",
+              }}
+            >
+              Remaining Daily Allowance
+            </span>
+            <strong
+              style={{ fontSize: "1rem", color: currentTheme.text }}
+            >
+              <Amount
+                stroops={remainingDaily}
+                currency={currencyId}
+                xlmUsdRate={rate?.xlmUsdRate}
+              />
+            </strong>
+          </div>
+          <div>
+            <span
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                color: "var(--color-text-muted, #6b7280)",
+              }}
+            >
+              Daily Allowance Cap
+            </span>
+            <strong
+              style={{
+                fontSize: "1rem",
+                color: "var(--color-text-main, #111827)",
+              }}
+            >
+              <Amount
+                stroops={dailyCapBig}
+                currency={currencyId}
+                xlmUsdRate={rate?.xlmUsdRate}
+              />
+            </strong>
+          </div>
+        </div>
+      )}
 
       {/* Near-Limit Suggestion Banner */}
       {headroomInfo.isNearLimit && (

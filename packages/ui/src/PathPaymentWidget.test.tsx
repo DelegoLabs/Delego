@@ -190,6 +190,45 @@ describe("PathPaymentWidget", () => {
     expect(screen.getByRole("alert")).toBeDefined();
   });
 
+  it("requires explicit acknowledgment when price impact exceeds 5% and the prop is enabled", async () => {
+    const user = userEvent.setup();
+    const onHighImpactConfirmChange = vi.fn();
+    render(
+      <PathPaymentWidget
+        sourceAssetOptions={["XLM", "USDC"]}
+        destinationAsset="USDC"
+        destinationAmount="10.0000000"
+        sourceAsset="XLM"
+        onSourceAssetChange={vi.fn()}
+        quote={{ ...mockQuote, estimatedPriceImpactPercent: 6.2 }}
+        requireHighImpactConfirmation
+        onHighImpactConfirmChange={onHighImpactConfirmChange}
+      />
+    );
+
+    const checkbox = screen.getByRole("checkbox", { name: /understand/i });
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(onHighImpactConfirmChange).toHaveBeenCalledWith(true);
+  });
+
+  it("does not show the high-impact acknowledgment for impact at or below 5%", () => {
+    render(
+      <PathPaymentWidget
+        sourceAssetOptions={["XLM", "USDC"]}
+        destinationAsset="USDC"
+        destinationAmount="10.0000000"
+        sourceAsset="XLM"
+        onSourceAssetChange={vi.fn()}
+        quote={{ ...mockQuote, estimatedPriceImpactPercent: 5 }}
+        requireHighImpactConfirmation
+      />
+    );
+
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
   it("honours a custom slippage warning threshold", () => {
     render(
       <PathPaymentWidget

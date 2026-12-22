@@ -1,7 +1,17 @@
 export { Amount, type AmountProps } from "./Amount.js";
-export { PriceDisplay, type PriceDisplayProps } from "./PriceDisplay.js";
+export {
+  PriceDisplay,
+  type PriceDisplayProps,
+  type DisplayCurrencyMode,
+  type CurrencyPreference,
+} from "./PriceDisplay.js";
 export { Button, type ButtonProps } from "./Button.js";
 export { Card, type CardProps } from "./Card.js";
+export {
+  EmptyState,
+  type EmptyStateProps,
+  type EmptyStateAction,
+} from "./EmptyState.js";
 export {
   formatAmount,
   stroopsHelperText,
@@ -9,7 +19,12 @@ export {
   type FormattedAmount,
 } from "./formatAmount.js";
 export { FormField, type FormFieldProps } from "./FormField.js";
-export { StroopsInput, type StroopsInputProps } from "./StroopsInput.js";
+export {
+  StroopsInput,
+  DEFAULT_STROOPS_INPUT_PRESETS,
+  type StroopsInputProps,
+  type StroopsInputUnit,
+} from "./StroopsInput.js";
 export {
   Stepper,
   type StepperProps,
@@ -26,6 +41,7 @@ export {
 export {
   FeeSelector,
   type FeeSelectorProps,
+  type FeeSelectorFiatRate,
   type FeeTier,
   type FeeTierOption,
 } from "./FeeSelector.js";
@@ -44,7 +60,10 @@ export {
 } from "./YieldCounter.js";
 export {
   AgentTraceViewer,
+  classifyAgentStep,
   type AgentTraceViewerProps,
+  type AgentTraceFilter,
+  type AgentStepType,
   type AgentThoughtStep,
 } from "./AgentTraceViewer.js";
 export {
@@ -63,7 +82,25 @@ export {
   type PathPaymentQuote,
   type LiquidityPoolReserves,
 } from "./PathPaymentWidget.js";
-export { Icon, type IconProps } from "./Icon.js";
+export {
+  Icon,
+  HomeIcon,
+  DelegationsIcon,
+  OrdersIcon,
+  ApprovalsIcon,
+  ApprovalsPendingIcon,
+  ApprovalsHistoryIcon,
+  TrackingIcon,
+  AnalyticsIcon,
+  WalletIcon,
+  SettingsIcon,
+  StoreIcon,
+  CartIcon,
+  AgentIcon,
+  type IconProps,
+  type NamedIconProps,
+  type IconComponent,
+} from "./Icon.js";
 export {
   PathPaymentSlippageSlider,
   calculateMinimumReceivedAmount,
@@ -78,7 +115,10 @@ export {
   type Currency,
 } from "./ProductCard.js";
 
-export { VerificationBadge, type VerificationBadgeProps } from "./VerificationBadge.js";
+export {
+  VerificationBadge,
+  type VerificationBadgeProps,
+} from "./VerificationBadge.js";
 export {
   PolicyAccordion,
   type PolicyAccordionProps,

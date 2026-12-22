@@ -6,6 +6,41 @@ import { useWalletAdapters } from "../../hooks/useWalletAdapters";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { WalletId } from "../../lib/wallet";
 
+/**
+ * Optional localized labels for {@link WalletPicker} and
+ * {@link WalletPickerModal}. Every field defaults to English so existing
+ * callers and unit tests outside a `NextIntlClientProvider` continue to work
+ * unchanged.
+ */
+export interface WalletPickerLabels {
+  availableWalletsAriaLabel: string;
+  statusChecking: string;
+  statusNotInstalled: string;
+  statusReady: string;
+  statusConnected: string;
+  connecting: string;
+  connectWith: (name: string) => string;
+  installWallet: (name: string) => string;
+  modalTitle: string;
+  modalDescription: string;
+  cancelLabel: string;
+}
+
+const DEFAULT_LABELS: WalletPickerLabels = {
+  availableWalletsAriaLabel: "Available wallets",
+  statusChecking: "Checking…",
+  statusNotInstalled: "Not installed",
+  statusReady: "Ready to connect",
+  statusConnected: "Connected",
+  connecting: "Connecting…",
+  connectWith: (name) => `Connect with ${name}`,
+  installWallet: (name) => `Install ${name}`,
+  modalTitle: "Choose a wallet",
+  modalDescription:
+    "Connect with an installed extension, or install one to continue. Your choice is remembered for this browser.",
+  cancelLabel: "Cancel",
+};
+
 export interface WalletPickerProps {
   /**
    * Called with the chosen wallet id — the owner (button, wallet page)
@@ -20,25 +55,32 @@ export interface WalletPickerProps {
   connectedId?: WalletId | null;
   /** Connection error to surface under the list. */
   error?: string | null;
+  /** Optional localized copy overrides (e.g. from `next-intl`). */
+  labels?: Partial<WalletPickerLabels>;
+  /** Optional short descriptions rendered under each wallet name. */
+  descriptions?: Partial<Record<WalletId, string>>;
 }
 
-function statusFor(wallet: {
-  id: WalletId;
-  installed: boolean | null;
-}): { label: string; tone: "info" | "success" | "warning" | "neutral" } {
+function statusFor(
+  wallet: {
+    id: WalletId;
+    installed: boolean | null;
+  },
+  labels: WalletPickerLabels
+): { label: string; tone: "info" | "success" | "warning" | "neutral" } {
   if (wallet.installed === null) {
-    return { label: "Checking…", tone: "neutral" };
+    return { label: labels.statusChecking, tone: "neutral" };
   }
   if (!wallet.installed) {
-    return { label: "Not installed", tone: "warning" };
+    return { label: labels.statusNotInstalled, tone: "warning" };
   }
-  return { label: "Ready to connect", tone: "neutral" };
+  return { label: labels.statusReady, tone: "neutral" };
 }
 
 /**
  * Lists every registered wallet adapter with its install state: detected
  * wallets get a connect action, missing ones an install link. Rendered
- * inline on the wallet page and inside the connect dialog.
+ * inline on the login and wallet pages and inside the connect dialog.
  */
 export function WalletPicker({
   onConnect,
@@ -46,53 +88,45 @@ export function WalletPicker({
   selectedId,
   connectedId,
   error,
+  labels: labelOverrides,
+  descriptions,
 }: WalletPickerProps) {
   const { wallets } = useWalletAdapters();
+  const labels: WalletPickerLabels = {
+    ...DEFAULT_LABELS,
+    ...labelOverrides,
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+    <div className="wallet-picker">
       <ul
-        aria-label="Available wallets"
-        style={{
-          listStyle: "none",
-          margin: 0,
-          padding: 0,
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.5rem",
-        }}
+        aria-label={labels.availableWalletsAriaLabel}
+        className="wallet-picker-list"
       >
         {wallets.map((wallet) => {
           const isConnected = connectedId === wallet.id;
           const isSelected = selectedId === wallet.id;
           const status = isConnected
-            ? { label: "Connected", tone: "success" as const }
-            : statusFor(wallet);
+            ? { label: labels.statusConnected, tone: "success" as const }
+            : statusFor(wallet, labels);
           const isConnecting = connecting && isSelected && !isConnected;
+          const description = descriptions?.[wallet.id];
 
           return (
             <li
               key={wallet.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "1rem",
-                padding: "0.625rem 0.75rem",
-                border: "1px solid var(--color-border, #e5e7eb)",
-                borderRadius: "0.5rem",
-              }}
+              className={`wallet-picker-item${isSelected ? " is-selected" : ""}${isConnected ? " is-connected" : ""}`}
             >
-              <span
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.25rem",
-                  minWidth: 0,
-                }}
-              >
-                <span style={{ fontWeight: 600 }}>{wallet.name}</span>
-                <Badge tone={status.tone}>{status.label}</Badge>
+              <span className="wallet-picker-meta">
+                <span className="wallet-picker-header">
+                  <span className="wallet-picker-name">{wallet.name}</span>
+                  <Badge tone={status.tone}>{status.label}</Badge>
+                </span>
+                {description && (
+                  <span className="wallet-picker-description">
+                    {description}
+                  </span>
+                )}
               </span>
 
               {isConnected || wallet.installed === null ? null : (
@@ -102,20 +136,22 @@ export function WalletPicker({
                       href={wallet.installUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ whiteSpace: "nowrap" }}
+                      referrerPolicy="no-referrer"
+                      className="wallet-picker-install-link"
                     >
-                      Install {wallet.name}
+                      {labels.installWallet(wallet.name)}
                     </a>
                   ) : (
                     <Button
                       variant="secondary"
                       onClick={() => void onConnect(wallet.id)}
                       disabled={connecting}
+                      loading={isConnecting}
                       style={{ whiteSpace: "nowrap" }}
                     >
                       {isConnecting
-                        ? "Connecting…"
-                        : `Connect with ${wallet.name}`}
+                        ? labels.connecting
+                        : labels.connectWith(wallet.name)}
                     </Button>
                   )}
                 </>
@@ -126,10 +162,7 @@ export function WalletPicker({
       </ul>
 
       {error && (
-        <p
-          role="alert"
-          style={{ margin: 0, color: "var(--color-danger, #991b1b)" }}
-        >
+        <p role="alert" className="wallet-picker-error">
           {error}
         </p>
       )}
@@ -149,9 +182,14 @@ export interface WalletPickerModalProps extends WalletPickerProps {
 export function WalletPickerModal({
   isOpen,
   onClose,
+  labels: labelOverrides,
   ...pickerProps
 }: WalletPickerModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const labels: WalletPickerLabels = {
+    ...DEFAULT_LABELS,
+    ...labelOverrides,
+  };
 
   useFocusTrap({ containerRef: panelRef, isActive: isOpen });
 
@@ -172,34 +210,23 @@ export function WalletPickerModal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Choose a wallet"
+        aria-label={labels.modalTitle}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          background: "var(--color-surface, #fff)",
-          borderRadius: "0.75rem",
-          padding: "1.25rem",
-          maxWidth: "28rem",
-          width: "100%",
-          margin: "10vh auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "1rem",
-        }}
+        className="wallet-picker-modal"
       >
         <div>
-          <h2 style={{ margin: 0 }}>Choose a wallet</h2>
-          <p style={{ margin: "0.5rem 0 0" }}>
-            Connect with an installed extension, or install one to continue.
-            Your choice is remembered for this browser.
+          <h2 className="wallet-picker-modal-title">{labels.modalTitle}</h2>
+          <p className="wallet-picker-modal-description">
+            {labels.modalDescription}
           </p>
         </div>
 
-        <WalletPicker {...pickerProps} />
+        <WalletPicker {...pickerProps} labels={labels} />
 
         <div className="form-actions">
           <Button variant="ghost" type="button" onClick={onClose}>
-            Cancel
+            {labels.cancelLabel}
           </Button>
         </div>
       </div>

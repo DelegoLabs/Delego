@@ -38,7 +38,10 @@ function Providers({ children }: { children: React.ReactNode }) {
   return <NetworkProvider>{children}</NetworkProvider>;
 }
 
-function buildReleaseXdr(amount: bigint): string {
+function buildReleaseXdr(
+  amount: bigint,
+  networkPassphrase: string = Networks.TESTNET
+): string {
   const account = new Account(SOURCE.publicKey(), "1");
   const contract = new Contract(ESCROW_CONTRACT_ID);
   const op = contract.call(
@@ -48,7 +51,7 @@ function buildReleaseXdr(amount: bigint): string {
   );
   return new TransactionBuilder(account, {
     fee: BASE_FEE,
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase,
   })
     .addOperation(op)
     .setTimeout(30)
@@ -257,6 +260,51 @@ describe("TransactionPreviewModal", () => {
     expect(onConfirm).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("dialog", { name: /network fees are surging/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("requires explicit acknowledgement before signing on Mainnet", async () => {
+    window.localStorage.setItem("delego_active_network", "mainnet");
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+
+    render(
+      <TransactionPreviewModal
+        xdr={buildReleaseXdr(1n, Networks.PUBLIC)}
+        onCancel={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+      { wrapper: Providers }
+    );
+
+    const confirmButton = screen.getByRole("button", {
+      name: /confirm & sign/i,
+    });
+    const warning = await screen.findByTestId("mainnet-confirm-warning");
+    expect(warning).toBeInTheDocument();
+    expect(confirmButton).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox", { name: /real mainnet funds/i }));
+    expect(confirmButton).not.toBeDisabled();
+
+    await user.click(confirmButton);
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("does not show the Mainnet warning on Testnet", async () => {
+    render(
+      <TransactionPreviewModal
+        xdr={buildReleaseXdr(1n)}
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+      { wrapper: Providers }
+    );
+
+    expect(
+      screen.queryByTestId("mainnet-confirm-warning")
     ).not.toBeInTheDocument();
   });
 

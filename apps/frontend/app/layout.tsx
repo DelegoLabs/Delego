@@ -39,6 +39,7 @@ export const metadata: Metadata = {
   description: "Delegate shopping to AI agents with spending controls",
   manifest: "/manifest.webmanifest",
   icons: {
+    icon: "/icon.svg",
     apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: {

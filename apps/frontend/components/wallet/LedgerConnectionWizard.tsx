@@ -1,19 +1,68 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import type { LedgerConnectionState } from "@delegolabs/types";
-import { ledgerAdapter, DEFAULT_LEDGER_BIP32_PATH } from "../../lib/wallet/ledgerAdapter";
+import { Button } from "@delegolabs/ui";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
+import {
+  ledgerAdapter,
+  DEFAULT_LEDGER_BIP32_PATH,
+} from "../../lib/wallet/ledgerAdapter";
+
+/**
+ * Optional localized labels for {@link LedgerConnectionWizard}. Defaults keep
+ * existing tests and callers outside a `NextIntlClientProvider` unchanged.
+ */
+export interface LedgerConnectionWizardLabels {
+  title: string;
+  closeAriaLabel: string;
+  step1: string;
+  step2: string;
+  step3: string;
+  step4: string;
+  bip32PathLabel: string;
+  connecting: string;
+  connect: string;
+  connectedTitle: string;
+  deviceLabel: (device: string) => string;
+  deviceFallback: string;
+  publicKeyLabel: (publicKey: string) => string;
+  connectFailed: string;
+  done: string;
+  cancel: string;
+}
+
+const DEFAULT_LABELS: LedgerConnectionWizardLabels = {
+  title: "Connect Ledger Hardware Wallet",
+  closeAriaLabel: "Close Ledger wizard",
+  step1: "Connect your Ledger device via USB.",
+  step2: "Unlock your device with your PIN.",
+  step3: "Open the Stellar application on your Ledger device.",
+  step4: "Click Connect Ledger below.",
+  bip32PathLabel: "BIP32 Derivation Path",
+  connecting: "Connecting...",
+  connect: "Connect Ledger",
+  connectedTitle: "Ledger Connected Successfully!",
+  deviceLabel: (device) => `Device: ${device}`,
+  deviceFallback: "Ledger Device",
+  publicKeyLabel: (publicKey) => `Public Key: ${publicKey}`,
+  connectFailed: "Failed to connect to Ledger device.",
+  done: "Done",
+  cancel: "Cancel",
+};
 
 export interface LedgerConnectionWizardProps {
   isOpen: boolean;
   onClose: () => void;
   onConnected?: (state: LedgerConnectionState) => void;
+  labels?: Partial<LedgerConnectionWizardLabels>;
 }
 
 export function LedgerConnectionWizard({
   isOpen,
   onClose,
   onConnected,
+  labels: labelOverrides,
 }: LedgerConnectionWizardProps) {
   const [bip32Path, setBip32Path] = useState(DEFAULT_LEDGER_BIP32_PATH);
   const [loading, setLoading] = useState(false);
@@ -23,6 +72,14 @@ export function LedgerConnectionWizard({
     bip32Path: DEFAULT_LEDGER_BIP32_PATH,
     isAppOpen: false,
   });
+
+  const labels: LedgerConnectionWizardLabels = {
+    ...DEFAULT_LABELS,
+    ...labelOverrides,
+  };
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap({ containerRef: dialogRef, isActive: isOpen, onEscape: onClose });
 
   if (!isOpen) return null;
 
@@ -36,7 +93,9 @@ export function LedgerConnectionWizard({
         onConnected(connState);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to connect to Ledger device.");
+      setError(
+        err instanceof Error ? err.message : labels.connectFailed
+      );
     } finally {
       setLoading(false);
     }
@@ -44,75 +103,87 @@ export function LedgerConnectionWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      ref={dialogRef}
+      className="ledger-wizard-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ledger-wizard-title"
+      onClick={onClose}
     >
-      <div className="w-full max-w-lg rounded-xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-          <h2 id="ledger-wizard-title" className="text-xl font-bold text-slate-900 dark:text-white">
-            Connect Ledger Hardware Wallet
+      <div
+        className="ledger-wizard-panel"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="ledger-wizard-header">
+          <h2 id="ledger-wizard-title" className="ledger-wizard-title">
+            {labels.title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            aria-label="Close Ledger wizard"
+            className="ledger-wizard-close"
+            aria-label={labels.closeAriaLabel}
           >
             ✕
           </button>
         </div>
 
-        <div className="my-6 space-y-4">
-          <ol className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside">
-            <li>Connect your Ledger device via USB.</li>
-            <li>Unlock your device with your PIN.</li>
-            <li>Open the <strong>Stellar</strong> application on your Ledger device.</li>
-            <li>Click <strong>Connect Ledger</strong> below.</li>
+        <div className="ledger-wizard-body">
+          <ol className="ledger-wizard-steps">
+            <li>{labels.step1}</li>
+            <li>{labels.step2}</li>
+            <li>{labels.step3}</li>
+            <li>{labels.step4}</li>
           </ol>
 
-          <div className="pt-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              BIP32 Derivation Path
+          <div className="ledger-wizard-field">
+            <label htmlFor="ledger-bip32-path" className="ledger-wizard-label">
+              {labels.bip32PathLabel}
             </label>
             <input
+              id="ledger-bip32-path"
               type="text"
               value={bip32Path}
               onChange={(e) => setBip32Path(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              className="ledger-wizard-input"
             />
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs">
+            <div role="alert" className="ledger-wizard-error">
               {error}
             </div>
           )}
 
           {state.isConnected && (
-            <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs space-y-1">
-              <p className="font-bold">Ledger Connected Successfully!</p>
-              <p>Device: {state.deviceModel || "Ledger Device"}</p>
-              <p className="font-mono text-[11px] break-all">Public Key: {state.publicKey}</p>
+            <div role="status" className="ledger-wizard-success">
+              <p className="ledger-wizard-success-title">
+                {labels.connectedTitle}
+              </p>
+              <p>
+                {labels.deviceLabel(state.deviceModel || labels.deviceFallback)}
+              </p>
+              <p className="ledger-wizard-pubkey">
+                {labels.publicKeyLabel(state.publicKey ?? "")}
+              </p>
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-          >
-            {state.isConnected ? "Done" : "Cancel"}
-          </button>
+        <div className="ledger-wizard-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {state.isConnected ? labels.done : labels.cancel}
+          </Button>
           {!state.isConnected && (
-            <button
-              onClick={handleConnect}
+            <Button
+              variant="primary"
+              type="button"
+              onClick={() => void handleConnect()}
               disabled={loading}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+              loading={loading}
             >
-              {loading ? "Connecting..." : "Connect Ledger"}
-            </button>
+              {loading ? labels.connecting : labels.connect}
+            </Button>
           )}
         </div>
       </div>

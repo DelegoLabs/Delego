@@ -30,6 +30,14 @@ afterEach(() => {
 });
 
 describe("PayoutHistoryTable", () => {
+  it("uses a sticky header and scroll-shadow wrapper", () => {
+    render(<PayoutHistoryTable payouts={[payout(1)]} networkId="testnet" />);
+
+    const table = screen.getByRole("table");
+    expect(table.parentElement).toHaveClass("table-scroll-shadow");
+    expect(table.querySelector("thead")).toHaveClass("sticky-table-header");
+  });
+
   it("shows gross, fee deduction and net payout per row and in the totals", () => {
     render(<PayoutHistoryTable payouts={[payout(1), payout(2)]} networkId="testnet" />);
     const row = screen.getByTestId("payout-row-payout-01");

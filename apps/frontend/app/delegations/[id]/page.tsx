@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ActivityTimeline, Amount, Button, Card } from "@delegolabs/ui";
@@ -13,6 +13,9 @@ import { useCurrency } from "../../../hooks/useCurrency";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { LimitUsageBar } from "../../../components/delegations/LimitUsageBar";
 import { PauseResumeConfirmModal } from "../../../components/delegations/PauseResumeConfirmModal";
+import { SpendVelocityCard } from "../../../components/delegations/SpendVelocityCard";
+import { computeDelegationSpendSummary } from "../../../lib/delegations";
+import { readOnboardingLimits } from "../../../lib/onboardingLimits";
 import { OrderTable } from "../../../components/orders/OrderTable";
 import { EscrowCard } from "../../../components/escrows/EscrowCard";
 
@@ -36,6 +39,21 @@ export default function DelegationDetailPage() {
   const [modalLoading, setModalLoading] = useState(false);
 
   const delegation = delegations.find((d) => d.id === delegationId);
+
+  const dailyLimitStroops = useMemo(
+    () => readOnboardingLimits().dailyLimitStroops,
+    []
+  );
+
+  const spendSummary = useMemo(
+    () =>
+      delegation
+        ? computeDelegationSpendSummary(delegation, orders, {
+            dailyLimitStroops,
+          })
+        : null,
+    [delegation, orders, dailyLimitStroops]
+  );
 
   useEffect(() => {
     if (currentTabParam && (currentTabParam === "activity" || currentTabParam === "orders" || currentTabParam === "escrows")) {
@@ -77,6 +95,10 @@ export default function DelegationDetailPage() {
     );
   }
 
+  if (!spendSummary) {
+    return null;
+  }
+
   const isPaused = delegation.status === "paused";
   const isRevoked = delegation.status === "revoked";
   const isExpired = delegation.status === "expired";
@@ -114,7 +136,7 @@ export default function DelegationDetailPage() {
       title: "Delegation Granted",
       description: `Permission ${delegation.permissionLevel ?? "AUTO_APPROVE"} assigned to Agent ${delegation.agentId}`,
       timestamp: new Date(delegation.createdAt),
-      tone: "success",
+      tone: "success" as ActivityTimelineEvent["tone"],
     },
     ...(delegation.updatedAt && new Date(delegation.updatedAt).getTime() !== new Date(delegation.createdAt).getTime()
       ? [
@@ -220,10 +242,21 @@ export default function DelegationDetailPage() {
 
       {/* Expanded Spending Headroom Bar */}
       <LimitUsageBar
-        spent={0n}
+        spent={spendSummary.spent}
         cap={delegation.policy.maxTotal}
+        dailyCap={spendSummary.dailyCap}
+        dailySpent={spendSummary.dailySpent}
         periodRollover={delegation.policy.expiresAt}
         density="expanded"
+      />
+
+      {/* Spend Velocity Summary */}
+      <SpendVelocityCard
+        spent={spendSummary.spent}
+        cap={delegation.policy.maxTotal}
+        transactionCount={spendSummary.transactionCount}
+        projectedExhaustionDate={spendSummary.projectedExhaustionDate}
+        burnRatePerDay={spendSummary.burnRatePerDay}
       />
 
       {/* Tabbed Drilldown Section */}

@@ -35,4 +35,23 @@ describe("RestockNotifyPopover", () => {
       expect(screen.getByTestId("restock-notify-success")).toBeInTheDocument();
     });
   });
+
+  it("shows subscribed state and lets the buyer unsubscribe", async () => {
+    render(<RestockNotifyPopover productId="prod_1" />);
+    fireEvent.click(screen.getByTestId("restock-notify-trigger"));
+    fireEvent.change(screen.getByTestId("restock-notify-input"), {
+      target: { value: "buyer@example.com" },
+    });
+    fireEvent.click(screen.getByTestId("restock-notify-submit"));
+    await waitFor(() => expect(screen.getByText("✓ Subscribed")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId("restock-notify-unsubscribe"));
+    await waitFor(() => {
+      expect(fetch).toHaveBeenLastCalledWith(
+        "/api/v1/products/prod_1/waitlist",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+      expect(screen.getByText("Notify Me")).toBeInTheDocument();
+    });
+  });
 });

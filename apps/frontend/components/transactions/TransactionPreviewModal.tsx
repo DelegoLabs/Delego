@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@delegolabs/ui";
 import {
   decodeTransactionPreview,
@@ -29,12 +29,28 @@ export interface TransactionPreviewModalProps {
 
 function AddressField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimer.current !== null) {
+        clearTimeout(resetTimer.current);
+        resetTimer.current = null;
+      }
+    };
+  }, []);
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      if (resetTimer.current !== null) {
+        clearTimeout(resetTimer.current);
+      }
+      resetTimer.current = setTimeout(() => {
+        resetTimer.current = null;
+        setCopied(false);
+      }, 1500);
     } catch {
       // Clipboard access can be denied by browser permissions — silently
       // no-op rather than surfacing an error for a non-critical convenience action.
@@ -147,6 +163,7 @@ export function TransactionPreviewModal({
 }: TransactionPreviewModalProps) {
   const { network } = useNetwork();
   const dryRunRequest = useRef(0);
+  const [mainnetAcknowledged, setMainnetAcknowledged] = useState(false);
   const [dryRunOpen, setDryRunOpen] = useState(false);
   const [dryRunLoading, setDryRunLoading] = useState(false);
   const [dryRun, setDryRun] = useState<SimulationDryRunResult | null>(null);
@@ -166,6 +183,13 @@ export function TransactionPreviewModal({
 
   const hasError = "error" in preview;
   const confirmBlockedByRevert = dryRun !== null && !dryRun.success;
+  const requiresMainnetAcknowledgement = network.isLive;
+  const mainnetBlocked = requiresMainnetAcknowledgement && !mainnetAcknowledged;
+
+  // Re-require acknowledgement when the transaction or active network changes.
+  useEffect(() => {
+    setMainnetAcknowledged(false);
+  }, [xdr, network.id]);
 
   async function handleOpenDryRun() {
     const requestId = dryRunRequest.current + 1;
@@ -190,6 +214,7 @@ export function TransactionPreviewModal({
   }
 
   async function handleConfirm() {
+    if (mainnetBlocked) return;
     // The fee guard (#1002): the transaction may only proceed once the user
     // has acknowledged a fee above their comfort limit. Two things can trip
     // it — the network's recommended fee being over the limit, or the
@@ -269,6 +294,50 @@ export function TransactionPreviewModal({
           </>
         )}
 
+        {requiresMainnetAcknowledgement && (
+          <div
+            role="alert"
+            className="mainnet-transaction-warning"
+            data-testid="mainnet-confirm-warning"
+            style={{
+              padding: "0.875rem",
+              borderRadius: "0.5rem",
+              border: "1px solid #059669",
+              background: "#ecfdf5",
+              color: "#065f46",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+            }}
+          >
+            <strong style={{ fontSize: "0.875rem" }}>
+              Mainnet transaction — real funds
+            </strong>
+            <p style={{ margin: 0, fontSize: "0.8125rem" }}>
+              You are about to sign a transaction on Stellar Mainnet. This will
+              spend real XLM.
+            </p>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "0.5rem",
+                fontSize: "0.8125rem",
+                fontWeight: 600,
+                cursor: confirming ? "not-allowed" : "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={mainnetAcknowledged}
+                onChange={(e) => setMainnetAcknowledged(e.target.checked)}
+                disabled={confirming}
+              />
+              I understand this transaction uses real mainnet funds.
+            </label>
+          </div>
+        )}
+
         <div className="form-actions">
           <Button variant="ghost" onClick={onCancel} disabled={confirming}>
             Cancel
@@ -284,7 +353,9 @@ export function TransactionPreviewModal({
           <Button
             variant="primary"
             onClick={() => void handleConfirm()}
-            disabled={hasError || confirming || confirmBlockedByRevert}
+            disabled={
+              hasError || confirming || confirmBlockedByRevert || mainnetBlocked
+            }
             loading={confirming}
           >
             Confirm & sign
@@ -297,7 +368,7 @@ export function TransactionPreviewModal({
           confirming={confirming}
           onClose={handleCloseDryRun}
           onConfirm={async () => {
-            if (!dryRun?.success) return;
+            if (!dryRun?.success || mainnetBlocked) return;
             await onConfirm();
             handleCloseDryRun();
           }}

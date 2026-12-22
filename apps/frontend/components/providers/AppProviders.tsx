@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 
 import { ThemeProvider } from "./ThemeProvider";
 import { NetworkProvider } from "../../hooks/useNetwork";
@@ -33,6 +32,7 @@ import { CopilotBubbleProvider } from "../chat/CopilotBubbleProvider";
 import { useBroadcastChannel } from "../../hooks/useBroadcastChannel";
 import { syncWalletDisconnected } from "../../hooks/useWallet";
 import { BackOnlineToast } from "../offline/BackOnlineToast";
+import { SessionKeyWorkerProvider } from "../session/SessionKeyWorkerProvider";
 
 function WalletTabSync() {
   useBroadcastChannel((message) => {
@@ -42,13 +42,6 @@ function WalletTabSync() {
   });
   return null;
 }
-
-// Ephemeral session signing keys live only inside this worker's isolated
-// memory. Loaded client-side only so it never runs during SSR.
-const SessionKeyWorkerProvider = dynamic(
-  () => import("../session/SessionKeyWorkerProvider").then((m) => m.SessionKeyWorkerProvider),
-  { ssr: false },
-);
 
 /**
  * Client-side context providers shared across the app shell.

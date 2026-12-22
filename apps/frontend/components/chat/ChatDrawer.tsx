@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { Button, carrierTrackingUrl } from "@delegolabs/ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { useNow } from "../../hooks/useNow";
 
 /**
  * Role of a message author in the Buyer Agent conversation (#676).
@@ -672,14 +672,13 @@ export function ChatDrawer({
                       }}
                     >
                       {thumbnailUrl && (
-                        <img
+                        <Image
                           src={thumbnailUrl}
                           alt=""
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
+                          fill
+                          sizes="120px"
+                          unoptimized
+                          style={{ objectFit: "cover" }}
                         />
                       )}
                       <button

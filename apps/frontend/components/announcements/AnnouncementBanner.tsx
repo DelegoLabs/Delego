@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, type BadgeTone } from "@delegolabs/ui";
 import {
@@ -35,10 +35,29 @@ const SEVERITY_LABEL: Record<AnnouncementSeverity, string> = {
  * sidebar or content columns — only the space it itself occupies changes.
  */
 export function AnnouncementBanner() {
-  const { announcements, dismiss } = useAnnouncements();
+  const { announcements, loading, dismiss } = useAnnouncements();
   const [closingId, setClosingId] = useState<string | null>(null);
+  const dismissTimer = useRef<number | null>(
+    null
+  );
+
+  useEffect(
+    () => () => {
+      if (dismissTimer.current !== null) {
+        window.clearTimeout(dismissTimer.current);
+      }
+    },
+    []
+  );
 
   const announcement = announcements[0];
+
+  // Reserve the banner's height while the feed loads so it does not push the
+  // app shell down after first paint (Lighthouse CLS).
+  if (loading) {
+    return <div className="announcement-banner-placeholder" aria-hidden="true" />;
+  }
+
   if (!announcement) return null;
 
   const isClosing = closingId === announcement.id;
@@ -47,7 +66,13 @@ export function AnnouncementBanner() {
     if (!announcement) return;
     setClosingId(announcement.id);
     // Let the collapse transition play before removing it from the DOM.
-    window.setTimeout(() => dismiss(announcement.id), 200);
+    if (dismissTimer.current !== null) {
+      window.clearTimeout(dismissTimer.current);
+    }
+    dismissTimer.current = window.setTimeout(() => {
+      dismissTimer.current = null;
+      dismiss(announcement.id);
+    }, 200);
   }
 
   return (

@@ -58,6 +58,22 @@ export function ProposalComparisonCard({
       ariaLabel={`Purchase proposal comparison for ${matrix.productTitle}`}
       data-testid="proposal-comparison-card"
     >
+      {bestOffer && (
+        <div
+          data-testid="proposal-recommended-banner"
+          style={{
+            padding: "0.75rem 1rem",
+            background: "#ecfdf5",
+            borderBottom: "1px solid #a7f3d0",
+            color: "#065f46",
+            fontSize: "0.875rem",
+            fontWeight: 500,
+          }}
+        >
+          Recommended: {bestOffer.merchantName} —{" "}
+          {formatStroops(bestOffer.priceStroops)}
+        </div>
+      )}
       <div
         style={{
           display: "grid",
@@ -67,7 +83,7 @@ export function ProposalComparisonCard({
         }}
       >
         {matrix.offers.map((offer, idx) => {
-          const isRecommended = idx === matrix.recommendedIndex;
+          const recommended = isRecommended(idx);
           const ratingTone = getRatingTone(offer.ratingScore);
           const isSelected = selectedIndex === idx;
 
@@ -75,7 +91,11 @@ export function ProposalComparisonCard({
             <div
               key={offer.merchantId}
               style={{
-                border: isSelected ? "2px solid #2563eb" : "1px solid #e5e7eb",
+                border: isSelected
+                  ? "2px solid #2563eb"
+                  : recommended
+                    ? "2px solid #10b981"
+                    : "1px solid #e5e7eb",
                 borderRadius: "0.5rem",
                 background: "#fff",
                 overflow: "hidden",
@@ -101,15 +121,28 @@ export function ProposalComparisonCard({
                 >
                   {offer.merchantName}
                 </span>
-                <Badge
-                  tone={ratingTone}
-                  data-testid="proposal-rating-badge"
-                  style={{
-                    fontSize: "0.625rem",
-                  }}
-                >
-                  {offer.ratingScore.toFixed(1)}
-                </Badge>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                  {recommended && (
+                    <Badge
+                      tone="success"
+                      data-testid="proposal-recommended-badge"
+                      style={{
+                        fontSize: "0.625rem",
+                      }}
+                    >
+                      Recommended
+                    </Badge>
+                  )}
+                  <Badge
+                    tone={ratingTone}
+                    data-testid="proposal-rating-badge"
+                    style={{
+                      fontSize: "0.625rem",
+                    }}
+                  >
+                    {offer.ratingScore.toFixed(1)}
+                  </Badge>
+                </div>
               </div>
 
               {/* Price */}

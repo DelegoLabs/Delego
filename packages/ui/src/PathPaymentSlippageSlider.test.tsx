@@ -161,6 +161,51 @@ describe("PathPaymentSlippageSlider component", () => {
     expect(alert).toHaveTextContent(/6.20%/);
   });
 
+  it("shows the acknowledgment checkbox for severe impact only when required", () => {
+    const { rerender } = render(
+      <PathPaymentSlippageSlider estimatedPriceImpactPercent={6.2} />
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    rerender(
+      <PathPaymentSlippageSlider
+        estimatedPriceImpactPercent={6.2}
+        requireHighImpactConfirmation
+      />
+    );
+    expect(
+      screen.getByTestId("high-impact-confirmation")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+
+  it("calls onHighImpactConfirmChange when the user acknowledges severe impact", async () => {
+    const user = userEvent.setup();
+    const onHighImpactConfirmChange = vi.fn();
+    render(
+      <PathPaymentSlippageSlider
+        estimatedPriceImpactPercent={6.2}
+        requireHighImpactConfirmation
+        onHighImpactConfirmChange={onHighImpactConfirmChange}
+      />
+    );
+
+    const checkbox = screen.getByRole("checkbox");
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(onHighImpactConfirmChange).toHaveBeenCalledWith(true);
+  });
+
+  it("hides the acknowledgment checkbox when impact is at or below 5%", () => {
+    render(
+      <PathPaymentSlippageSlider
+        estimatedPriceImpactPercent={5}
+        requireHighImpactConfirmation
+      />
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
   it("displays pool reserves and calculates price impact dynamically when reserves are passed", () => {
     render(
       <PathPaymentSlippageSlider

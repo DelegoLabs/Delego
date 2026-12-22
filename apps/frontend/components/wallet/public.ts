@@ -4,7 +4,16 @@
  */
 export { WalletConnectButton } from "./WalletConnectButton";
 export { WalletPicker, WalletPickerModal } from "./WalletPicker";
-export type { WalletPickerProps, WalletPickerModalProps } from "./WalletPicker";
+export type {
+  WalletPickerLabels,
+  WalletPickerProps,
+  WalletPickerModalProps,
+} from "./WalletPicker";
+export { LedgerConnectionWizard } from "./LedgerConnectionWizard";
+export type {
+  LedgerConnectionWizardLabels,
+  LedgerConnectionWizardProps,
+} from "./LedgerConnectionWizard";
 export { WalletSelectorModal } from "./WalletSelectorModal";
 export { BalanceSparkline } from "./BalanceSparkline";
 export { AssetBreakdownTable } from "./AssetBreakdownTable";

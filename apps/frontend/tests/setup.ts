@@ -5,7 +5,6 @@ import * as axeMatchers from "vitest-axe/matchers";
 import { server } from "../mocks/server";
 
 expect.extend(axeMatchers);
-
 // Ensure Node Uint8Array/ArrayBuffer instances pass in JSDOM environment for @stellar/stellar-sdk.
 //
 // jsdom installs its *own* `Uint8Array`/`ArrayBuffer` intrinsics on the shared
@@ -190,7 +189,23 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
  * files layer scenario handlers on top with `server.use(...)` and MSW resets
  * to these defaults in `afterEach` via `resetHandlers`.
  */
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "bypass" });
+
+  // jsdom installs its own `AbortController`, but `fetch` is Node's undici
+  // implementation. Passing a jsdom signal to undici throws before MSW can
+  // intercept the request. Drop the signal in tests; components still check
+  // `signal.aborted` before applying results, so abort semantics stay intact.
+  const interceptedFetch = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.signal) {
+      const nextInit = { ...init };
+      delete nextInit.signal;
+      return interceptedFetch(input, nextInit);
+    }
+    return interceptedFetch(input, init);
+  }) as typeof fetch;
+});
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

@@ -13,9 +13,13 @@ import {
   type StockDepletionInfo,
 } from "../../lib/stockDepletion";
 
-vi.mock("@delegolabs/ui", () => ({
-  formatAmount: () => ({ value: "1", symbol: "XLM" }),
-}));
+vi.mock("@delegolabs/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@delegolabs/ui")>();
+  return {
+    ...actual,
+    formatAmount: () => ({ value: "1", symbol: "XLM" }),
+  };
+});
 vi.mock("../../hooks/useCart", () => ({
   useCart: () => ({
     addItem: vi.fn(),
@@ -137,6 +141,29 @@ describe("StockDepletionPanel", () => {
     expect(screen.getByTestId("stock-countdown")).toHaveStyle({
       color: "#111827",
     });
+  });
+
+  it("clears the countdown highlight timer on unmount", () => {
+    vi.useFakeTimers();
+    const { rerender, unmount } = render(
+      <StockDepletionPanel
+        merchantId="merchant"
+        stock={stock(4)}
+        mode="detail"
+      />
+    );
+    const timersBeforeDecrease = vi.getTimerCount();
+    rerender(
+      <StockDepletionPanel
+        merchantId="merchant"
+        stock={stock(2)}
+        mode="detail"
+      />
+    );
+    expect(vi.getTimerCount()).toBe(timersBeforeDecrease + 1);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(timersBeforeDecrease);
   });
 });
 

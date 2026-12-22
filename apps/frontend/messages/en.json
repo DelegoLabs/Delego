@@ -212,6 +212,31 @@
       "email": "Email address verified",
       "domain": "Business domain verified",
       "businessEntity": "On-chain business entity verified"
+    },
+    "loading": "Loading verification status...",
+    "tierComparison": {
+      "title": "Tier requirements",
+      "description": "Compare the verification checks needed for each merchant tier.",
+      "tier": "Tier {tier}"
+    },
+    "documentTimeline": {
+      "title": "Document review timeline",
+      "description": "Track submitted documents and their latest review status.",
+      "empty": "No identity documents have been submitted.",
+      "submittedAt": "Submitted:",
+      "reviewedAt": "Review updated:",
+      "reupload": "Re-upload document",
+      "reuploadFor": "Re-upload {document}"
+    },
+    "documentTypes": {
+      "passport": "Passport",
+      "id_card": "ID card",
+      "business_license": "Business license"
+    },
+    "documentStatus": {
+      "pending": "Pending review",
+      "verified": "Verified",
+      "rejected": "Rejected"
     }
   },
   "bulkFulfillment": {
@@ -273,11 +298,126 @@
   },
   "analytics": {
     "title": "Analytics",
-    "subtitle": "Compare delegation policies and view aggregate spending data"
+    "subtitle": "Compare delegation policies and view aggregate spending data",
+    "preview": {
+      "title": "No orders yet",
+      "description": "Explore what your analytics dashboard tracks with illustrative sample data.",
+      "enable": "Preview with sample data",
+      "disable": "Turn off sample preview",
+      "activeNotice": "Sample preview is on. These values are illustrative and do not affect your account."
+    }
   },
   "notFound": {
     "description": "The page you're looking for doesn't exist.",
     "goHome": "Go home"
+  },
+  "disputeEvidence": {
+    "heading": "Dispute Evidence",
+    "status": {
+      "open": "Open",
+      "under_review": "Under Review",
+      "settled": "Settled"
+    },
+    "buyerClaim": {
+      "cardTitle": "Buyer Claim",
+      "cardAriaLabel": "Buyer evidence for dispute {disputeId}",
+      "statementLabel": "Statement",
+      "photosLabel": "Evidence Photos ({count})",
+      "photoAlt": "Buyer evidence {index}",
+      "photoAriaLabel": "View buyer evidence photo {index}"
+    },
+    "merchantResponse": {
+      "cardTitle": "Merchant Response",
+      "cardAriaLabel": "Merchant counter-evidence for dispute {disputeId}",
+      "counterStatementLabel": "Counter Statement",
+      "shippingProofLabel": "Shipping Proof ({count})",
+      "proofAlt": "Merchant proof {index}",
+      "proofAriaLabel": "View merchant proof photo {index}",
+      "noResponse": "Merchant has not yet provided a response.",
+      "requestButton": "Request Merchant Response",
+      "requesting": "Requesting...",
+      "requestSuccess": "Merchant response requested.",
+      "requestError": "Failed to request more evidence."
+    },
+    "arbitratorVerdict": {
+      "cardTitle": "Arbitrator Verdict",
+      "cardAriaLabel": "Arbitrator verdict for dispute {disputeId}"
+    }
+  },
+  "tokenAllowances": {
+    "empty": "No active Soroban token allowances found for this account.",
+    "tableAriaLabel": "Active token allowances",
+    "columns": {
+      "spender": "Spender",
+      "token": "Token",
+      "allowance": "Allowance",
+      "expiryLedger": "Expiry Ledger",
+      "action": "Action"
+    },
+    "noExpiry": "No expiry",
+    "copyAddressLabel": "Copy {label} address",
+    "viewOnExplorer": "View contract on explorer",
+    "revoke": "Revoke",
+    "revoking": "Revoking…",
+    "revokeAriaLabel": "Revoke allowance for {label}",
+    "selectAllAriaLabel": "Select all allowances",
+    "selectRowAriaLabel": "Select {label}",
+    "batchToolbarAriaLabel": "Batch actions toolbar",
+    "selectedCount": "{count, plural, one {# allowance selected} other {# allowances selected}}",
+    "revokeSelected": "Revoke selected",
+    "revokeSelectedAriaLabel": "Revoke {count, plural, one {# selected allowance} other {# selected allowances}}",
+    "confirmTitle": "Revoke selected allowances",
+    "confirmDesc": "You are about to revoke {count, plural, one {# allowance} other {# allowances}}. This cannot be undone.",
+    "confirmListAriaLabel": "Allowances to revoke",
+    "confirmRevoke": "Revoke {count, plural, one {# allowance} other {# allowances}}",
+    "confirmRevokeAriaLabel": "Confirm revoke {count, plural, one {# allowance} other {# allowances}}",
+    "cancel": "Cancel",
+    "close": "Close",
+    "closeModalAriaLabel": "Close modal",
+    "batchRevoking": "Revoking {current} of {total}…",
+    "progressAriaLabel": "Revocation progress",
+    "batchRevokeSuccess": "{count, plural, one {# allowance revoked successfully.} other {# allowances revoked successfully.}}",
+    "batchRevokeError": "An error occurred during batch revocation."
+  },
+  "escrows": {
+    "pageTitle": "Escrows",
+    "pageDescription": "Track your active escrow agreements and monitor fund status on-chain.",
+    "detailActions": {
+      "toolbarLabel": "Escrow quick actions",
+      "release": "Release",
+      "confirmRelease": "Release the funds for this escrow? This action may be irreversible.",
+      "dispute": "Open dispute",
+      "disputeDisabled": "A dispute can only be opened for a funded escrow without an unresolved dispute.",
+      "refund": "Claim refund",
+      "confirmRefund": "Claim the timeout refund for this escrow?",
+      "refundDisabled": "A timeout refund is available only for funded escrows with a configured contract and timeout.",
+      "resolutionDeadline": "Dispute Resolution Deadline"
+    },
+    "filters": {
+      "searchPlaceholder": "Search by escrow, order, buyer, or seller",
+      "searchAriaLabel": "Search escrows",
+      "filterByStatus": "Filter by status",
+      "clearFilters": "Clear filters",
+      "clearFiltersAriaLabel": "Clear all active filters"
+    },
+    "status": {
+      "Funded": "Funded",
+      "Released": "Released",
+      "Refunded": "Refunded",
+      "Disputed": "Disputed"
+    },
+    "loading": "Loading escrows",
+    "error": {
+      "title": "Unable to load escrows",
+      "tryAgain": "Try again"
+    },
+    "empty": {
+      "noEscrows": "No active escrows",
+      "noEscrowsDescription": "Escrow agreements will appear here once your agents initiate purchases on your behalf.",
+      "noResults": "No escrows match the current filters",
+      "noResultsDescription": "Try adjusting your search or status filters."
+    },
+    "list": "Escrow list"
   },
   "home": {
     "title": "Delego",
@@ -307,6 +447,223 @@
     "wallet": {
       "title": "Wallet",
       "description": "Connect your Stellar wallet."
+    }
+  },
+  "tracking": {
+    "title": "Order Tracking",
+    "subtitle": "Follow in-flight orders as their status updates in real time",
+    "liveUpdated": "Live · updated {time}",
+    "refresh": "Refresh",
+    "refreshAriaLabel": "Refresh now",
+    "empty": "No orders are currently in flight.",
+    "showCompleted": "Show completed ({count})",
+    "hideCompleted": "Hide completed ({count})",
+    "card": {
+      "orderTitle": "Order {orderId}",
+      "orderAriaLabel": "Tracking for order {orderId}",
+      "orderProgressAriaLabel": "Order progress",
+      "merchant": "Merchant",
+      "total": "Total",
+      "escrow": "Escrow",
+      "notYetEscrowed": "Not yet escrowed",
+      "completed": "Completed",
+      "lastUpdate": "Last update",
+      "packages": {
+        "sectionAriaLabel": "Package tracking",
+        "heading": "Packages ({count})",
+        "tablistAriaLabel": "Order packages",
+        "tabLabel": "Package {number} · {carrier}",
+        "deliveryProgress": "Delivery progress",
+        "progressAriaLabel": "Package {number} delivery progress",
+        "estimatedDeliveryFallback": "Not provided",
+        "status": {
+          "label_created": "Label created",
+          "in_transit": "In transit",
+          "out_for_delivery": "Out for delivery",
+          "delivered": "Delivered",
+          "exception": "Exception"
+        }
+      }
+    }
+  },
+  "onboarding": {
+    "stepCounter": "Step {current} of {total}",
+    "stepCardAriaLabel": "Onboarding step: {title}",
+    "actions": {
+      "back": "Back",
+      "skip": "Skip",
+      "next": "Next",
+      "getStarted": "Get Started"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Delego",
+        "description": "Delegate shopping to AI agents with full spending controls.",
+        "body": "Delego lets you delegate shopping tasks to AI agents while keeping full control over spending. Set limits, approve transactions, and track orders — all from one dashboard."
+      },
+      "wallet": {
+        "title": "Connect Your Wallet",
+        "description": "Link your Stellar wallet to start delegating purchases.",
+        "body": "Connect your Stellar wallet to authorize spending and receive delegated purchases. Your keys never leave your wallet."
+      },
+      "limits": {
+        "title": "Set Spending Limits",
+        "description": "Configure daily and per-transaction spending limits for your agents.",
+        "body": "Set daily spending limits and per-transaction caps to ensure your agents stay within budget. You can adjust these anytime from Settings.",
+        "perTransactionLabel": "Per-transaction limit",
+        "perTransactionHint": "Maximum an agent may spend on a single purchase.",
+        "dailyLabel": "Daily spending limit",
+        "dailyHint": "Total your agents may spend in a 24-hour window.",
+        "validationError": "The daily limit must be at least as large as the per-transaction limit."
+      },
+      "complete": {
+        "title": "You're All Set",
+        "description": "Start delegating orders to your AI agents.",
+        "body": "You're ready to start delegating. Create your first delegation and let your AI agent handle the rest."
+      }
+    }
+  },
+  "reports": {
+    "expense": {
+      "title": "Expense report",
+      "subtitle": "Build a custom report for a date range, categories, and merchants — then download it as CSV, JSON, or PDF.",
+      "presets": {
+        "ariaLabel": "Quick date ranges",
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days",
+        "thisMonth": "This Month",
+        "quarterToDate": "Quarter-to-Date"
+      },
+      "controls": {
+        "from": "From",
+        "to": "To",
+        "format": "Format",
+        "formatCsv": "CSV",
+        "formatJson": "JSON",
+        "downloadFormat": "Download {format}",
+        "downloadPdf": "Download PDF",
+        "downloaded": "Report downloaded.",
+        "pdfError": "Unable to generate the PDF. Please try again."
+      },
+      "filters": {
+        "categoriesTitle": "Categories",
+        "noCategories": "No categories yet.",
+        "merchantsTitle": "Merchants",
+        "noMerchants": "No merchants yet."
+      },
+      "preview": {
+        "title": "Preview ({count, plural, one {# order} other {# orders}})",
+        "empty": "No orders match these filters.",
+        "columns": {
+          "order": "Order",
+          "date": "Date",
+          "merchant": "Merchant",
+          "category": "Category",
+          "amount": "Amount"
+        },
+        "total": "Total: {amount} XLM"
+      }
+    },
+    "weekly": {
+      "title": "Weekly report",
+      "subtitle": "A shareable summary for forwarding or approval chains.",
+      "controls": {
+        "period": "Period",
+        "periodOption": "{count, plural, one {Last # week} other {Last # weeks}}",
+        "copySummary": "Copy summary as text",
+        "copied": "Copied",
+        "downloadCsv": "Download CSV",
+        "print": "Print",
+        "downloaded": "Report downloaded."
+      },
+      "printHeaderTitle": "Weekly Report",
+      "kpi": {
+        "totalSpendTitle": "Total spend",
+        "ordersTitle": "Orders",
+        "notAvailable": "n/a",
+        "vsPriorPeriod": "{delta} vs prior period"
+      },
+      "dailySpendTitle": "Daily spend",
+      "sparkline": {
+        "title": "Daily spend",
+        "emptyAriaLabel": "No daily spend data available",
+        "emptyText": "No daily spend in this period.",
+        "chartAriaLabel": "Daily spend over {days} days, highest {max} XLM"
+      },
+      "topDelegations": {
+        "title": "Top delegations",
+        "empty": "No spend in this period.",
+        "columns": {
+          "delegation": "Delegation",
+          "spend": "Spend",
+          "orders": "Orders"
+        }
+      },
+      "notableEvents": {
+        "title": "Notable events",
+        "empty": "No disputes or rejections in this period.",
+        "typeDispute": "Dispute",
+        "typeRejected": "Rejected",
+        "orderPrefix": "Order {orderId}"
+      },
+      "generatedAt": "Generated {timestamp}"
+    }
+  },
+  "login": {
+    "title": "Sign in to Delego",
+    "subtitle": "Connect your Stellar wallet to manage delegations, approvals, and orders.",
+    "cardTitle": "Choose a wallet",
+    "cardAriaLabel": "Sign in to Delego",
+    "chooseWalletHint": "Select an installed wallet extension, connect a Ledger hardware device, or install a supported wallet. Your choice is remembered for this browser.",
+    "connectingTo": "Connecting to {wallet}…",
+    "connected": "Wallet connected. Redirecting…",
+    "connectedWallet": "Connected with {wallet}. Redirecting…",
+    "unavailable": "{wallet} was not detected. Install it and try again.",
+    "ledgerUnavailable": "Ledger hardware wallet requires WebHID support in this browser.",
+    "connectionFailed": "Couldn't connect your wallet. Please try again.",
+    "connectionCancelled": "Wallet connection was cancelled. Select a wallet to try again.",
+    "orDivider": "Or explore without a wallet",
+    "demoTitle": "Evaluating Delego?",
+    "demoDescription": "Explore the app with sample data in read-only demo mode. No wallet or real funds required.",
+    "tryDemo": "Try Demo Mode",
+    "demoStarting": "Starting demo mode…",
+    "browseScenarios": "Choose a demo scenario",
+    "securityNote": "Delego never accesses your private keys or seed phrase. You approve every transaction directly in your wallet.",
+    "loading": "Loading sign-in options…",
+    "wallets": {
+      "availableWalletsAriaLabel": "Available wallets",
+      "statusChecking": "Checking…",
+      "statusNotInstalled": "Not installed",
+      "statusReady": "Ready to connect",
+      "statusConnected": "Connected",
+      "connecting": "Connecting…",
+      "connectWith": "Connect with {wallet}",
+      "install": "Install {wallet}",
+      "modalTitle": "Choose a wallet",
+      "modalDescription": "Connect with an installed extension, or install one to continue. Your choice is remembered for this browser.",
+      "descriptions": {
+        "freighter": "Browser extension for desktop",
+        "lobstr": "Signer extension paired with LOBSTR mobile",
+        "ledger": "Hardware wallet via WebHID"
+      },
+      "ledgerWizard": {
+        "title": "Connect Ledger Hardware Wallet",
+        "closeAriaLabel": "Close Ledger wizard",
+        "step1": "Connect your Ledger device via USB.",
+        "step2": "Unlock your device with your PIN.",
+        "step3": "Open the Stellar application on your Ledger device.",
+        "step4": "Select Connect Ledger below.",
+        "bip32PathLabel": "BIP32 derivation path",
+        "connecting": "Connecting…",
+        "connect": "Connect Ledger",
+        "connectedTitle": "Ledger connected",
+        "deviceLabel": "Device: {device}",
+        "deviceFallback": "Ledger Device",
+        "publicKeyLabel": "Public key: {publicKey}",
+        "connectFailed": "Couldn't connect to Ledger device. Please try again.",
+        "done": "Done",
+        "cancel": "Cancel"
+      }
     }
   }
 }
