@@ -157,6 +157,9 @@
         "back": "Back",
         "stepOf": "Step {current} of {total}",
         "cancelConfirm": "Discard this delegation draft? Your changes will be lost.",
+        "cancelConfirmTitle": "Discard this delegation draft?",
+        "cancelConfirmDescription": "Your changes will be lost. This cannot be undone.",
+        "cancelConfirmAction": "Discard draft",
         "resumeDraft": "You have an unfinished delegation draft.",
         "resumeDraftAction": "Resume",
         "discardDraft": "Discard"

@@ -6051,3 +6051,175 @@ body.font-sans-system {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Accessible confirmation dialog (#1329)
+   Shared replacement for window.confirm(): themed surface, explicit
+   confirm/cancel actions, focus trapped by useFocusTrap.
+--------------------------------------------------------------------------- */
+.confirm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--color-overlay);
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 30rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 8px 32px var(--color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  outline: none;
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.confirm-dialog-description {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Storefront catalog controls (#1321)
+   Layout stays inline; only theme-dependent surfaces move here so light and
+   dark modes both keep AA contrast.
+--------------------------------------------------------------------------- */
+.storefront-cart-button {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.storefront-cart-badge {
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+}
+
+.storefront-product-image-button {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.storefront-product-description {
+  color: var(--color-text-muted);
+}
+
+.storefront-add-to-cart {
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+}
+
+.storefront-add-to-cart:disabled {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+}
+
+.storefront-details-toggle {
+  color: var(--color-accent);
+}
+
+.storefront-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-subtle) 25%,
+    var(--color-border) 37%,
+    var(--color-bg-subtle) 63%
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Proposal comparison card (#1321)
+--------------------------------------------------------------------------- */
+.proposal-comparison-banner {
+  border-bottom: 1px solid var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.proposal-offer {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.proposal-offer.is-recommended {
+  border: 2px solid var(--color-success-text);
+}
+
+.proposal-offer.is-selected {
+  border: 2px solid var(--color-accent);
+}
+
+.proposal-offer-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.proposal-offer-merchant {
+  color: var(--color-text-primary);
+}
+
+.proposal-offer-price {
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.proposal-offer-shipping {
+  color: var(--color-text-muted);
+}
+
+.proposal-offer-delivery {
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------------
+   Agent leaderboard keyboard targets (#1322)
+--------------------------------------------------------------------------- */
+.leaderboard-agent-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.leaderboard-agent-link:hover {
+  text-decoration: underline;
+}
+
+.leaderboard-card-button {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}

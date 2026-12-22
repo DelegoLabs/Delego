@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
-import { ProposalComparisonCard, type ProposalComparisonMatrix } from "./ProposalComparisonCard";
+import {
+  ProposalComparisonCard,
+  type ProposalComparisonMatrix,
+} from "./ProposalComparisonCard";
 import type { PurchaseProposal } from "../../types/proposal";
 
 function makeMatrix(): ProposalComparisonMatrix {
@@ -41,7 +44,36 @@ function makeMatrix(): ProposalComparisonMatrix {
       },
     ],
   };
-};
+}
+
+describe("ProposalComparisonCard — theming (#1321)", () => {
+  it("styles offer surfaces with theme classes instead of inline colours", () => {
+    render(
+      <ProposalComparisonCard matrix={makeMatrix()} onAccept={async () => {}} />
+    );
+
+    const offer = screen.getByText("Merchant A").closest(".proposal-offer");
+    expect(offer).not.toBeNull();
+    expect(offer?.getAttribute("style") ?? "").not.toMatch(/#[0-9a-f]{3,6}/i);
+    expect(screen.getByTestId("proposal-recommended-banner")).toHaveClass(
+      "proposal-comparison-banner"
+    );
+  });
+
+  it("marks the recommended and selected offers without inline colour styles", () => {
+    render(
+      <ProposalComparisonCard matrix={makeMatrix()} onAccept={async () => {}} />
+    );
+
+    const recommended = screen
+      .getByText("Merchant A")
+      .closest(".proposal-offer");
+    expect(recommended).toHaveClass("is-recommended");
+    expect(recommended?.getAttribute("style") ?? "").not.toMatch(
+      /#[0-9a-f]{3,6}/i
+    );
+  });
+});
 
 describe("ProposalComparisonCard — display", () => {
   it("renders comparison card with three merchant offers", () => {

@@ -13,6 +13,7 @@ import { useCurrency } from "../../../hooks/useCurrency";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { LimitUsageBar } from "../../../components/delegations/LimitUsageBar";
 import { PauseResumeConfirmModal } from "../../../components/delegations/PauseResumeConfirmModal";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { OrderTable } from "../../../components/orders/OrderTable";
 import { EscrowCard } from "../../../components/escrows/EscrowCard";
 
@@ -34,6 +35,8 @@ export default function DelegationDetailPage() {
 
   const [showPauseModal, setShowPauseModal] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [showRevokeDialog, setShowRevokeDialog] = useState(false);
+  const [revokeLoading, setRevokeLoading] = useState(false);
 
   const delegation = delegations.find((d) => d.id === delegationId);
 
@@ -94,11 +97,15 @@ export default function DelegationDetailPage() {
   };
 
   const handleRevoke = async () => {
-    if (window.confirm(`Revoke delegation "${delegation.agentId}"? This cannot be undone.`)) {
+    setRevokeLoading(true);
+    try {
       const ok = await revokeDelegation(delegation.id);
+      setShowRevokeDialog(false);
       if (ok) {
         router.push("/delegations");
       }
+    } finally {
+      setRevokeLoading(false);
     }
   };
 
@@ -187,7 +194,10 @@ export default function DelegationDetailPage() {
                 <Button variant="secondary" onClick={() => setShowPauseModal(true)}>
                   {isPaused ? "Resume Delegation" : "Pause Delegation"}
                 </Button>
-                <Button variant="ghost" onClick={handleRevoke}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowRevokeDialog(true)}
+                >
                   Revoke
                 </Button>
               </div>
@@ -310,6 +320,18 @@ export default function DelegationDetailPage() {
         onConfirm={handleConfirmPauseToggle}
         onCancel={() => setShowPauseModal(false)}
         loading={modalLoading}
+      />
+
+      <ConfirmDialog
+        isOpen={showRevokeDialog}
+        title="Revoke this delegation?"
+        description={`Revoking delegation "${delegation.agentId}" stops the agent immediately. This cannot be undone.`}
+        confirmLabel="Revoke delegation"
+        cancelLabel="Keep delegation"
+        tone="danger"
+        busy={revokeLoading}
+        onConfirm={handleRevoke}
+        onCancel={() => setShowRevokeDialog(false)}
       />
     </div>
   );
