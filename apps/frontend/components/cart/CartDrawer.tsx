@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "../../hooks/useCart";
 import {
+  SAVED_FOR_LATER_STORAGE_KEY,
   readSavedForLater,
   writeSavedForLater,
   type CartItem,
@@ -200,28 +201,49 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
 
   const [recoveryRequired, setRecoveryRequired] = useState(false);
 
-  // Persist saved-for-later items whenever the list changes
+  // Read the latest shared list before each mutation so tabs do not overwrite
+  // saved items written by another tab.
+  const updateSavedItems = (
+    updater: (current: CartItem[]) => CartItem[]
+  ) => {
+    const next = updater(readSavedForLater());
+    writeSavedForLater(next);
+    setSavedItems(next);
+  };
+
+  // Keep this tab in sync when another tab changes the saved list.
   useEffect(() => {
-    writeSavedForLater(savedItems);
-  }, [savedItems]);
+    const handleStorage = (event: StorageEvent) => {
+      if (
+        event.key === SAVED_FOR_LATER_STORAGE_KEY ||
+        event.key === null
+      ) {
+        setSavedItems(readSavedForLater());
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   const saveForLater = (item: CartItem) => {
-    removeItem(item.productId);
-    setSavedItems((current) => [
-      { ...item, quantity: 1 },
+    // Persist the saved copy before removing the cart copy, so a failed write
+    // cannot drop the item from both lists.
+    updateSavedItems((current) => [
+      { ...item, quantity: Math.max(1, item.quantity) },
       ...current.filter((saved) => saved.productId !== item.productId),
     ]);
+    removeItem(item.productId);
   };
 
   const restoreSavedItem = (item: CartItem) => {
-    addItem({ ...item, quantity: 1 });
-    setSavedItems((current) =>
+    addItem({ ...item, quantity: Math.max(1, item.quantity) });
+    updateSavedItems((current) =>
       current.filter((saved) => saved.productId !== item.productId)
     );
   };
 
   const removeSavedItem = (productId: string) => {
-    setSavedItems((current) =>
+    updateSavedItems((current) =>
       current.filter((saved) => saved.productId !== productId)
     );
   };
@@ -414,102 +436,6 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
                   Browse Verified Merchants
                 </Link>
               </div>
-
-              {savedItems.length > 0 && (
-                <section
-                  aria-label="Saved for later"
-                  style={{ marginTop: "1.75rem" }}
-                >
-                  <h3
-                    style={{
-                      margin: "0 0 0.5rem",
-                      fontSize: "0.8125rem",
-                      fontWeight: 700,
-                      color: "#374151",
-                    }}
-                  >
-                    Saved for later
-                  </h3>
-                  <ul
-                    role="list"
-                    aria-label="Saved for later items"
-                    style={{ listStyle: "none", margin: 0, padding: 0 }}
-                  >
-                    {savedItems.map((item) => (
-                      <li
-                        key={item.productId}
-                        role="listitem"
-                        data-testid={`saved-item-${item.productId}`}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "0.5rem",
-                          padding: "0.625rem 0",
-                          borderBottom: "1px solid #f3f4f6",
-                        }}
-                      >
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <p
-                            style={{
-                              margin: "0 0 0.125rem",
-                              fontSize: "0.8125rem",
-                              fontWeight: 600,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {item.title}
-                          </p>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: "0.75rem",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {item.merchantName}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => restoreSavedItem(item)}
-                          aria-label={`Restore ${item.title} to cart`}
-                          style={{
-                            padding: "0.375rem 0.625rem",
-                            borderRadius: "0.375rem",
-                            border: "1px solid #2563eb",
-                            background: "#eff6ff",
-                            color: "#1d4ed8",
-                            fontWeight: 600,
-                            fontSize: "0.75rem",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Restore
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeSavedItem(item.productId)}
-                          aria-label={`Remove ${item.title} from saved items`}
-                          style={{
-                            background: "transparent",
-                            border: "none",
-                            color: "#9ca3af",
-                            fontSize: "0.875rem",
-                            cursor: "pointer",
-                            padding: "0.125rem",
-                            lineHeight: 1,
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
             </div>
           ) : (
             items.map((item) => (
@@ -627,6 +553,101 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
               </div>
             ))
           )}
+            {savedItems.length > 0 && (
+              <section
+                aria-label="Saved for later"
+                style={{ marginTop: "1.75rem" }}
+              >
+                <h3
+                  style={{
+                    margin: "0 0 0.5rem",
+                    fontSize: "0.8125rem",
+                    fontWeight: 700,
+                    color: "#374151",
+                  }}
+                >
+                  Saved for later
+                </h3>
+                <ul
+                  role="list"
+                  aria-label="Saved for later items"
+                  style={{ listStyle: "none", margin: 0, padding: 0 }}
+                >
+                  {savedItems.map((item) => (
+                    <li
+                      key={item.productId}
+                      role="listitem"
+                      data-testid={`saved-item-${item.productId}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "0.5rem",
+                        padding: "0.625rem 0",
+                        borderBottom: "1px solid #f3f4f6",
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <p
+                          style={{
+                            margin: "0 0 0.125rem",
+                            fontSize: "0.8125rem",
+                            fontWeight: 600,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.title}
+                        </p>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "0.75rem",
+                            color: "#6b7280",
+                          }}
+                        >
+                          {item.merchantName}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => restoreSavedItem(item)}
+                        aria-label={`Restore ${item.title} to cart`}
+                        style={{
+                          padding: "0.375rem 0.625rem",
+                          borderRadius: "0.375rem",
+                          border: "1px solid #2563eb",
+                          background: "#eff6ff",
+                          color: "#1d4ed8",
+                          fontWeight: 600,
+                          fontSize: "0.75rem",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeSavedItem(item.productId)}
+                        aria-label={`Remove ${item.title} from saved items`}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: "#9ca3af",
+                          fontSize: "0.875rem",
+                          cursor: "pointer",
+                          padding: "0.125rem",
+                          lineHeight: 1,
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             </div>
           )}
         </div>

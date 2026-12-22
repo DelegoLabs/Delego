@@ -120,6 +120,21 @@ const LOCALE_META: Record<
     subtitle: "Change app language to German",
     keywords: ["language", "locale", "de", "deutsch", "german", "i18n"],
   },
+  es: {
+    label: "Switch language to Español (ES)",
+    subtitle: "Change app language to Spanish",
+    keywords: ["language", "locale", "es", "español", "spanish", "i18n"],
+  },
+  fr: {
+    label: "Switch language to Français (FR)",
+    subtitle: "Change app language to French",
+    keywords: ["language", "locale", "fr", "français", "french", "i18n"],
+  },
+  ja: {
+    label: "Switch language to 日本語 (JA)",
+    subtitle: "Change app language to Japanese",
+    keywords: ["language", "locale", "ja", "日本語", "japanese", "i18n"],
+  },
 };
 
 function switchLocale(next: Locale): void {

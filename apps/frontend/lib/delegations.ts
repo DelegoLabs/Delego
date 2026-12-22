@@ -92,6 +92,43 @@ export function calculatePostPurchaseImpact(
   };
 }
 
+/** Percentage of the delegation limit at which budget use is a warning. */
+export const DELEGATION_BUDGET_WARNING_THRESHOLD = 80;
+
+export interface RemainingDelegationBudget {
+  remainingStroops: string;
+  usagePercent: number;
+  isWarning: boolean;
+}
+
+/**
+ * Computes the remaining delegation budget after a purchase. Returns null when
+ * the limit is missing, zero, or not a valid stroop amount.
+ */
+export function computeRemainingDelegationBudget(
+  limitStroops: string | number | bigint | undefined,
+  purchaseStroops: string | number | bigint
+): RemainingDelegationBudget | null {
+  if (limitStroops === undefined || limitStroops === null) return null;
+  let limit: bigint;
+  let purchase: bigint;
+  try {
+    limit = BigInt(limitStroops);
+    purchase = BigInt(purchaseStroops);
+  } catch {
+    return null;
+  }
+  if (limit <= 0n) return null;
+  const purchaseSafe = purchase < 0n ? 0n : purchase;
+  const remaining = limit > purchaseSafe ? limit - purchaseSafe : 0n;
+  const usagePercent = Number((purchaseSafe * 100n) / limit);
+  return {
+    remainingStroops: remaining.toString(),
+    usagePercent,
+    isWarning: usagePercent > DELEGATION_BUDGET_WARNING_THRESHOLD,
+  };
+}
+
 /** Format human-readable period rollover countdown string. */
 export function formatPeriodRollover(
   expiresAt: Date | string | null | undefined,

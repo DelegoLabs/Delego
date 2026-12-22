@@ -7,10 +7,14 @@ import { validatePromoCode, type AppliedPromoCode } from "../lib/promoCode";
 const PROMO_ERROR_STORAGE_KEY = "delego_cart_promo_error";
 
 interface PersistedPromoError {
-  key: string;
+  merchantId: string;
+  itemsKey: string;
   code: string;
   message: string;
 }
+
+/** Saved promo-code errors expire so a failed code is not kept forever. */
+const PROMO_ERROR_TTL_MS = 24 * 60 * 60 * 1000;
 
 function readPersistedPromoError(): PersistedPromoError | null {
   if (typeof window === "undefined") return null;
@@ -21,11 +25,20 @@ function readPersistedPromoError(): PersistedPromoError | null {
     if (
       parsed &&
       typeof parsed === "object" &&
-      typeof (parsed as PersistedPromoError).key === "string" &&
+      typeof (parsed as PersistedPromoError).merchantId === "string" &&
+      typeof (parsed as PersistedPromoError).itemsKey === "string" &&
       typeof (parsed as PersistedPromoError).code === "string" &&
       typeof (parsed as PersistedPromoError).message === "string"
     ) {
-      return parsed as PersistedPromoError;
+      const record = parsed as PersistedPromoError & { savedAt?: unknown };
+      if (
+        typeof record.savedAt === "number" &&
+        Date.now() - record.savedAt > PROMO_ERROR_TTL_MS
+      ) {
+        window.localStorage.removeItem(PROMO_ERROR_STORAGE_KEY);
+        return null;
+      }
+      return record;
     }
   } catch {
     // Ignore malformed or unavailable storage.
@@ -37,7 +50,10 @@ function writePersistedPromoError(value: PersistedPromoError | null): void {
   if (typeof window === "undefined") return;
   try {
     if (value) {
-      window.localStorage.setItem(PROMO_ERROR_STORAGE_KEY, JSON.stringify(value));
+      window.localStorage.setItem(
+        PROMO_ERROR_STORAGE_KEY,
+        JSON.stringify({ ...value, savedAt: Date.now() })
+      );
     } else {
       window.localStorage.removeItem(PROMO_ERROR_STORAGE_KEY);
     }
@@ -58,6 +74,7 @@ export function useCartPromoCode(items: CartItem[]) {
   const merchantId = merchants.some(([id]) => id === selectedMerchant)
     ? selectedMerchant
     : (merchants[0]?.[0] ?? "");
+  const itemsKey = JSON.stringify(items);
   const key = JSON.stringify([merchantId, items]);
   const currentKey = useRef(key);
   currentKey.current = key;
@@ -77,13 +94,25 @@ export function useCartPromoCode(items: CartItem[]) {
     setPendingKey(null);
     setResult(null);
     setError(null);
-    // Restore a promo-code error persisted for this exact cart (e.g. after reload).
+    // Restore the merchant selection and promo-code error persisted for this
+    // exact cart (e.g. after reload).
     const persisted = readPersistedPromoError();
-    if (persisted && persisted.key === key) {
-      setCode(persisted.code);
-      setError({ key, message: persisted.message });
+    if (persisted && persisted.itemsKey === itemsKey) {
+      if (
+        merchants.some(([id]) => id === persisted.merchantId) &&
+        persisted.merchantId !== merchantId
+      ) {
+        setSelectedMerchant(persisted.merchantId);
+        return;
+      }
+      if (persisted.merchantId === merchantId) {
+        setCode(persisted.code);
+        setError({ key, message: persisted.message });
+      }
     }
     return () => requestRef.current?.abort();
+    // `key` captures the cart + active merchant; other values are derived from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   function remove() {
@@ -138,7 +167,12 @@ export function useCartPromoCode(items: CartItem[]) {
             ? cause.message
             : "Unable to verify this coupon. Check your connection and try again.";
         setError({ key, message });
-        writePersistedPromoError({ key, code: trimmed, message });
+        writePersistedPromoError({
+          merchantId,
+          itemsKey,
+          code: trimmed,
+          message,
+        });
       }
     } finally {
       if (requestRef.current === controller) {

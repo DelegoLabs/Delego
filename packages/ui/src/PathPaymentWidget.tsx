@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   PathPaymentSlippageSlider,
   type LiquidityPoolReserves,
@@ -80,6 +80,10 @@ export function PathPaymentWidget({
   const selectId = useId();
   const [dismissedWarning, setDismissedWarning] = useState(false);
   const [highImpactConfirmed, setHighImpactConfirmed] = useState(false);
+  const highImpactConfirmedRef = useRef(false);
+  highImpactConfirmedRef.current = highImpactConfirmed;
+  const onHighImpactConfirmChangeRef = useRef(onHighImpactConfirmChange);
+  onHighImpactConfirmChangeRef.current = onHighImpactConfirmChange;
   const [internalSlippage, setInternalSlippage] = useState<number>(() => {
     return quote?.slippageTolerancePercent ?? estimate?.slippageTolerancePercent ?? 0.5;
   });
@@ -120,8 +124,17 @@ export function PathPaymentWidget({
 
   // Clear the acknowledgment when the quote or asset pair changes.
   useEffect(() => {
-    setHighImpactConfirmed(false);
-  }, [effectivePriceImpact, sourceAsset, destinationAsset]);
+    if (highImpactConfirmedRef.current) {
+      setHighImpactConfirmed(false);
+      onHighImpactConfirmChangeRef.current?.(false);
+    }
+  }, [
+    effectivePriceImpact,
+    sourceAsset,
+    destinationAsset,
+    effectiveQuote?.sourceAmount,
+    effectiveQuote?.destinationAmount,
+  ]);
 
   return (
     <div
