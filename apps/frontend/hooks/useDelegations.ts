@@ -103,6 +103,10 @@ export interface UseDelegationsResult {
   pendingOfflineIds: Set<string>;
   /** Queued mutations in conflict state for delegations */
   conflictMutations: QueuedMutation[];
+  /** Look up a single delegation by id; returns undefined while loading or if unknown. */
+  findDelegationById: (id: string | null | undefined) => Delegation | undefined;
+  /** Active (non-revoked) delegations, memoized for cheap consumer lookups. */
+  activeDelegations: Delegation[];
   refresh: () => Promise<void>;
   createDelegation: (
     input: CreateDelegationInput
@@ -151,6 +155,19 @@ export function useDelegations(): UseDelegationsResult {
         m.status === "conflict"
     );
   }, [queuedMutations]);
+
+  const activeDelegations = useMemo(
+    () => delegations.filter((d) => d.status !== "revoked"),
+    [delegations]
+  );
+
+  const findDelegationById = useCallback(
+    (id: string | null | undefined): Delegation | undefined => {
+      if (!id) return undefined;
+      return delegations.find((d) => d.id === id);
+    },
+    [delegations]
+  );
 
   const setPending = useCallback((id: string, isPending: boolean) => {
     setPendingIds((prev) => {
@@ -341,6 +358,8 @@ export function useDelegations(): UseDelegationsResult {
     pendingIds,
     pendingOfflineIds,
     conflictMutations,
+    findDelegationById,
+    activeDelegations,
     refresh,
     createDelegation,
     updateDelegation,

@@ -86,6 +86,35 @@ describe("Card", () => {
     expect(card?.style.backgroundColor).toBe("red");
   });
 
+  describe("theme-aware surfaces (#1300)", () => {
+    it("reads surface, border, and text colours from theme CSS variables", () => {
+      const { container } = render(<Card>Content</Card>);
+      const card = container.querySelector<HTMLElement>("[role='region']");
+      expect(card?.style.background).toBe("var(--color-bg-card, #ffffff)");
+      expect(card?.style.border).toBe(
+        "1px solid var(--color-border-subtle, #e5e7eb)",
+      );
+      expect(card?.style.color).toBe("var(--color-text-primary, inherit)");
+    });
+
+    it("does not hardcode a white surface", () => {
+      const { container } = render(<Card title="Dark mode">Content</Card>);
+      const style = container
+        .querySelector<HTMLElement>("[role='region']")
+        ?.getAttribute("style");
+      expect(style).toMatch(/background:\s*var\(--color-bg-card/);
+      expect(style).not.toMatch(/background:\s*(#|rgb)/i);
+    });
+
+    it("lets a caller override the themed surface", () => {
+      const { container } = render(
+        <Card style={{ background: "var(--brand-surface)" }}>Content</Card>,
+      );
+      const card = container.querySelector<HTMLElement>("[role='region']");
+      expect(card?.style.background).toBe("var(--brand-surface)");
+    });
+  });
+
   describe("Accessibility", () => {
     it("has no accessibility violations", async () => {
       const { container } = render(

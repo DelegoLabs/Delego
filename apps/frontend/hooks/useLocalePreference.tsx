@@ -52,13 +52,35 @@ export function LocalePreferenceProvider({ children }: { children: ReactNode }) 
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    let restored: SupportedLocale | null = null;
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (isSupportedLocale(stored)) {
-        setLocaleState(stored);
+        restored = stored;
       }
     } catch {
       // localStorage may be unavailable (private mode) — keep the default.
+    }
+    if (!restored) {
+      try {
+        const match = document.cookie
+          .split("; ")
+          .find((entry) => entry.startsWith(`${LOCALE_STORAGE_KEY}=`));
+        const cookieValue = match
+          ? decodeURIComponent(match.slice(LOCALE_STORAGE_KEY.length + 1))
+          : null;
+        if (isSupportedLocale(cookieValue)) {
+          restored = cookieValue;
+        }
+      } catch {
+        // Cookie access may be unavailable — keep the default.
+      }
+    }
+    if (restored) {
+      setLocaleState(restored);
+      const root = document.documentElement;
+      root.lang = restored;
+      root.dir = getLocaleDirection(restored);
     }
     setHydrated(true);
   }, []);
@@ -89,6 +111,18 @@ export function LocalePreferenceProvider({ children }: { children: ReactNode }) 
     } catch {
       // Ignore persistence failures — the in-memory value still updates.
     }
+    try {
+      document.cookie = `${LOCALE_STORAGE_KEY}=${encodeURIComponent(
+        next
+      )}; path=/; max-age=31536000; samesite=lax`;
+    } catch {
+      // Ignore cookie failures — localStorage remains the primary store.
+    }
+    // Apply immediately so RTL/lang attributes update without waiting for a
+    // re-render.
+    const root = document.documentElement;
+    root.lang = next;
+    root.dir = getLocaleDirection(next);
   }, []);
 
   const value = useMemo<LocaleContextValue>(

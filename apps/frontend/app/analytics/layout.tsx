@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 
 export const metadata: Metadata = {
-  title: "Analytics | Delego",
+  title: "Analytics",
   description:
     "View real-time performance metrics, transaction trends, and operational insights on Delego.",
 };

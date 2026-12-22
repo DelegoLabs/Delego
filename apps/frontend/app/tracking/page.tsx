@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, EmptyState, TrackingIcon } from "@delegolabs/ui";
+import type { PackageTrackingInfo } from "@delegolabs/types";
 import { useOrders } from "../../hooks/useOrders";
 import { isTerminal } from "../../lib/orders";
 import { OrderTrackingCard } from "../../components/orders/OrderTrackingCard";
@@ -28,10 +29,9 @@ function formatUpdated(date: Date | null, locale: string): string {
 function collectCarriers(orders: ReturnType<typeof useOrders>["orders"]): string[] {
   const carriers = new Set<string>();
   for (const order of orders) {
-    if (order.packages && order.packages.length > 0) {
-      for (const pkg of order.packages) {
-        if (pkg.carrierName) carriers.add(pkg.carrierName);
-      }
+    const packages: PackageTrackingInfo[] = order.packages ?? [];
+    for (const pkg of packages) {
+      if (pkg.carrierName) carriers.add(pkg.carrierName);
     }
   }
   return [...carriers].sort();
@@ -75,9 +75,11 @@ export default function TrackingPage() {
     order: ReturnType<typeof useOrders>["orders"][number]
   ): boolean {
     if (selectedCarriers.size === 0) return true;
-    if (!order.packages || order.packages.length === 0) return false;
-    return order.packages.some(
-      (pkg) => pkg.carrierName && selectedCarriers.has(pkg.carrierName)
+    const packages: PackageTrackingInfo[] = order.packages ?? [];
+    if (packages.length === 0) return false;
+    return packages.some(
+      (pkg: PackageTrackingInfo) =>
+        Boolean(pkg.carrierName) && selectedCarriers.has(pkg.carrierName)
     );
   }
 
