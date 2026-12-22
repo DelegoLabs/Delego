@@ -213,7 +213,31 @@
       "domain": "Geschäftsdomain verifiziert",
       "businessEntity": "Unternehmen on-chain verifiziert"
     },
-    "loading": "Loading verification status..."
+    "loading": "Verifizierungsstatus wird geladen...",
+    "tierComparison": {
+      "title": "Stufenanforderungen",
+      "description": "Vergleiche die erforderlichen Prüfungen für jede Händlerstufe.",
+      "tier": "Stufe {tier}"
+    },
+    "documentTimeline": {
+      "title": "Zeitachse der Dokumentenprüfung",
+      "description": "Verfolge eingereichte Dokumente und deren aktuellen Prüfstatus.",
+      "empty": "Es wurden noch keine Identitätsdokumente eingereicht.",
+      "submittedAt": "Eingereicht:",
+      "reviewedAt": "Prüfstatus aktualisiert:",
+      "reupload": "Dokument erneut hochladen",
+      "reuploadFor": "{document} erneut hochladen"
+    },
+    "documentTypes": {
+      "passport": "Reisepass",
+      "id_card": "Personalausweis",
+      "business_license": "Gewerbeschein"
+    },
+    "documentStatus": {
+      "pending": "Prüfung ausstehend",
+      "verified": "Verifiziert",
+      "rejected": "Abgelehnt"
+    }
   },
   "bulkFulfillment": {
     "selectAll": "Alle zu versendenden Bestellungen auswählen",

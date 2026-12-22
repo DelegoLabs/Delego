@@ -213,7 +213,31 @@
       "domain": "Business domain verified",
       "businessEntity": "On-chain business entity verified"
     },
-    "loading": "Loading verification status..."
+    "loading": "Loading verification status...",
+    "tierComparison": {
+      "title": "Tier requirements",
+      "description": "Compare the verification checks needed for each merchant tier.",
+      "tier": "Tier {tier}"
+    },
+    "documentTimeline": {
+      "title": "Document review timeline",
+      "description": "Track submitted documents and their latest review status.",
+      "empty": "No identity documents have been submitted.",
+      "submittedAt": "Submitted:",
+      "reviewedAt": "Review updated:",
+      "reupload": "Re-upload document",
+      "reuploadFor": "Re-upload {document}"
+    },
+    "documentTypes": {
+      "passport": "Passport",
+      "id_card": "ID card",
+      "business_license": "Business license"
+    },
+    "documentStatus": {
+      "pending": "Pending review",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    }
   },
   "bulkFulfillment": {
     "selectAll": "Select all orders to ship",
