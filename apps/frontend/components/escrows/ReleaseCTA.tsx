@@ -13,6 +13,10 @@ import {
 
 export interface ReleaseCTAProps {
   escrow: Escrow;
+  /** Override the default release button copy. */
+  label?: string;
+  /** Optional confirmation shown immediately before submitting a release. */
+  confirmMessage?: string;
   /** Called when the user confirms a release. Must only be called when eligible. */
   onRelease: (escrow: Escrow) => Promise<unknown>;
 }
@@ -30,7 +34,12 @@ export interface ReleaseCTAProps {
  * - Calls `refresh()` after a successful release and on mount so the state
  *   reflects the latest on-chain reality.
  */
-export function ReleaseCTA({ escrow, onRelease }: ReleaseCTAProps) {
+export function ReleaseCTA({
+  escrow,
+  label = "Release funds",
+  confirmMessage,
+  onRelease,
+}: ReleaseCTAProps) {
   const { networkId } = useNetwork();
   const contractAddress =
     getConfiguredContracts(networkId).find((c) => c.name === "escrow")
@@ -64,6 +73,7 @@ export function ReleaseCTA({ escrow, onRelease }: ReleaseCTAProps) {
   const handleRelease = useCallback(async () => {
     // Hard guard — the handler must never fire when ineligible.
     if (!isEligible || inFlightRef.current) return;
+    if (confirmMessage && !window.confirm(confirmMessage)) return;
 
     inFlightRef.current = true;
     setReleasing(true);
@@ -81,7 +91,7 @@ export function ReleaseCTA({ escrow, onRelease }: ReleaseCTAProps) {
       setReleasing(false);
       inFlightRef.current = false;
     }
-  }, [isEligible, escrow, onRelease, refresh]);
+  }, [isEligible, confirmMessage, escrow, onRelease, refresh]);
 
   function openTooltip() {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -114,7 +124,7 @@ export function ReleaseCTA({ escrow, onRelease }: ReleaseCTAProps) {
             aria-disabled={isDisabled}
             aria-describedby={isDisabled && tooltipText ? tooltipId : undefined}
           >
-            {loading ? "Checking eligibility…" : "Release funds"}
+            {loading ? "Checking eligibility…" : label}
           </Button>
         </span>
 

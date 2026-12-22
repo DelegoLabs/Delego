@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button, Card } from "@delegolabs/ui";
 import { useEscrows } from "../../../hooks/useEscrows";
 import { useDispute } from "../../../hooks/useDispute";
+import { useDisputeEvidence } from "../../../hooks/useDisputeEvidence";
 import { useNetwork } from "../../../hooks/useNetwork";
 import dynamic from "next/dynamic";
 import { EscrowCard } from "../../../components/escrows/EscrowCard";
@@ -13,6 +15,9 @@ import { ConfirmDeliveryButton } from "../../../components/escrows/ConfirmDelive
 import { DisputeWizard } from "../../../components/escrows/DisputeWizard";
 import { DisputeStatusPanel } from "../../../components/escrows/DisputeStatusPanel";
 import { ReleaseCTA } from "../../../components/escrows/ReleaseCTA";
+import { StickyActionBar } from "../../../components/escrows/StickyActionBar";
+import { ResolutionCountdown } from "../../../components/escrows/ResolutionCountdown";
+import { TimeoutRefundButton } from "../../../components/escrows/TimeoutRefundButton";
 import { apiFetch } from "../../../lib/apiFetch";
 
 const OnChainVerificationPanel = dynamic(
@@ -41,6 +46,7 @@ import {
 export default function EscrowDetailPage() {
   const params = useParams();
   const escrowId = (params?.id as string) ?? "";
+  const t = useTranslations("escrows.detailActions");
   const { escrows, loading } = useEscrows();
   const escrow = escrows.find((e) => e.escrowId === escrowId);
   const { networkId, network } = useNetwork();
@@ -52,12 +58,18 @@ export default function EscrowDetailPage() {
   );
   const {
     dispute,
+    loading: disputeLoading,
     submitting,
     error,
     optimisticallyDisputed,
     canOpen,
     openDispute,
   } = useDispute(escrow?.escrowId);
+  const { evidence: disputeEvidence } = useDisputeEvidence(
+    escrow && (escrow.status === "Disputed" || escrow.status === "disputed")
+      ? escrow.escrowId
+      : undefined
+  );
   const [showDisputeModal, setShowDisputeModal] = useState(false);
 
   // The dispute UI is a single-step modal, so there is no `?step=` to mirror.
@@ -113,6 +125,12 @@ export default function EscrowDetailPage() {
   );
   const showDisputeCta = canOpen(escrow.status);
   const showDisputeStatus = dispute !== null || optimisticallyDisputed;
+  const refundReady = Boolean(
+    escrow.timeoutLedger !== undefined &&
+      escrowContract?.address &&
+      escrowContract.addressValid &&
+      (escrow.status === "Funded" || escrow.status === "funded")
+  );
 
   const openDisputeModal = () => {
     setShowDisputeModal(true);
@@ -125,7 +143,7 @@ export default function EscrowDetailPage() {
   };
 
   return (
-    <div className="settings-page">
+    <div className="settings-page escrow-detail-page">
       {/* Single, low-cost link — viewport prefetch is fine (#621). */}
       <Link href="/escrows" prefetch={true} className="receipt-back-link">
         ← Back to Escrows
@@ -136,15 +154,72 @@ export default function EscrowDetailPage() {
         disputedOverride={optimisticallyDisputed && !dispute}
       />
 
-      <div className="form-actions">
-        {/* Release CTA — queries the contract's eligibility getter before
-            enabling; ineligible state renders the exact reason in a tooltip. */}
+      {disputeEvidence?.resolutionDeadline &&
+        disputeEvidence.status !== "settled" && (
+          <ResolutionCountdown
+            deadline={disputeEvidence.resolutionDeadline}
+            label={t("resolutionDeadline")}
+          />
+        )}
+
+      <StickyActionBar
+        variant="detail"
+        ariaLabel={t("toolbarLabel")}
+        selected={[escrow]}
+        onClearSelection={() => {}}
+      >
         <ReleaseCTA
           escrow={escrow}
+          label={t("release")}
+          confirmMessage={t("confirmRelease")}
           onRelease={async (e) => {
-            await apiFetch(`/escrows/${escrowKey(e)}/release`, { method: "POST" });
+            const response = await apiFetch(`/escrows/${escrowKey(e)}/release`, {
+              method: "POST",
+            });
+            if (response.error) throw new Error(response.error.message);
           }}
         />
+        <div className="escrow-detail-action-bar__action">
+          <Button
+            variant="secondary"
+            onClick={openDisputeModal}
+            disabled={!showDisputeCta || disputeLoading || submitting}
+            title={!showDisputeCta ? t("disputeDisabled") : undefined}
+          >
+            {t("dispute")}
+          </Button>
+          {!showDisputeCta && (
+            <span className="escrow-detail-action-bar__hint">{t("disputeDisabled")}</span>
+          )}
+        </div>
+        {refundReady ? (
+          <TimeoutRefundButton
+            contractId={escrowContract?.address ?? ""}
+            timeoutLedger={escrow.timeoutLedger ?? 0}
+            refundAmountStroops={String(escrow.amount)}
+            initialLedger={escrow.currentLedger}
+            confirmMessage={t("confirmRefund")}
+          />
+        ) : (
+          <div className="escrow-detail-action-bar__action">
+            <Button
+              variant="secondary"
+              disabled
+              aria-describedby="escrow-refund-disabled-hint"
+            >
+              {t("refund")}
+            </Button>
+            <span
+              id="escrow-refund-disabled-hint"
+              className="escrow-detail-action-bar__hint"
+            >
+              {t("refundDisabled")}
+            </span>
+          </div>
+        )}
+      </StickyActionBar>
+
+      <div className="form-actions">
         {/* Buyer 1-click delivery confirmation (#707) — only meaningful while
             the funds are still held in escrow. */}
         {escrow.status === "Funded" && (
@@ -160,11 +235,6 @@ export default function EscrowDetailPage() {
               });
             }}
           />
-        )}
-        {showDisputeCta && (
-          <Button variant="secondary" onClick={openDisputeModal}>
-            Open dispute
-          </Button>
         )}
         {escrowContract?.address && escrowContract.addressValid ? (
           <Button
