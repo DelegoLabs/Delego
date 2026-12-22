@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import type { CropArea } from "@delegolabs/types";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import {
@@ -129,7 +130,18 @@ export function StorefrontBannerUploader({ bannerUrl, onUpload, disabled = false
         <h2 id="storefront-banner-title" style={{ margin: 0, fontSize: "1rem" }}>Storefront banner</h2>
         <p style={{ margin: "0.25rem 0 0", fontSize: "0.875rem", color: "#4b5563" }}>Upload an image at least 1200 × 400 pixels, then crop it to 16:9 or 3:1.</p>
       </div>
-      {preview && <img src={preview} alt="Current storefront banner preview" className="storefront-banner-preview" data-aspect={aspect} />}
+      {preview && (
+        <Image
+          src={preview}
+          alt="Current storefront banner preview"
+          width={1200}
+          height={675}
+          sizes="100vw"
+          unoptimized
+          className="storefront-banner-preview"
+          data-aspect={aspect}
+        />
+      )}
       <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => void selectFile(event.target.files?.[0])} style={{ display: "none" }} aria-label="Select storefront banner image" />
       <button ref={chooseButtonRef} type="button" disabled={disabled || processing} onClick={() => inputRef.current?.click()} style={buttonStyle}>
         {preview ? "Replace banner" : "Select banner image"}
@@ -148,12 +160,23 @@ export function StorefrontBannerUploader({ bannerUrl, onUpload, disabled = false
             </div>
             <div className="storefront-banner-crop-frame" data-aspect={aspect}>
               {processedPreviewUrl ? (
-                <img src={processedPreviewUrl} alt="Processed storefront banner preview" className="storefront-banner-crop-result" />
+                <Image
+                  src={processedPreviewUrl}
+                  alt="Processed storefront banner preview"
+                  fill
+                  sizes="(max-width: 720px) 100vw, 720px"
+                  unoptimized
+                  className="storefront-banner-crop-result"
+                  style={{ objectFit: "cover" }}
+                />
               ) : (
-                <img
+                <Image
                   src={selected.objectUrl}
                   alt="Selected banner crop preview"
                   className="storefront-banner-crop-source"
+                  width={selected.dimensions.width}
+                  height={selected.dimensions.height}
+                  unoptimized
                   // Only the crop-dependent geometry stays inline; it changes with every slider move.
                   style={{
                     width: `${(selected.dimensions.width / crop.width) * 100}%`,
