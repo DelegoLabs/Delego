@@ -8,6 +8,8 @@
 export interface CartItem {
   /** Unique product id from the storefront */
   productId: string;
+  /** Selected merchant SKU; parent productId remains unchanged for API calls. */
+  variantSku?: string;
   /** Merchant who owns this product */
   merchantId: string;
   /** Merchant display name (kept for partition grouping) */
@@ -36,6 +38,11 @@ export interface CartSummary {
   currency: string;
 }
 
+/** Stable UI/reconciliation identity; legacy products retain their old key. */
+export function cartItemKey(item: Pick<CartItem, "productId" | "variantSku">): string {
+  return item.variantSku ? JSON.stringify([item.productId, item.variantSku]) : item.productId;
+}
+
 /** localStorage key for persisted cart state. */
 export const CART_STORAGE_KEY = "delego_cart_items";
 
@@ -47,6 +54,7 @@ export function isCartItem(item: unknown): item is CartItem {
   const candidate = item as Record<string, unknown>;
   return (
     typeof candidate.productId === "string" &&
+    (candidate.variantSku === undefined || typeof candidate.variantSku === "string") &&
     typeof candidate.merchantId === "string" &&
     typeof candidate.title === "string" &&
     typeof candidate.priceStroops === "string" &&

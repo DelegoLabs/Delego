@@ -4,6 +4,7 @@
 
 import { parseStockDepletion, type StockDepletionInfo } from "./stockDepletion";
 import type { CartItem } from "./cart";
+import type { ProductVariant } from "./variantMatrix";
 
 import type { MerchantPolicyInfo } from "@delegolabs/types";
 
@@ -39,6 +40,8 @@ export interface MerchantProduct {
   active: boolean;
   /** Product gallery URLs supplied by the storefront API, in display order. */
   images?: string[];
+  /** Purchasable SKU combinations supplied by the merchant catalog. */
+  variants?: ProductVariant[];
   stock?: StockDepletionInfo;
   policy?: MerchantPolicyInfo;
   deliveryEstimate?: MerchantDeliverySettings;
@@ -206,6 +209,19 @@ function parseDeliverySettings(
   };
 }
 
+function parseVariant(value: unknown): ProductVariant | null {
+  const record = asRecord(value);
+  if (!record || typeof record.sku !== "string" || !record.sku.trim()) return null;
+  const attributes = asRecord(record.attributes);
+  const price = record.priceStroops ?? record.price_stroops;
+  const stock = record.stockCount ?? record.stock_count;
+  if (!attributes || !Object.values(attributes).every((v) => typeof v === "string") ||
+      !/^\d+$/.test(String(price)) || typeof stock !== "number" ||
+      !Number.isSafeInteger(stock) || stock < 0) return null;
+  return { sku: record.sku, attributes: attributes as Record<string, string>,
+    priceStroops: String(price), stockCount: stock };
+}
+
 function parseProduct(value: unknown): MerchantProduct | null {
   const record = asRecord(value);
   if (
@@ -256,6 +272,10 @@ function parseProduct(value: unknown): MerchantProduct | null {
       : {}),
     active: record.active !== false,
     ...(images.length > 0 ? { images } : {}),
+    ...(Array.isArray(record.variants) ? { variants: Array.from(new Map(
+      record.variants.map(parseVariant).filter((v): v is ProductVariant => v !== null)
+        .map((v) => [v.sku, v])
+    ).values()) } : {}),
     ...(stock ? { stock } : {}),
     ...(deliveryEstimate ? { deliveryEstimate } : {}),
   };

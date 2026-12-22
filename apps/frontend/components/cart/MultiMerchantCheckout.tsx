@@ -20,7 +20,8 @@ import {
   type BatchFeeBreakdown,
   type EscrowStatus,
   type MerchantCartPartition,
-} from "../../lib/cartPartition"
+} from "../../lib/cartPartition";
+import { cartItemKey } from "../../lib/cart";
 import type { TreasuryFeeConfig } from "../../lib/escrowFees";
 import { useCart } from "../../hooks/useCart";
 import type { AppliedPromoCode } from "../../lib/promoCode";
@@ -293,7 +294,7 @@ function PartitionCard({
       {/* Item breakdown */}
       <ul style={{ margin: 0, padding: "0 0 0 1rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
         {partition.items.map((item) => (
-          <li key={item.productId} style={{ fontSize: "0.8125rem", color: "#374151" }}>
+          <li key={cartItemKey(item)} style={{ fontSize: "0.8125rem", color: "#374151" }}>
             {item.title}{" "}
             <span style={{ color: "#6b7280" }}>
               × {item.quantity} —{" "}

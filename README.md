@@ -30,6 +30,12 @@ The backend microservices and Soroban smart contracts live in separate repositor
 - **Order Tracking**: Real-time status timelines for delegated orders
 - **Spending Analytics**: Overview of delegated spending and limits
 - **Notifications**: In-app notifications for approvals, updates, and alerts
+- **Storefront Quick View**: Inspect product galleries, full descriptions, SKU variants,
+  delivery estimates, and questions without leaving the catalog. Variant selections
+  retain their own price and stock limit in the cart. Storefront API products may
+  supply `variants` using the catalog's `{ sku, attributes, priceStroops, stockCount }` shape.
+  Component previews: [desktop](docs/images/product-quick-view-desktop.png) and
+  [mobile](docs/images/product-quick-view-mobile.png) (fixture product and disconnected wallet).
 
 ## 🚀 Quick Start
 
