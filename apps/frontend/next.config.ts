@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withSentryConfig } from "@sentry/nextjs";
+import { applyOptionalLedgerAliases } from "./lib/optionalLedgerModules";
 import { securityHeaders } from "./lib/securityHeaders";
 
 const nextConfig: NextConfig = {
@@ -35,6 +36,7 @@ const nextConfig: NextConfig = {
       ".mjs": [".mts", ".mjs"],
       ".cjs": [".cts", ".cjs"],
     };
+    applyOptionalLedgerAliases(config.resolve);
     return config;
   },
 };
