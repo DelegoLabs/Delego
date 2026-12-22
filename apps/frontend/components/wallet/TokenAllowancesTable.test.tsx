@@ -78,6 +78,22 @@ describe("TokenAllowancesTable", () => {
     expect(revokeButtons).toHaveLength(2);
   });
 
+  it("uses a sticky header and scroll-shadow wrapper", () => {
+    renderWithIntl(
+      <TokenAllowancesTable
+        allowances={mockAllowances}
+        onRevoke={vi.fn()}
+        networkId="testnet"
+      />
+    );
+
+    const wrapper = screen.getByTestId("token-allowances-table-wrap");
+    expect(wrapper).toHaveClass("table-scroll-shadow");
+    expect(within(wrapper).getByRole("table").querySelector("thead")).toHaveClass(
+      "sticky-table-header"
+    );
+  });
+
   it("renders per-row checkboxes and a select-all checkbox", () => {
     renderWithIntl(
       <TokenAllowancesTable

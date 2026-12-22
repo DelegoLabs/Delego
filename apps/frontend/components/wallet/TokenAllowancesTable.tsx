@@ -206,9 +206,12 @@ export function TokenAllowancesTable({
       )}
 
       {/* ── Table ───────────────────────────────────────────────────────── */}
-      <div className="asset-table-wrap" data-testid="token-allowances-table-wrap">
+      <div
+        className="asset-table-wrap table-scroll-shadow"
+        data-testid="token-allowances-table-wrap"
+      >
         <table className="asset-table" aria-label={t("tableAriaLabel")}>
-          <thead>
+          <thead className="sticky-table-header">
             <tr>
               <th scope="col" className="asset-table__checkbox-col">
                 <input

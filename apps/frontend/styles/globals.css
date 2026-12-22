@@ -3750,6 +3750,26 @@ body.font-sans-system {
   border-radius: 0.5rem;
 }
 
+.table-scroll-shadow {
+  background-color: var(--color-bg-surface);
+  background-image:
+    linear-gradient(to right, var(--color-bg-surface) 30%, transparent),
+    linear-gradient(to left, var(--color-bg-surface) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--color-shadow), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--color-shadow), transparent);
+  background-repeat: no-repeat;
+  background-position: left center, right center, left center, right center;
+  background-size: 2rem 100%, 2rem 100%, 0.75rem 100%, 0.75rem 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.sticky-table-header th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-subtle);
+}
+
 .asset-table {
   width: 100%;
   border-collapse: collapse;
