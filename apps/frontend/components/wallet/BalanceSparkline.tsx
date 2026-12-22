@@ -24,6 +24,7 @@ export function BalanceSparkline({
   className = "",
 }: BalanceSparklineProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   const padding = { top: 16, bottom: 24, left: 16, right: 16 };
   const innerWidth = width - padding.left - padding.right;
@@ -89,7 +90,18 @@ export function BalanceSparkline({
 
   const { points, pathD, areaD } = pointsData;
   const lastPt = points[points.length - 1];
-  const activePt = hoverIndex !== null ? points[hoverIndex] : lastPt;
+  const activeIndex = focusedIndex ?? hoverIndex;
+  const activePt = activeIndex !== null ? points[activeIndex] : lastPt;
+  const activeTimestamp = activePt.date;
+  const activeBalance = `${activePt.balance.toLocaleString(undefined, {
+    maximumFractionDigits: 4,
+  })} XLM`;
+  const tooltipText = `${activeTimestamp}: ${activeBalance}`;
+  const tooltipX = Math.min(
+    Math.max(activePt.x, 74),
+    width - padding.right - 74
+  );
+  const tooltipY = Math.max(activePt.y - 12, padding.top + 12);
 
   return (
     <div className={`sparkline-container ${className}`}>
@@ -144,23 +156,56 @@ export function BalanceSparkline({
             strokeLinejoin="round"
           />
 
+          <line
+            x1={activePt.x}
+            x2={activePt.x}
+            y1={padding.top}
+            y2={padding.top + innerHeight}
+            stroke="var(--color-accent)"
+            strokeDasharray="3 3"
+            strokeOpacity="0.65"
+            pointerEvents="none"
+          />
+
           {/* Points & Hover overlays */}
           {points.map((pt, idx) => (
             <circle
               key={pt.date + idx}
               cx={pt.x}
               cy={pt.y}
-              r={hoverIndex === idx ? 5 : idx === points.length - 1 ? 4 : 0}
+              r={activeIndex === idx ? 5 : idx === points.length - 1 ? 4 : 0}
               fill={
-                hoverIndex === idx
+                activeIndex === idx
                   ? "var(--color-bg-surface)"
                   : "var(--color-accent)"
               }
               stroke="var(--color-accent)"
-              strokeWidth={hoverIndex === idx ? 2.5 : 0}
+              strokeWidth={activeIndex === idx ? 2.5 : 0}
               style={{ transition: "r 0.15s ease" }}
+              pointerEvents="none"
             />
           ))}
+
+          <g role="tooltip" pointerEvents="none">
+            <rect
+              x={tooltipX - 72}
+              y={tooltipY - 25}
+              width="144"
+              height="22"
+              rx="4"
+              fill="var(--color-bg-surface, #fff)"
+              stroke="var(--color-border, #d1d5db)"
+            />
+            <text
+              x={tooltipX}
+              y={tooltipY - 10}
+              textAnchor="middle"
+              fontSize="10"
+              fill="currentColor"
+            >
+              {tooltipText}
+            </text>
+          </g>
 
           {/* Invisible interactive hover targets */}
           {points.map((pt, idx) => (
@@ -171,7 +216,15 @@ export function BalanceSparkline({
               width={innerWidth / points.length}
               height={height}
               fill="transparent"
+              role="button"
+              tabIndex={0}
+              aria-label={`${pt.date}: ${pt.balance.toLocaleString(undefined, { maximumFractionDigits: 4 })} XLM`}
               onMouseEnter={() => setHoverIndex(idx)}
+              onFocus={() => setFocusedIndex(idx)}
+              onBlur={() => setFocusedIndex(null)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setFocusedIndex(null);
+              }}
             />
           ))}
         </svg>
