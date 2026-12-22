@@ -971,9 +971,11 @@ body.font-sans-system {
     grid-template-columns: 1fr;
   }
 
-  /* Extra bottom padding so the bar doesn't overlap the last row of content */
+  /* Extra bottom padding so the fixed bottom bar doesn't overlap the last row
+     of content. Keep this as a single shorthand rule: a later `padding` reset
+     would otherwise clobber the bottom value again (#1424). */
   .app-content {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.5rem 1rem calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .sidebar {
@@ -982,10 +984,6 @@ body.font-sans-system {
 
   .hamburger {
     display: inline-flex;
-  }
-
-  .app-content {
-    padding: 1.5rem 1rem;
   }
 
   /* Mobile header fixes (#1302):
