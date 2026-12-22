@@ -5,7 +5,7 @@ import { FAMILY_CONFIG, type QueryFamily } from "../../lib/readModelCache";
 export interface StaleBadgeProps {
   family: QueryFamily;
   stale: boolean;
-  cachedAt: number | null;
+  cachedAt?: number | null;
   ttlMs?: number;
 }
 
@@ -24,19 +24,29 @@ function formatAge(cachedAt: number, now: number): string {
  * so airplane-mode cold starts don't pretend the data is fresher than it is.
  */
 export function StaleBadge({ family, stale, cachedAt, ttlMs }: StaleBadgeProps) {
-  if (!stale && cachedAt === null) return null;
+  const hasCachedAt =
+    typeof cachedAt === "number" && Number.isFinite(cachedAt);
+  if (!stale && !hasCachedAt) return null;
   const ttl = ttlMs ?? FAMILY_CONFIG[family].ttlMs;
   const ttlMinutes = Math.max(1, Math.round(ttl / 60_000));
-  const age = cachedAt ? formatAge(cachedAt, Date.now()) : "unknown";
-  const label = stale
-    ? `Stale · cached ${age} · TTL ${ttlMinutes}m`
-    : `Cached ${age} · TTL ${ttlMinutes}m`;
+  const age =
+    typeof cachedAt === "number" && Number.isFinite(cachedAt)
+      ? formatAge(cachedAt, Date.now())
+      : null;
+  const label = age
+    ? stale
+      ? `Stale · cached ${age} · TTL ${ttlMinutes}m`
+      : `Cached ${age} · TTL ${ttlMinutes}m`
+    : `Offline · no cached snapshot · TTL ${ttlMinutes}m`;
+  const title = age
+    ? `${FAMILY_CONFIG[family].label} last-known-good. Family TTL is ${ttlMinutes} minute(s).`
+    : `${FAMILY_CONFIG[family].label} unavailable offline. No cached snapshot is available. Family TTL is ${ttlMinutes} minute(s).`;
 
   return (
     <span
       className={`stale-badge${stale ? " stale-badge-stale" : ""}`}
       role="status"
-      title={`${FAMILY_CONFIG[family].label} last-known-good. Family TTL is ${ttlMinutes} minute(s).`}
+      title={title}
     >
       {label}
     </span>
