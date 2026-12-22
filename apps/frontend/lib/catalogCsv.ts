@@ -17,6 +17,10 @@ export interface CatalogImportRow {
   assetCode: CatalogAssetCode;
   stockQuantity: number;
   category?: string;
+  /** Set by the duplicate tool (#1012); CSV rows leave these unset. */
+  description?: string;
+  imageUrl?: string;
+  isListed?: boolean;
 }
 
 export interface CatalogRowError {
@@ -29,7 +33,7 @@ export interface CatalogCsvParseResult {
   errors: CatalogRowError[];
 }
 
-function splitCsvLine(line: string): string[] {
+export function splitCsvLine(line: string): string[] {
   const fields: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -59,7 +63,7 @@ function splitCsvLine(line: string): string[] {
   return fields;
 }
 
-function splitCsvRecords(text: string): string[] {
+export function splitCsvRecords(text: string): string[] {
   const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const lines = normalized.split("\n");
   const records: string[] = [];

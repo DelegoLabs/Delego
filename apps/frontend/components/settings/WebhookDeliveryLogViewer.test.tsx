@@ -89,6 +89,13 @@ describe("WebhookDeliveryLogViewer", () => {
     expect(screen.getByTestId("webhook-retry-evt_404")).toBeInTheDocument();
   });
 
+  it("labels the retry button with the voice-guide verb", () => {
+    renderViewer({ onRetry: vi.fn() });
+    expect(screen.getByTestId("webhook-retry-evt_500")).toHaveTextContent(
+      /^Try again$/
+    );
+  });
+
   it("hides the retry button when no retry handler is supplied", () => {
     renderViewer({ onRetry: undefined });
     expect(screen.queryByTestId("webhook-retry-evt_500")).not.toBeInTheDocument();
@@ -170,7 +177,7 @@ describe("WebhookDeliveryLogViewer", () => {
     await user.click(screen.getByTestId("webhook-log-row-evt_1"));
     expect(screen.getByTestId("webhook-log-request")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Close payload inspector" }));
     expect(screen.queryByTestId("webhook-log-request")).not.toBeInTheDocument();
   });
 

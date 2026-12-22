@@ -143,7 +143,7 @@ export function StroopsInput({
         </div>
       )}
       {showStroopsHint && !error && (
-        <div style={{ fontSize: "0.75rem", color: "#9ca3af", marginTop: "0.25rem" }}>
+        <div style={{ fontSize: "0.75rem", color: "var(--color-text-tertiary, #4b5563)", marginTop: "0.25rem" }}>
           {stroopsHelperText(currentStroops)}
         </div>
       )}

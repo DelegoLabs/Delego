@@ -42,7 +42,7 @@ export class WidgetErrorBoundary extends Component<WidgetErrorBoundaryProps, Sta
             variant="secondary"
             onClick={() => this.setState({ error: null })}
           >
-            Retry
+            Try again
           </Button>
         </Card>
       );

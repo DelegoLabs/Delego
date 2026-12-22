@@ -52,6 +52,47 @@ export function formatCurrency(
   }
 }
 
+/** Number of stroops in one XLM (Stellar's smallest unit, 7 decimals). */
+const STROOPS_PER_XLM = 10_000_000;
+
+/**
+ * Converts a stroop amount (bigint or numeric string) into a human-readable
+ * XLM string using the locale-aware currency formatter, e.g. `15000000n`
+ * → "1.50 XLM" (en-US). Falls back to a plain string when the input is not a
+ * valid integer stroop amount.
+ */
+export function formatStroopsToXlm(
+  stroops: bigint | string | number,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  options?: Intl.NumberFormatOptions
+): string {
+  let amount: bigint;
+  try {
+    amount = typeof stroops === "bigint" ? stroops : BigInt(stroops);
+  } catch {
+    return String(stroops);
+  }
+
+  const negative = amount < 0n;
+  const abs = negative ? -amount : amount;
+  const whole = abs / BigInt(STROOPS_PER_XLM);
+  const fraction = abs % BigInt(STROOPS_PER_XLM);
+  const fractionStr = fraction.toString().padStart(7, "0");
+  const numeric = Number(`${whole}.${fractionStr}`) * (negative ? -1 : 1);
+
+  if (!Number.isFinite(numeric)) return `${stroops} stroops`;
+
+  try {
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 7,
+      ...options,
+    }).format(numeric) + " XLM";
+  } catch {
+    return `${numeric} XLM`;
+  }
+}
+
 /** Locale-aware percentage, e.g. `0.25` → "25%" (en-US). */
 export function formatPercent(
   value: number,
@@ -185,6 +226,10 @@ export interface LocaleFormatters {
     value: number,
     options?: Intl.NumberFormatOptions
   ) => string;
+  formatStroopsToXlm: (
+    stroops: bigint | string | number,
+    options?: Intl.NumberFormatOptions
+  ) => string;
   formatRelativeTime: (
     value: number,
     unit: Intl.RelativeTimeFormatUnit,
@@ -213,6 +258,8 @@ export function createLocaleFormatters(
     formatCurrency: (value, currency, options) =>
       formatCurrency(value, currency, locale, options),
     formatPercent: (value, options) => formatPercent(value, locale, options),
+    formatStroopsToXlm: (stroops, options) =>
+      formatStroopsToXlm(stroops, locale, options),
     formatRelativeTime: (value, unit, options) =>
       formatRelativeTime(value, unit, locale, options),
     formatRelativeToNow: (timestamp, now) =>

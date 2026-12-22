@@ -78,7 +78,7 @@ export function AgentSettingsCard({ config: initialConfig }: AgentSettingsCardPr
                 />
                 <span style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{opt.label}</span>
               </span>
-              <span style={{ fontSize: "0.75rem", color: "#6b7280", marginLeft: "1.375rem" }}>
+              <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary, #374151)", marginLeft: "1.375rem" }}>
                 {opt.description}
               </span>
             </label>
@@ -112,7 +112,7 @@ export function AgentSettingsCard({ config: initialConfig }: AgentSettingsCardPr
                 />
                 <span style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{opt.label}</span>
               </span>
-              <span style={{ fontSize: "0.75rem", color: "#6b7280", marginLeft: "1.375rem" }}>
+              <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary, #374151)", marginLeft: "1.375rem" }}>
                 {opt.description}
               </span>
             </label>

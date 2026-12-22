@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ProductCarousel } from "./ProductCarousel";
+import type { RecommendedProduct } from "./ProductCard";
+import { mockMatchMedia } from "../tests/fakeAudioContext";
 
-const mockProducts: import("../packages/ui/src/ProductCard").RecommendedProduct[] = [
+const mockProducts: RecommendedProduct[] = [
   {
     id: "prod-1",
     title: "Mechanical Keyboard",
@@ -111,7 +113,7 @@ describe("ProductCarousel", () => {
     const firstCard = screen.getByRole("article");
     const buyButton = firstCard.querySelector("button[aria-label*='Buy']");
     expect(buyButton).toBeInTheDocument();
-    fireEvent.click(buyButton);
+    if (buyButton) fireEvent.click(buyButton);
     expect(onSelect).toHaveBeenCalledWith("prod-1");
   });
 
@@ -128,7 +130,7 @@ describe("ProductCarousel", () => {
     const firstCard = screen.getByRole("article");
     const skipButton = firstCard.querySelector("button[aria-label*='Skip']");
     expect(skipButton).toBeInTheDocument();
-    fireEvent.click(skipButton);
+    if (skipButton) fireEvent.click(skipButton);
     expect(onQuickAdd).toHaveBeenCalledWith("prod-1");
   });
 
@@ -182,5 +184,51 @@ describe("ProductCarousel", () => {
     const nextArrow = document.querySelector("button[aria-label='Next page']");
     expect(prevArrow).not.toBeNull();
     expect(nextArrow).not.toBeNull();
+  });
+
+  describe("prefers-reduced-motion", () => {
+    let restore: () => void;
+    afterEach(() => restore());
+
+    function renderCarousel() {
+      render(
+        <ProductCarousel
+          products={mockProducts}
+          onSelect={vi.fn()}
+          onQuickAdd={vi.fn()}
+        />
+      );
+      return document.querySelector<HTMLDivElement>(".product-carousel")!;
+    }
+
+    it("uses smooth scrolling by default", () => {
+      restore = mockMatchMedia(false);
+      const container = renderCarousel();
+      const scrollTo = vi.fn();
+      container.scrollTo = scrollTo;
+
+      expect(container.style.scrollBehavior).toBe("smooth");
+      fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
+      expect(scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: "smooth" })
+      );
+    });
+
+    it("switches to instant scrolling and drops transitions when reduced", () => {
+      restore = mockMatchMedia(true);
+      const container = renderCarousel();
+      const scrollTo = vi.fn();
+      container.scrollTo = scrollTo;
+
+      expect(container.style.scrollBehavior).toBe("auto");
+      expect(container).toHaveAttribute("data-reduced-motion", "true");
+      const dot = screen.getByRole("button", { name: "Go to page 2" });
+      expect(dot.style.transition).toBe("none");
+
+      fireEvent.click(dot);
+      expect(scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: "auto" })
+      );
+    });
   });
 });

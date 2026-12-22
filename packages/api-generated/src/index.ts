@@ -49,6 +49,31 @@ export interface LineItem {
   quantity: number;
   /** Stroops as string-encoded bigint */
   unitPriceStroops: Stroops;
+  /** Product category of the line item (#989). Optional. */
+  category?: string;
+}
+
+export type TrackingStatus =
+  | "label_created"
+  | "in_transit"
+  | "out_for_delivery"
+  | "delivered"
+  | "exception";
+
+export interface TrackingEvent {
+  status?: TrackingStatus;
+  timestamp: string;
+  location: string;
+  description: string;
+}
+
+export interface PackageTrackingInfo {
+  packageId: string;
+  carrierName: string;
+  trackingNumber: string;
+  status: TrackingStatus;
+  estimatedDelivery?: string;
+  events: TrackingEvent[];
 }
 
 export interface Order {
@@ -60,10 +85,13 @@ export interface Order {
   /** Stroops as string-encoded bigint */
   totalStroops: Stroops;
   lineItems: LineItem[];
+  packages?: PackageTrackingInfo[];
   escrowContractId: string | null;
   rejectionReason?: RejectionReasonCode | null;
   /** Free-text detail accompanying rejectionReason (#567). */
   rejectionNote?: string | null;
+  /** Product category the order was placed in (#989). Optional. */
+  category?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -142,10 +170,16 @@ export function adaptOrder(raw: Order): DomainOrder {
       productId: li.productId,
       quantity: li.quantity,
       unitPriceStroops: parseStroops(li.unitPriceStroops),
+      category: li.category,
+    })),
+    packages: raw.packages?.map((pkg) => ({
+      ...pkg,
+      events: pkg.events.map((event) => ({ ...event })),
     })),
     escrowContractId: raw.escrowContractId,
     rejectionReason: raw.rejectionReason,
     rejectionNote: raw.rejectionNote,
+    category: raw.category,
     createdAt: new Date(raw.createdAt),
     updatedAt: new Date(raw.updatedAt),
   };

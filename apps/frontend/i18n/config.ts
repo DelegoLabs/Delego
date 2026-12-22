@@ -6,7 +6,7 @@
  * locale here and drop a matching `messages/<locale>.json` file to support
  * a new language; missing keys fall back to the `en` baseline.
  */
-export const locales = ["en", "de"] as const;
+export const locales = ["en", "de", "es", "fr", "ja"] as const;
 
 export type Locale = (typeof locales)[number];
 

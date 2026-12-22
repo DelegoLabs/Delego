@@ -9,33 +9,18 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useCart } from "../../hooks/useCart";
 import type { CartItem } from "../../lib/cart";
 import { MultiMerchantCheckout, type MultiMerchantCheckoutProps } from "./MultiMerchantCheckout";
 import { CartPromoCode } from "./CartPromoCode";
 import { useCartPromoCode } from "../../hooks/useCartPromoCode";
 import { formatPromoStroops } from "../../lib/promoCode";
+import { CartConflictModal } from "../CartConflictModal";
+import { PriceDisplay } from "../storefront/PriceDisplay";
 
-const STROOPS_PER_XLM = 10_000_000n;
 const MAX_QUANTITY = 99;
 const QUANTITY_DEBOUNCE_MS = 250;
-
-function formatStroops(stroops: string): string {
-  try {
-    return formatPromoStroops(stroops);
-  } catch {
-    return stroops;
-  }
-}
-
-function formatItemPrice(priceStroops: string, quantity: number): string {
-  try {
-    const total = BigInt(priceStroops) * BigInt(quantity);
-    return formatStroops(total.toString());
-  } catch {
-    return priceStroops;
-  }
-}
 
 function clampQuantity(value: number, maxStock: number): number {
   const upperBound = Math.min(maxStock, MAX_QUANTITY);
@@ -191,7 +176,8 @@ const btnStyle: React.CSSProperties = {
 export { clampQuantity, sanitizeQuantityInput, MAX_QUANTITY };
 
 export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheckoutProps, "signEscrow" | "refundEscrow"> = {}) {
-  const { summary, drawerOpen, closeDrawer, removeItem, clearCart } = useCart();
+  const { summary, drawerOpen, closeDrawer, removeItem, clearCart, canCheckout } =
+    useCart();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const [checkingOut, setCheckingOut] = useState(false);
@@ -373,13 +359,24 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
               >
                 {/* Thumbnail */}
                 {item.imageUrl && (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    width={56}
-                    height={56}
-                    style={{ borderRadius: "0.5rem", objectFit: "cover", flexShrink: 0 }}
-                  />
+                  <div
+                    style={{
+                      width: "3.5rem",
+                      height: "3.5rem",
+                      position: "relative",
+                      borderRadius: "0.5rem",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.title}
+                      fill
+                      sizes="3.5rem"
+                      style={{ objectFit: "cover" }}
+                    />
+                  </div>
                 )}
 
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -409,7 +406,7 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
                   >
                     <QuantityControl item={item} />
                     <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "#111827" }}>
-                      {formatItemPrice(item.priceStroops, item.quantity)}
+                      <PriceDisplay stroops={BigInt(item.priceStroops) * BigInt(item.quantity)} />
                     </span>
                   </div>
                 </div>
@@ -494,8 +491,10 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
 
             <button
               type="button"
-              onClick={() => setCheckingOut(true)}
-              disabled={coupon.pending}
+              onClick={() => {
+                if (canCheckout) setCheckingOut(true);
+              }}
+              disabled={coupon.pending || !canCheckout}
               data-testid="proceed-to-checkout"
               style={{
                 padding: "0.625rem 1rem",
@@ -513,6 +512,7 @@ export function CartDrawer({ signEscrow, refundEscrow }: Pick<MultiMerchantCheck
           </div>
         )}
       </div>
+      {drawerOpen && <CartConflictModal />}
     </>
   );
 }

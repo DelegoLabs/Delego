@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 
 import { ThemeProvider } from "./ThemeProvider";
 import { NetworkProvider } from "../../hooks/useNetwork";
@@ -19,12 +18,12 @@ import { WebVitalsReporter } from "./WebVitalsReporter";
 import { TourProvider } from "../tour/TourProvider";
 import { NetworkMismatchModal } from "../network/NetworkMismatchModal";
 import { initReplayEngine } from "../../lib/replayEngine";
+import { initCspViolationReporting } from "../../lib/cspReporting";
 import { setAnalyticsEmitter } from "../../lib/analytics";
 import { QueueInspectorModal } from "../offline/QueueInspectorModal";
 import { DemoBanner } from "../demo/DemoBanner";
 import { IdleSessionGuard } from "../session/IdleSessionGuard";
 import { DomainWarningBanner } from "../security/DomainWarningBanner";
-import { ConsentBanner } from "../consent/ConsentBanner";
 import { CommandPaletteProvider } from "../command-palette/CommandPaletteProvider";
 import { ChatDrawerProvider } from "../chat/public";
 import { CartProvider } from "../../hooks/useCart";
@@ -32,6 +31,8 @@ import { CartDrawer } from "../cart/CartDrawer";
 import { CopilotBubbleProvider } from "../chat/CopilotBubbleProvider";
 import { useBroadcastChannel } from "../../hooks/useBroadcastChannel";
 import { syncWalletDisconnected } from "../../hooks/useWallet";
+import { BackOnlineToast } from "../offline/BackOnlineToast";
+import { SessionKeyWorkerProvider } from "../session/SessionKeyWorkerProvider";
 
 function WalletTabSync() {
   useBroadcastChannel((message) => {
@@ -42,13 +43,6 @@ function WalletTabSync() {
   return null;
 }
 
-// Ephemeral session signing keys live only inside this worker's isolated
-// memory. Loaded client-side only so it never runs during SSR.
-const SessionKeyWorkerProvider = dynamic(
-  () => import("../session/SessionKeyWorkerProvider").then((m) => m.SessionKeyWorkerProvider),
-  { ssr: false },
-);
-
 /**
  * Client-side context providers shared across the app shell.
  * Kept in one place so the root layout can stay a server component.
@@ -56,6 +50,10 @@ const SessionKeyWorkerProvider = dynamic(
 export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     return initReplayEngine();
+  }, []);
+
+  useEffect(() => {
+    return initCspViolationReporting();
   }, []);
 
   useEffect(() => {
@@ -93,8 +91,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
                           <CartProvider>
                             <CopilotBubbleProvider>
                               <DomainWarningBanner />
-                              <ConsentBanner />
                               <DemoBanner />
+                              <BackOnlineToast />
                               <SentryBreadcrumbs />
                               <WebVitalsReporter />
                               <QueueInspectorModal />

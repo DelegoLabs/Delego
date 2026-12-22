@@ -53,6 +53,7 @@ export default async function StorePage({
 
   const store = await loadStorefront(merchantId);
   if (!store) notFound();
+  const referenceDate = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="settings-page">
@@ -83,6 +84,9 @@ export default async function StorePage({
         merchantId={store.merchantId}
         merchantName={store.storeName}
         payoutAddress={store.stellarAddress}
+        merchantPolicy={store.policy}
+        deliveryEstimate={store.deliveryEstimate}
+        referenceDate={referenceDate}
       />
     </div>
   );

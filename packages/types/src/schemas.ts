@@ -49,17 +49,20 @@ export const DelegationSchema = z.object({
 });
 
 export const OrderStatusSchema = z.enum([
+  "draft",
   "pending",
   "pending_approval",
   "approved",
   "rejected",
-  "completed",
-  "failed",
-  "canceled",
-  "draft",
   "escrowed",
   "fulfilled",
   "settled",
+  "completed",
+  "failed",
+  "canceled",
+  "cancelled",
+  "disputed",
+  "awaiting_countersign",
 ]);
 
 export const OrderItemSchema = z.object({
@@ -68,6 +71,37 @@ export const OrderItemSchema = z.object({
   price: z.number().optional(),
   unitPriceStroops: z.union([z.number(), z.bigint()]).optional(),
   quantity: z.number(),
+  category: z.string().optional(),
+});
+
+export const TrackingEventSchema = z.object({
+  status: z
+    .enum([
+      "label_created",
+      "in_transit",
+      "out_for_delivery",
+      "delivered",
+      "exception",
+    ])
+    .optional(),
+  timestamp: z.string(),
+  location: z.string(),
+  description: z.string(),
+});
+
+export const PackageTrackingInfoSchema = z.object({
+  packageId: z.string(),
+  carrierName: z.string(),
+  trackingNumber: z.string(),
+  status: z.enum([
+    "label_created",
+    "in_transit",
+    "out_for_delivery",
+    "delivered",
+    "exception",
+  ]),
+  estimatedDelivery: z.string().optional(),
+  events: z.array(TrackingEventSchema),
 });
 
 export const OrderSchema = z.object({
@@ -83,7 +117,18 @@ export const OrderSchema = z.object({
   updatedAt: z.union([z.string(), z.number(), z.date()]).optional(),
   items: z.array(OrderItemSchema).optional(),
   lineItems: z.array(OrderItemSchema).optional(),
+  packages: z.array(PackageTrackingInfoSchema).optional(),
   escrowContractId: z.string().nullable().optional(),
+  giftOptions: z.lazy(() => GiftOptionsSchema).optional(),
+  category: z.string().nullable().optional(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+export const GiftOptionsSchema = z.object({
+  isGift: z.boolean(),
+  recipientName: z.string().optional(),
+  giftMessage: z.string().max(250).optional(),
+  hidePackingSlipPrice: z.boolean(),
 });
 
 export const EscrowStatusSchema = z.enum([
@@ -136,3 +181,13 @@ export const ApiResponseSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
     data: dataSchema.nullable(),
     error: ApiErrorSchema.nullable(),
   });
+
+export const AutoReorderConfigSchema = z.object({
+  supplierWebhookUrl: z.string().url(),
+  authHeaderMasked: z.string(),
+  minimumThreshold: z.number().int().min(0),
+  reorderQuantity: z.number().int().min(1),
+  isEnabled: z.boolean(),
+});
+
+export type AutoReorderConfig = z.infer<typeof AutoReorderConfigSchema>;

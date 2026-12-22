@@ -60,6 +60,9 @@ const EMPTY_FORM: MerchantRegistrationForm = {
   storeSlug: "",
   description: "",
   contactEmail: "",
+  stellarPayoutAddress: "",
+  category: "",
+  websiteUrl: "",
   payoutAddress: "",
   domainName: "",
   isDomainVerified: false,
@@ -108,7 +111,7 @@ export default function MerchantRegisterPage() {
     if (!form.storeName.trim()) errors.storeName = "Store name is required.";
     if (!form.description.trim()) errors.description = "Description is required.";
     if (!isValidContactEmail(form.contactEmail)) errors.contactEmail = "Enter a valid email address.";
-    if (!StrKey.isValidEd25519PublicKey(form.payoutAddress.trim())) {
+    if (!form.payoutAddress || !StrKey.isValidEd25519PublicKey(form.payoutAddress.trim())) {
       errors.payoutAddress = "Enter a valid Stellar public key (starts with G).";
     }
     setFormErrors(errors);
@@ -119,12 +122,13 @@ export default function MerchantRegisterPage() {
     if (!validateStoreInfoFormat()) return;
     setValidatingAddress(true);
     try {
-      const result = await validateStorePayoutAddress(form.payoutAddress, network);
+      const payoutAddress = form.payoutAddress ?? "";
+      const result = await validateStorePayoutAddress(payoutAddress, network);
       if (!result.valid) {
         setFormErrors((prev) => ({ ...prev, payoutAddress: result.error }));
         return;
       }
-      setStepIndex(1);
+      setStepIndex(2);
     } finally {
       setValidatingAddress(false);
     }
@@ -157,10 +161,6 @@ export default function MerchantRegisterPage() {
     setCatalogFileName(null);
     setCatalogRowErrors([]);
     setCatalogParseError(null);
-    setStepIndex(2);
-  }
-
-  function handleCatalogNext() {
     setStepIndex(2);
   }
 
@@ -348,7 +348,7 @@ export default function MerchantRegisterPage() {
                 style={{
                   padding: "0.5rem 0.625rem",
                   borderRadius: "0.5rem",
-                  border: `1px solid ${formErrors[field as keyof MerchantRegistrationForm] ? "#dc2626" : "#d1d5db"}`,
+                  border: `1px solid ${formErrors[field as keyof MerchantRegistrationForm] ? "#dc2626" : "var(--color-border)"}`,
                 }}
               />
               {formErrors[field as keyof MerchantRegistrationForm] && (
@@ -368,7 +368,7 @@ export default function MerchantRegisterPage() {
               style={{
                 padding: "0.5rem 0.625rem",
                 borderRadius: "0.5rem",
-                border: `1px solid ${formErrors.description ? "#dc2626" : "#d1d5db"}`,
+                border: `1px solid ${formErrors.description ? "#dc2626" : "var(--color-border)"}`,
               }}
             />
             {formErrors.description && (
@@ -385,14 +385,17 @@ export default function MerchantRegisterPage() {
                 <label key={currency} style={{ display: "flex", alignItems: "center", gap: "0.25rem", fontSize: "0.875rem" }}>
                   <input
                     type="checkbox"
-                    checked={form.acceptedCurrencies.includes(currency)}
+                    checked={form.acceptedCurrencies?.includes(currency) ?? false}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        acceptedCurrencies: e.target.checked
-                          ? [...prev.acceptedCurrencies, currency]
-                          : prev.acceptedCurrencies.filter((c) => c !== currency),
-                      }))
+                      setForm((prev) => {
+                        const current = prev.acceptedCurrencies ?? [];
+                        return {
+                          ...prev,
+                          acceptedCurrencies: e.target.checked
+                            ? [...current, currency]
+                            : current.filter((c) => c !== currency),
+                        };
+                      })
                     }
                   />
                   {currency}
@@ -404,7 +407,7 @@ export default function MerchantRegisterPage() {
           <button
             type="button"
             onClick={() => setStepIndex(1)}
-            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer" }}
+            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "var(--color-bg-surface)", fontWeight: 600, cursor: "pointer" }}
           >
             Continue
           </button>
@@ -422,7 +425,7 @@ export default function MerchantRegisterPage() {
               style={{
                 padding: "0.5rem 0.625rem",
                 borderRadius: "0.5rem",
-                border: `1px solid ${formErrors.payoutAddress ? "#dc2626" : "#d1d5db"}`,
+                border: `1px solid ${formErrors.payoutAddress ? "#dc2626" : "var(--color-border)"}`,
               }}
             />
             {formErrors.payoutAddress && (
@@ -432,7 +435,7 @@ export default function MerchantRegisterPage() {
             )}
           </label>
 
-          <p style={{ fontSize: "0.8125rem", color: "#374151" }}>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
             Optionally import your product catalog now. Upload a CSV with columns:{" "}
             <code>{CATALOG_CSV_HEADER.join(", ")}</code>. You can also add products later from the catalog page.
           </p>
@@ -468,7 +471,7 @@ export default function MerchantRegisterPage() {
             <button
               type="button"
               onClick={handleCatalogSkip}
-              style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "1px solid #d1d5db", background: "#fff", color: "#374151", fontWeight: 600, cursor: "pointer" }}
+              style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "1px solid var(--color-border)", background: "var(--color-bg-surface)", color: "var(--color-text-secondary)", fontWeight: 600, cursor: "pointer" }}
             >
               Skip for now
             </button>
@@ -476,7 +479,7 @@ export default function MerchantRegisterPage() {
               type="button"
               onClick={handleStoreInfoNext}
               disabled={validatingAddress}
-              style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: validatingAddress ? "wait" : "pointer" }}
+              style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "var(--color-bg-surface)", fontWeight: 600, cursor: validatingAddress ? "wait" : "pointer" }}
             >
               {validatingAddress ? "Checking address…" : "Continue"}
             </button>
@@ -486,7 +489,7 @@ export default function MerchantRegisterPage() {
 
       {step === "contract_binding" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          <p style={{ fontSize: "0.8125rem", color: "#374151" }}>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
             {isConnected
               ? "Sign a message with your wallet to prove you control this address before registering."
               : "Connect your wallet to continue."}
@@ -505,7 +508,7 @@ export default function MerchantRegisterPage() {
             type="button"
             onClick={handleVerifyWallet}
             disabled={verifying}
-            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: verifying ? "wait" : "pointer" }}
+            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "var(--color-bg-surface)", fontWeight: 600, cursor: verifying ? "wait" : "pointer" }}
           >
             {verifying ? "Waiting for signature…" : isConnected ? "Sign to verify" : "Connect wallet"}
           </button>
@@ -514,7 +517,7 @@ export default function MerchantRegisterPage() {
 
       {step === "verification" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          <p style={{ fontSize: "0.8125rem", color: "#374151" }}>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
             Wallet verified as <code>{walletProof?.signerAddress}</code>. Submit your registration to the
             delego-marketplace contract.
           </p>
@@ -524,7 +527,7 @@ export default function MerchantRegisterPage() {
               display: "flex",
               flexDirection: "column",
               gap: "0.5rem",
-              border: "1px solid #e5e7eb",
+              border: "1px solid var(--color-border)",
               borderRadius: "0.5rem",
               padding: "0.75rem",
             }}
@@ -532,7 +535,7 @@ export default function MerchantRegisterPage() {
             <legend style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
               Tier-2 KYC document
             </legend>
-            <p style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+            <p style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
               Documents are encrypted in your browser before upload. Only the verification
               service can decrypt them.
             </p>
@@ -543,7 +546,7 @@ export default function MerchantRegisterPage() {
                 value={kycDocumentType}
                 onChange={(e) => setKycDocumentType(e.target.value as KycDocumentType)}
                 disabled={kycUploading}
-                style={{ padding: "0.5rem 0.625rem", borderRadius: "0.5rem", border: "1px solid #d1d5db" }}
+                style={{ padding: "0.5rem 0.625rem", borderRadius: "0.5rem", border: "1px solid var(--color-border)" }}
               >
                 {KYC_DOCUMENT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -563,7 +566,7 @@ export default function MerchantRegisterPage() {
                 style={{ fontSize: "0.8125rem" }}
               />
               {kycFile && (
-                <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
                   {kycFile.name} ({Math.round(kycFile.size / 1024)} KB)
                 </span>
               )}
@@ -580,7 +583,7 @@ export default function MerchantRegisterPage() {
                   style={{
                     width: "100%",
                     height: 8,
-                    backgroundColor: "#e5e7eb",
+                    backgroundColor: "var(--color-border)",
                     borderRadius: 999,
                     overflow: "hidden",
                   }}
@@ -594,14 +597,14 @@ export default function MerchantRegisterPage() {
                     }}
                   />
                 </div>
-                <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
                   {kycUploading ? `Uploading… ${Math.round(kycProgress)}%` : `Upload complete (${Math.round(kycProgress)}%)`}
                 </span>
               </div>
             ) : null}
 
             {kycUploadId && kycStatusLabel && (
-              <p role="status" aria-live="polite" style={{ fontSize: "0.8125rem", color: "#374151" }}>
+              <p role="status" aria-live="polite" style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
                 Verification status: {kycStatusLabel}
               </p>
             )}
@@ -619,7 +622,7 @@ export default function MerchantRegisterPage() {
                   setKycPollingError(null);
                   setKycStatus("pending");
                 }}
-                style={{ alignSelf: "flex-start", padding: "0.375rem 0.75rem", borderRadius: "0.5rem", border: "1px solid #d1d5db", background: "#fff", cursor: "pointer" }}
+                style={{ alignSelf: "flex-start", padding: "0.375rem 0.75rem", borderRadius: "0.5rem", border: "1px solid var(--color-border)", background: "var(--color-bg-surface)", cursor: "pointer" }}
               >
                 Retry status check
               </button>
@@ -641,7 +644,7 @@ export default function MerchantRegisterPage() {
               type="button"
               onClick={handleKycUpload}
               disabled={kycUploading || !kycFile}
-              style={{ alignSelf: "flex-start", padding: "0.5rem 0.875rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: kycUploading ? "wait" : "pointer" }}
+              style={{ alignSelf: "flex-start", padding: "0.5rem 0.875rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "var(--color-bg-surface)", fontWeight: 600, cursor: kycUploading ? "wait" : "pointer" }}
             >
               {kycUploading ? "Encrypting & uploading…" : kycUploadId ? "Replace document" : "Encrypt & upload"}
             </button>
@@ -656,7 +659,7 @@ export default function MerchantRegisterPage() {
             type="button"
             onClick={handleRegister}
             disabled={registering}
-            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: registering ? "wait" : "pointer" }}
+            style={{ padding: "0.625rem 1rem", borderRadius: "0.5rem", border: "none", background: "#2563eb", color: "var(--color-bg-surface)", fontWeight: 600, cursor: registering ? "wait" : "pointer" }}
           >
             {registering ? "Registering…" : "Register on-chain"}
           </button>
@@ -679,7 +682,7 @@ export default function MerchantRegisterPage() {
             )}
           </div>
           {catalogImporting && (
-            <p style={{ fontSize: "0.8125rem", color: "#374151" }}>Importing your catalog…</p>
+            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>Importing your catalog…</p>
           )}
           {catalogImportedCount !== null && (
             <p style={{ fontSize: "0.8125rem", color: "#166534" }}>

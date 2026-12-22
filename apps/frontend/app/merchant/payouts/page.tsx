@@ -1,15 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Card } from "@delegolabs/ui";
-import { CopyButton } from "../../../components/wallet/CopyButton";
 import { LowStockBanner } from "../../../components/merchant/InventoryAlerts";
 import { RevenueAreaChart } from "../../../components/merchant/RevenueAreaChart";
+import { AssetRevenueCards } from "../../../components/merchant/AssetRevenueCards";
 import { useMerchantCatalog } from "../../../hooks/useMerchantCatalog";
 import { useMerchantPayouts } from "../../../hooks/useMerchantPayouts";
 import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders";
 import { useNetwork } from "../../../hooks/useNetwork";
-import { resolveProofHashExplorerUrl, truncateHash } from "../../../lib/proofAttachments";
-import { stroopsToDisplay, totalNetEarningsStroops } from "../../../lib/merchantPayouts";
+import { PayoutHistoryTable } from "../../../components/PayoutHistoryTable";
+import { stroopsToDisplay, totalNetEarningsStroops, computeAssetRevenueBreakdowns, normalizeAssetCode } from "../../../lib/merchantPayouts";
 import { computePayoutProjections } from "../../../lib/merchantEscrowOrders";
 
 export default function MerchantPayoutsPage() {
@@ -17,15 +18,27 @@ export default function MerchantPayoutsPage() {
   const { products } = useMerchantCatalog(0);
   const { orders } = useMerchantEscrowOrders();
   const { network } = useNetwork();
+  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
   
   const totalNet = totalNetEarningsStroops(payouts);
   const projections = computePayoutProjections(orders);
+  const assetBreakdowns = computeAssetRevenueBreakdowns(payouts, []);
+
+  const filteredPayouts = selectedAsset
+    ? payouts.filter((p) => normalizeAssetCode(p.assetCode ?? p.currency) === selectedAsset)
+    : payouts;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <h1>Payouts</h1>
 
       <LowStockBanner products={products} />
+
+      <AssetRevenueCards
+        breakdowns={assetBreakdowns}
+        selectedAsset={selectedAsset}
+        onSelectAsset={setSelectedAsset}
+      />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
         <Card title="Total earnings" ariaLabel="Total net earnings">
@@ -45,7 +58,7 @@ export default function MerchantPayoutsPage() {
             <span title="Pending gross amount locked in active escrows">
               Gross: {stroopsToDisplay(projections.pendingGrossStroops)} XLM
             </span>
-            {" ? "}
+            {" · "}
             <span title="Estimated 1% platform fee withheld at release">
               Fees: {stroopsToDisplay(projections.estimatedPlatformFees)} XLM
             </span>
@@ -53,7 +66,7 @@ export default function MerchantPayoutsPage() {
         </Card>
       </div>
 
-      <RevenueAreaChart payouts={payouts} />
+      <RevenueAreaChart payouts={filteredPayouts} />
 
       {error && (
         <div role="alert" style={{ color: "#dc2626", fontSize: "0.8125rem" }}>
@@ -62,55 +75,17 @@ export default function MerchantPayoutsPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "#6b7280" }}>Loading payout history?</p>
-      ) : payouts.length === 0 ? (
-        <p style={{ color: "#6b7280" }}>No payouts yet.</p>
+        <p style={{ color: "#6b7280" }}>Loading payout history…</p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
-            <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e7eb" }}>
-                <th style={{ padding: "0.5rem" }}>Escrow</th>
-                <th style={{ padding: "0.5rem" }}>Amount</th>
-                <th style={{ padding: "0.5rem" }}>Fee</th>
-                <th style={{ padding: "0.5rem" }}>Settled</th>
-                <th style={{ padding: "0.5rem" }}>Transaction</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payouts.map((payout) => {
-                const explorerUrl = resolveProofHashExplorerUrl(payout.transactionHash, network.id);
-                return (
-                  <tr key={payout.id} style={{ borderBottom: "1px solid #f3f4f6" }}>
-                    <td style={{ padding: "0.5rem" }}>{payout.escrowId.slice(0, 8)}</td>
-                    <td style={{ padding: "0.5rem", fontVariantNumeric: "tabular-nums" }}>
-                      {stroopsToDisplay(payout.amountStroops)} {payout.currency}
-                    </td>
-                    <td style={{ padding: "0.5rem", fontVariantNumeric: "tabular-nums", color: "#6b7280" }}>
-                      {stroopsToDisplay(payout.feeStroops)} {payout.currency}
-                    </td>
-                    <td style={{ padding: "0.5rem" }}>
-                      {new Date(payout.ledgerClosedAt).toLocaleString()}
-                    </td>
-                    <td style={{ padding: "0.5rem" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-                        <code>{truncateHash(payout.transactionHash)}</code>
-                        <CopyButton value={payout.transactionHash} label="Copy transaction hash" />
-                        {explorerUrl && (
-                          <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
-                            View
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div>
+          {selectedAsset && (
+            <p style={{ fontSize: "0.8125rem", color: "#4b5563", margin: "0 0 0.5rem 0" }}>
+              Showing ledger history filtered for <strong>{selectedAsset}</strong>.
+            </p>
+          )}
+          <PayoutHistoryTable payouts={filteredPayouts} networkId={network.id} />
         </div>
       )}
     </div>
   );
 }
-

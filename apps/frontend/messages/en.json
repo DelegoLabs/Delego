@@ -4,7 +4,25 @@
     "tagline": "Delegate shopping to AI agents with spending controls"
   },
   "offline": {
-    "banner": "Offline Mode — Browse Only"
+    "banner": "Offline Mode — Browse Only",
+    "backOnline": "Back Online",
+    "dismissBackOnline": "Dismiss",
+    "page": {
+      "title": "You're offline",
+      "description": "Delego can't reach the network right now. Reconnect and reload to pick up where you left off — in the meantime, here's what you can still look at.",
+      "availableTitle": "Available offline",
+      "checking": "Checking what's cached…",
+      "empty": "Nothing cached yet — visit a page while online to save it here.",
+      "savedAt": "saved {time}"
+    }
+  },
+  "mobileBottomNav": {
+    "ariaLabel": "Bottom navigation",
+    "store": "Store",
+    "orders": "Orders",
+    "cart": "Cart",
+    "cartWithCount": "{count, plural, one {Cart, # item} other {Cart, # items}}",
+    "copilot": "AI Copilot"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -22,6 +40,13 @@
     "primaryNavigation": "Primary navigation",
     "skipToContent": "Skip to main content"
   },
+  "footer": {
+    "copyright": "© {year} Delego",
+    "navigationLabel": "Legal and service links",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "status": "Status"
+  },
   "fab": {
     "label": "Open AI assistant",
     "badge": "{count, plural, one {# unread proposal} other {# unread proposals}}"
@@ -29,7 +54,8 @@
   "agent": {
     "roster": {
       "fabAria": "Open agent roster",
-      "fabUnread": "{count, plural, one {# unread proposal} other {# unread proposals}}"
+      "fabUnread": "{count, plural, one {# unread proposal} other {# unread proposals}}",
+      "fabTooltip": "Open assistant"
     }
   },
   "copilot": {
@@ -47,7 +73,8 @@
     "loading": "Loading…",
     "required": "Required",
     "optional": "Optional",
-    "errorGeneric": "Something went wrong. Please try again."
+    "errorGeneric": "Something went wrong. Please try again.",
+    "tryAgain": "Try again"
   },
   "forms": {
     "labelRequiredSuffix": "*",
@@ -160,5 +187,384 @@
     "generating": "Generating…",
     "errorGeneric": "Failed to generate invoice.",
     "ariaLabel": "Download PDF invoice for order {orderId}"
+  },
+  "kycVerification": {
+    "pageTitle": "Identity verification",
+    "pageDescription": "Complete each verification to unlock the next merchant tier.",
+    "currentTier": "Verification tier",
+    "progress": "{completed} of {total} verifications complete",
+    "notVerified": "Not yet verified",
+    "tierLabel": "Tier {tier} · {badge}",
+    "tierBadge": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "goldBusiness": "Gold Business"
+    },
+    "verifiedBadge": "{badge} verified",
+    "status": {
+      "verified": "Verified",
+      "next": "Next step",
+      "pending": "Not started"
+    },
+    "verifyNow": "Verify now",
+    "verifyNowFor": "Verify now: {name}",
+    "requirements": {
+      "email": "Email address verified",
+      "domain": "Business domain verified",
+      "businessEntity": "On-chain business entity verified"
+    },
+    "loading": "Loading verification status..."
+  },
+  "bulkFulfillment": {
+    "selectAll": "Select all orders to ship",
+    "selectOrder": "Select order {orderId}",
+    "actionBarLabel": "Bulk order actions",
+    "selectedCount": "{count, plural, one {# order selected} other {# orders selected}}",
+    "bulkFulfill": "Bulk Fulfill",
+    "clearSelection": "Clear selection",
+    "modalTitle": "Fulfill {count, plural, one {# order} other {# orders}}",
+    "close": "Close",
+    "modeLabel": "How do you want to add tracking numbers?",
+    "modeManual": "Enter manually",
+    "modeCsv": "Upload CSV",
+    "orderLabel": "Order {orderId}",
+    "order": "Order",
+    "carrier": "Carrier",
+    "trackingNumber": "Tracking number",
+    "csvHint": "Include a header row with orderId, carrier and trackingNumber. Carrier can be FedEx, UPS, USPS, DHL or Other.",
+    "csvFile": "CSV file",
+    "csvText": "Or paste CSV",
+    "csvPreview": "Tracking numbers to assign",
+    "csvMissing": "{count, plural, one {# selected order has} other {# selected orders have}} no row in the CSV and won't be fulfilled: {orderIds}",
+    "csvLineError": "Line {line}: {message}",
+    "cancel": "Cancel",
+    "submit": "Mark {count, plural, one {# order} other {# orders}} shipped",
+    "submitting": "Submitting tracking numbers…",
+    "result": {
+      "success": "{count, plural, one {# order} other {# orders}} marked shipped.",
+      "failed": "{count, plural, one {# order couldn't be shipped and was} other {# orders couldn't be shipped and were}} moved back to To Ship: {orderIds}"
+    },
+    "errors": {
+      "missingHeader": "The CSV needs a header row with orderId, carrier and trackingNumber.",
+      "missingFields": "Order, carrier and tracking number are all required.",
+      "unknownOrder": "Order {orderId} isn't one of the selected orders.",
+      "duplicateOrder": "Order {orderId} appears more than once.",
+      "invalidCarrier": "Order {orderId} has an unknown carrier.",
+      "invalidTracking": "Order {orderId} has a tracking number that doesn't match its carrier."
+    }
+  },
+  "webhookHealth": {
+    "title": "Delivery health (last 7 days)",
+    "gaugeLabel": "7-day delivery success rate",
+    "rate": "{rate}%",
+    "tier": {
+      "healthy": "Healthy",
+      "warning": "Degraded",
+      "critical": "Critical"
+    },
+    "attempts": "{count, plural, one {# delivery attempt} other {# delivery attempts}}",
+    "consecutiveFailures": "{count, plural, one {# consecutive failure} other {# consecutive failures}}",
+    "noData": "No deliveries to this endpoint in the last 7 days.",
+    "warning": {
+      "warning": "Some deliveries to this endpoint are failing. Check your server logs.",
+      "critical": "This endpoint is failing too many deliveries. Events may be missed."
+    },
+    "recentErrorsButton": "Recent errors",
+    "recentErrorsTitle": "Most recent HTTP errors"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "subtitle": "Compare delegation policies and view aggregate spending data"
+  },
+  "notFound": {
+    "description": "The page you're looking for doesn't exist.",
+    "goHome": "Go home"
+  },
+  "disputeEvidence": {
+    "heading": "Dispute Evidence",
+    "status": {
+      "open": "Open",
+      "under_review": "Under Review",
+      "settled": "Settled"
+    },
+    "buyerClaim": {
+      "cardTitle": "Buyer Claim",
+      "cardAriaLabel": "Buyer evidence for dispute {disputeId}",
+      "statementLabel": "Statement",
+      "photosLabel": "Evidence Photos ({count})",
+      "photoAlt": "Buyer evidence {index}",
+      "photoAriaLabel": "View buyer evidence photo {index}"
+    },
+    "merchantResponse": {
+      "cardTitle": "Merchant Response",
+      "cardAriaLabel": "Merchant counter-evidence for dispute {disputeId}",
+      "counterStatementLabel": "Counter Statement",
+      "shippingProofLabel": "Shipping Proof ({count})",
+      "proofAlt": "Merchant proof {index}",
+      "proofAriaLabel": "View merchant proof photo {index}",
+      "noResponse": "Merchant has not yet provided a response.",
+      "requestButton": "Request Merchant Response",
+      "requesting": "Requesting...",
+      "requestSuccess": "Merchant response requested.",
+      "requestError": "Failed to request more evidence."
+    },
+    "arbitratorVerdict": {
+      "cardTitle": "Arbitrator Verdict",
+      "cardAriaLabel": "Arbitrator verdict for dispute {disputeId}"
+    }
+  },
+  "tokenAllowances": {
+    "empty": "No active Soroban token allowances found for this account.",
+    "tableAriaLabel": "Active token allowances",
+    "columns": {
+      "spender": "Spender",
+      "token": "Token",
+      "allowance": "Allowance",
+      "expiryLedger": "Expiry Ledger",
+      "action": "Action"
+    },
+    "noExpiry": "No expiry",
+    "copyAddressLabel": "Copy {label} address",
+    "viewOnExplorer": "View contract on explorer",
+    "revoke": "Revoke",
+    "revoking": "Revoking…",
+    "revokeAriaLabel": "Revoke allowance for {label}",
+      "selectAllAriaLabel": "Select all allowances",
+      "selectRowAriaLabel": "Select {label}",
+      "batchToolbarAriaLabel": "Batch actions toolbar",
+      "selectedCount": "{count, plural, one {# allowance selected} other {# allowances selected}}",
+      "revokeSelected": "Revoke selected",
+      "revokeSelectedAriaLabel": "Revoke {count, plural, one {# selected allowance} other {# selected allowances}}",
+      "confirmTitle": "Revoke selected allowances",
+      "confirmDesc": "You are about to revoke {count, plural, one {# allowance} other {# allowances}}. This cannot be undone.",
+      "confirmListAriaLabel": "Allowances to revoke",
+      "confirmRevoke": "Revoke {count, plural, one {# allowance} other {# allowances}}",
+      "confirmRevokeAriaLabel": "Confirm revoke {count, plural, one {# allowance} other {# allowances}}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "closeModalAriaLabel": "Close modal",
+      "batchRevoking": "Revoking {current} of {total}\u2026",
+      "progressAriaLabel": "Revocation progress",
+      "batchRevokeSuccess": "{count, plural, one {# allowance revoked successfully.} other {# allowances revoked successfully.}}",
+      "batchRevokeError": "An error occurred during batch revocation."
+  },
+  "escrows": {
+    "pageTitle": "Escrows",
+    "pageDescription": "Track your active escrow agreements and monitor fund status on-chain.",
+    "filters": {
+      "searchPlaceholder": "Search by escrow, order, buyer, or seller",
+      "searchAriaLabel": "Search escrows",
+      "filterByStatus": "Filter by status",
+      "clearFilters": "Clear filters",
+      "clearFiltersAriaLabel": "Clear all active filters"
+    },
+    "status": {
+      "Funded": "Funded",
+      "Released": "Released",
+      "Refunded": "Refunded",
+      "Disputed": "Disputed"
+    },
+    "loading": "Loading escrows",
+    "error": {
+      "title": "Unable to load escrows",
+      "tryAgain": "Try again"
+    },
+    "empty": {
+      "noEscrows": "No active escrows",
+      "noEscrowsDescription": "Escrow agreements will appear here once your agents initiate purchases on your behalf.",
+      "noResults": "No escrows match the current filters",
+      "noResultsDescription": "Try adjusting your search or status filters."
+    },
+    "list": "Escrow list"
+  },
+  "home": {
+    "title": "Delego",
+    "subtitle": "AI commerce with approval and spending controls",
+    "killSwitch": {
+      "bannerTitle": "Emergency kill-switch",
+      "bannerDescription": "Instantly revoke all active AI agent spending permissions.",
+      "open": "Revoke all delegations",
+      "title": "Revoke all delegations",
+      "description": "This will immediately revoke all {count, plural, one {# active AI agent spending permission} other {# active AI agent spending permissions}} on-chain. This action cannot be undone.",
+      "confirmLabel": "Type <strong>{word}</strong> to confirm",
+      "confirm": "Revoke all",
+      "revoking": "Revoking…",
+      "errorFallback": "Failed to revoke delegations."
+    },
+    "delegations": {
+      "title": "Delegations",
+      "description": "Grant AI agents scoped shopping authority.",
+      "empty": "No delegations yet.",
+      "create": "Create Delegation"
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Track purchases initiated by your agents.",
+      "empty": "No orders yet."
+    },
+    "wallet": {
+      "title": "Wallet",
+      "description": "Connect your Stellar wallet."
+    }
+  },
+  "tracking": {
+    "title": "Order Tracking",
+    "subtitle": "Follow in-flight orders as their status updates in real time",
+    "liveUpdated": "Live · updated {time}",
+    "refresh": "Refresh",
+    "refreshAriaLabel": "Refresh now",
+    "empty": "No orders are currently in flight.",
+    "showCompleted": "Show completed ({count})",
+    "hideCompleted": "Hide completed ({count})",
+    "card": {
+      "orderTitle": "Order {orderId}",
+      "orderAriaLabel": "Tracking for order {orderId}",
+      "orderProgressAriaLabel": "Order progress",
+      "merchant": "Merchant",
+      "total": "Total",
+      "escrow": "Escrow",
+      "notYetEscrowed": "Not yet escrowed",
+      "completed": "Completed",
+      "lastUpdate": "Last update",
+      "packages": {
+        "sectionAriaLabel": "Package tracking",
+        "heading": "Packages ({count})",
+        "tablistAriaLabel": "Order packages",
+        "tabLabel": "Package {number} · {carrier}",
+        "deliveryProgress": "Delivery progress",
+        "progressAriaLabel": "Package {number} delivery progress",
+        "estimatedDeliveryFallback": "Not provided",
+        "status": {
+          "label_created": "Label created",
+          "in_transit": "In transit",
+          "out_for_delivery": "Out for delivery",
+          "delivered": "Delivered",
+          "exception": "Exception"
+        }
+      }
+    }
+  },
+  "onboarding": {
+    "stepCounter": "Step {current} of {total}",
+    "stepCardAriaLabel": "Onboarding step: {title}",
+    "actions": {
+      "back": "Back",
+      "skip": "Skip",
+      "next": "Next",
+      "getStarted": "Get Started"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Delego",
+        "description": "Delegate shopping to AI agents with full spending controls.",
+        "body": "Delego lets you delegate shopping tasks to AI agents while keeping full control over spending. Set limits, approve transactions, and track orders — all from one dashboard."
+      },
+      "wallet": {
+        "title": "Connect Your Wallet",
+        "description": "Link your Stellar wallet to start delegating purchases.",
+        "body": "Connect your Stellar wallet to authorize spending and receive delegated purchases. Your keys never leave your wallet."
+      },
+      "limits": {
+        "title": "Set Spending Limits",
+        "description": "Configure daily and per-transaction spending limits for your agents.",
+        "body": "Set daily spending limits and per-transaction caps to ensure your agents stay within budget. You can adjust these anytime from Settings.",
+        "perTransactionLabel": "Per-transaction limit",
+        "perTransactionHint": "Maximum an agent may spend on a single purchase.",
+        "dailyLabel": "Daily spending limit",
+        "dailyHint": "Total your agents may spend in a 24-hour window.",
+        "validationError": "The daily limit must be at least as large as the per-transaction limit."
+      },
+      "complete": {
+        "title": "You're All Set",
+        "description": "Start delegating orders to your AI agents.",
+        "body": "You're ready to start delegating. Create your first delegation and let your AI agent handle the rest."
+      }
+    }
+  },
+  "reports": {
+    "expense": {
+      "title": "Expense report",
+      "subtitle": "Build a custom report for a date range, categories, and merchants — then download it as CSV, JSON, or PDF.",
+      "presets": {
+        "ariaLabel": "Quick date ranges",
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days",
+        "thisMonth": "This Month",
+        "quarterToDate": "Quarter-to-Date"
+      },
+      "controls": {
+        "from": "From",
+        "to": "To",
+        "format": "Format",
+        "formatCsv": "CSV",
+        "formatJson": "JSON",
+        "downloadFormat": "Download {format}",
+        "downloadPdf": "Download PDF",
+        "downloaded": "Report downloaded.",
+        "pdfError": "Unable to generate the PDF. Please try again."
+      },
+      "filters": {
+        "categoriesTitle": "Categories",
+        "noCategories": "No categories yet.",
+        "merchantsTitle": "Merchants",
+        "noMerchants": "No merchants yet."
+      },
+      "preview": {
+        "title": "Preview ({count, plural, one {# order} other {# orders}})",
+        "empty": "No orders match these filters.",
+        "columns": {
+          "order": "Order",
+          "date": "Date",
+          "merchant": "Merchant",
+          "category": "Category",
+          "amount": "Amount"
+        },
+        "total": "Total: {amount} XLM"
+      }
+    },
+    "weekly": {
+      "title": "Weekly report",
+      "subtitle": "A shareable summary for forwarding or approval chains.",
+      "controls": {
+        "period": "Period",
+        "periodOption": "{count, plural, one {Last # week} other {Last # weeks}}",
+        "copySummary": "Copy summary as text",
+        "copied": "Copied",
+        "downloadCsv": "Download CSV",
+        "print": "Print",
+        "downloaded": "Report downloaded."
+      },
+      "printHeaderTitle": "Weekly Report",
+      "kpi": {
+        "totalSpendTitle": "Total spend",
+        "ordersTitle": "Orders",
+        "notAvailable": "n/a",
+        "vsPriorPeriod": "{delta} vs prior period"
+      },
+      "dailySpendTitle": "Daily spend",
+      "sparkline": {
+        "title": "Daily spend",
+        "emptyAriaLabel": "No daily spend data available",
+        "emptyText": "No daily spend in this period.",
+        "chartAriaLabel": "Daily spend over {days} days, highest {max} XLM"
+      },
+      "topDelegations": {
+        "title": "Top delegations",
+        "empty": "No spend in this period.",
+        "columns": {
+          "delegation": "Delegation",
+          "spend": "Spend",
+          "orders": "Orders"
+        }
+      },
+      "notableEvents": {
+        "title": "Notable events",
+        "empty": "No disputes or rejections in this period.",
+        "typeDispute": "Dispute",
+        "typeRejected": "Rejected",
+        "orderPrefix": "Order {orderId}"
+      },
+      "generatedAt": "Generated {timestamp}"
+    }
   }
 }

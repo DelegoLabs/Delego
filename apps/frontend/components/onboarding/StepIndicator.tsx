@@ -1,11 +1,15 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 export interface StepIndicatorProps {
   currentStep: number;
   totalSteps: number;
 }
 
 export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
+  const t = useTranslations("onboarding");
+
   return (
     <div
       className="step-indicator"
@@ -13,7 +17,10 @@ export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
       // A progressbar has to name itself — axe's aria-progressbar-name rule
       // failed /onboarding because the dots carried the only labels and they
       // were on role-less divs, which cannot take one at all.
-      aria-label={`Step ${currentStep + 1} of ${totalSteps}`}
+      aria-label={t("stepCounter", {
+        current: currentStep + 1,
+        total: totalSteps,
+      })}
       aria-valuenow={currentStep + 1}
       aria-valuemin={1}
       aria-valuemax={totalSteps}

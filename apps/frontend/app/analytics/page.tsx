@@ -1,26 +1,33 @@
 "use client";
 
-import { useCallback } from "react";
+import { Suspense, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import AnalyticsLoading from "./loading";
 import { AnalyticsDashboard } from "../../components/analytics/AnalyticsDashboard";
-import {
-  parseAnalyticsRange,
-  type AnalyticsRange,
-} from "../../lib/analytics";
+import { parseAnalyticsRange, type AnalyticsRange } from "../../lib/analytics";
 import {
   parseForecastHorizon,
   type ForecastHorizonDays,
 } from "../../lib/spendForecast";
+import {
+  parseSpendingCategoryRange,
+  type SpendingCategoryRange,
+} from "../../lib/spendingByCategory";
 
-export default function AnalyticsPage() {
+function AnalyticsContent() {
   const locale = useLocale();
+  const t = useTranslations("analytics");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const range = parseAnalyticsRange(searchParams.get("range"));
   const forecastHorizon = parseForecastHorizon(searchParams.get("forecast"));
+
+  const spendingCategoryRange = parseSpendingCategoryRange(
+    searchParams.get("spending")
+  );
 
   const setRange = useCallback(
     (next: AnalyticsRange) => {
@@ -40,11 +47,20 @@ export default function AnalyticsPage() {
     [router, pathname, searchParams]
   );
 
+  const setSpendingCategoryRange = useCallback(
+    (next: SpendingCategoryRange) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("spending", next);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [router, pathname, searchParams]
+  );
+
   return (
     <div className="settings-page">
       <header className="header">
-        <h1>Analytics</h1>
-        <p>Compare delegation policies and view aggregate spending data</p>
+        <h1>{t("title")}</h1>
+        <p>{t("subtitle")}</p>
       </header>
 
       <AnalyticsDashboard
@@ -53,7 +69,19 @@ export default function AnalyticsPage() {
         onRangeChange={setRange}
         forecastHorizon={forecastHorizon}
         onForecastHorizonChange={setForecastHorizon}
+        spendingCategoryRange={spendingCategoryRange}
+        onSpendingCategoryRangeChange={setSpendingCategoryRange}
       />
     </div>
+  );
+}
+
+export default function AnalyticsPage() {
+  // useSearchParams() opts the subtree into client-side rendering; without a
+  // Suspense boundary Next.js 15 bails out the whole page during prerender.
+  return (
+    <Suspense fallback={<AnalyticsLoading />}>
+      <AnalyticsContent />
+    </Suspense>
   );
 }

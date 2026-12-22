@@ -7,6 +7,8 @@ import { Sidebar } from "../components/layout/Sidebar";
 import { Header } from "../components/layout/Header";
 import { Footer } from "../components/layout/Footer";
 import { AppProviders } from "../components/providers/AppProviders";
+import { ConsentBanner } from "../components/consent/ConsentBanner";
+import { CONSENT_PREFERENCES_STORAGE_KEY } from "../lib/consent";
 import { AnnouncementBanner } from "../components/announcements/AnnouncementBanner";
 import { OfflineModeBanner } from "../components/offline/OfflineModeBanner";
 import { ServiceWorkerRegistration } from "../components/pwa/ServiceWorkerRegistration";
@@ -19,6 +21,8 @@ import { Inter } from "next/font/google";
 import { a11yBootstrapScript } from "../hooks/useAccessibility";
 import { EXTERNAL_SCRIPTS } from "../lib/sri";
 import { AgentFab } from "../components/layout/AgentFab";
+import { MobileBottomNav } from "../components/layout/MobileBottomNav";
+import { SkipToContent } from "../components/layout/SkipToContent";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,6 +39,7 @@ export const metadata: Metadata = {
   description: "Delegate shopping to AI agents with spending controls",
   manifest: "/manifest.webmanifest",
   icons: {
+    icon: "/icon.svg",
     apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: {
@@ -43,6 +48,13 @@ export const metadata: Metadata = {
     title: "Delego",
   },
 };
+
+const consentBannerBootstrapScript = `try {
+  const consent = localStorage.getItem("${CONSENT_PREFERENCES_STORAGE_KEY}");
+  if (consent !== null && JSON.parse(consent) !== null) {
+    document.documentElement.classList.add("has-consent-choice");
+  }
+} catch {}`;
 
 /**
  * Three theme-color entries so the browser chrome / status bar tints match
@@ -74,6 +86,7 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
         <script dangerouslySetInnerHTML={{ __html: a11yBootstrapScript }} />
+        <script dangerouslySetInnerHTML={{ __html: consentBannerBootstrapScript }} />
         {/* Externally referenced CDN scripts with Subresource Integrity (SRI) (#763) */}
         <script
           src={EXTERNAL_SCRIPTS.turnstile.src}
@@ -86,13 +99,11 @@ export default async function RootLayout({
       <body className={inter.className}>
         <StrictMode>
           <NextIntlClientProvider locale={locale} messages={messages}>
+            {/* Must stay the first focusable element in the body (#1015), so it
+                sits before banners rendered by the app providers. */}
+            <SkipToContent />
+            <ConsentBanner />
             <AppProviders>
-              <a
-                href="#app-content"
-                className="skip-to-content"
-              >
-                Skip to Main Content
-              </a>
               <ServiceWorkerRegistration />
               <OfflineModeBanner />
               <AnnouncementBanner />
@@ -110,6 +121,7 @@ export default async function RootLayout({
                 </div>
               </div>
               <AgentFab />
+              <MobileBottomNav />
               <Suspense fallback={null}>
                 <UpdatePromptToast />
               </Suspense>

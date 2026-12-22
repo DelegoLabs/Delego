@@ -103,7 +103,6 @@ describe("AgentChatDrawer with filter pills (#978)", () => {
           minRating: 3,
           categories: ["Electronics"],
         }}
-        onClearFilters={() => {}}
       />
     );
     const clearButton = screen.getByText(/^Clear filters$/);
@@ -111,7 +110,7 @@ describe("AgentChatDrawer with filter pills (#978)", () => {
     fireEvent.click(clearButton);
   });
 
-it("passes filter params to onSubmit when sending message", () => {
+  it("passes filter params to onSubmit when sending message", () => {
     const onSubmit = vi.fn();
     render(
       <AgentChatDrawer
@@ -125,7 +124,7 @@ it("passes filter params to onSubmit when sending message", () => {
     fireEvent.change(input, { target: { value: "laptop" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSubmit).toHaveBeenCalled();
-    const [prompt, orderId, filterParams] = onSubmit.mock.calls[0];
+    const [prompt, , filterParams] = onSubmit.mock.calls[0];
     expect(prompt).toBe("laptop");
     expect(filterParams).toHaveProperty("minPrice");
     expect(filterParams).toHaveProperty("cat");

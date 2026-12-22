@@ -13,7 +13,7 @@
     "check:microcopy": "node scripts/check-microcopy.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "NODE_OPTIONS='--max-old-space-size=8192' vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:visual": "playwright test --project=visual --project=visual-mobile",
     "test:e2e:nightly": "E2E_CHAOS=1 PLAYWRIGHT_INCLUDE_QUARANTINE=1 playwright test --retries=1",
@@ -32,6 +32,8 @@
     "@delegolabs/sdk": "workspace:*",
     "@delegolabs/types": "workspace:*",
     "@delegolabs/ui": "workspace:*",
+    "@ledgerhq/hw-app-str": "^7.8.0",
+    "@ledgerhq/hw-transport-webhid": "^6.36.0",
     "@sentry/nextjs": "^8.47.0",
     "@stellar/freighter-api": "^6.0.1",
     "@stellar/stellar-sdk": "^16.0.0",
@@ -47,6 +49,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0",
+    "swr": "^2.5.1",
     "zod": "^3.24.0"
   },
   "devDependencies": {
@@ -66,6 +69,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^2.0.0",
     "autoprefixer": "^10.4.20",
+    "axe-core": "^4.13.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "^15.1.0",
     "eslint-config-prettier": "^9.1.0",
@@ -77,7 +81,8 @@
     "prettier": "^3.4.2",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.0",
-    "vitest": "^2.0.0"
+    "vitest": "^2.0.0",
+    "vitest-axe": "^0.1.0"
   },
   "msw": {
     "workerDirectory": [

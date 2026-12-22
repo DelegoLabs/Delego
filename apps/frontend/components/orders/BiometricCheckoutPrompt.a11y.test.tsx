@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { BiometricCheckoutPrompt, type FocusRestoreOptions } from "./BiometricCheckoutPrompt";
+import { BiometricCheckoutPrompt } from "./BiometricCheckoutPrompt";
 
 vi.mock("../../lib/apiFetch", () => ({
   apiFetch: vi.fn(),

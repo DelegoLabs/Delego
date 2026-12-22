@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { PurchaseProposalCard } from "./PurchaseProposalCard";
 import type { PurchaseProposal } from "../../types/proposal";
+import {
+  computeRemainingDelegationBudget,
+  DELEGATION_BUDGET_WARNING_THRESHOLD,
+} from "../../lib/delegations";
 
 // ── Mock hooks ────────────────────────────────────────────────────────────────
 
@@ -260,5 +264,105 @@ describe("PurchaseProposalCard — expired / disabled state", () => {
     const past = new Date(Date.now() - 1_000).toISOString();
     renderCard(makeProposal({ expiresAt: past }));
     expect(screen.getByTestId("proposal-disabled-hint")).toHaveTextContent(/expired/i);
+  });
+});
+
+// ── Inline spend-limit impact preview ──────────────────────────────────────
+
+describe("PurchaseProposalCard — spend-limit impact preview", () => {
+  beforeEach(() => {
+    mockNow.mockReturnValue(new Date());
+  });
+
+  it("renders the remaining delegation budget bar", () => {
+    renderCard();
+    expect(screen.getByTestId("proposal-budget-preview")).toBeInTheDocument();
+    expect(screen.getByTestId("proposal-budget-preview")).toHaveTextContent(
+      "Remaining delegation budget after purchase"
+    );
+  });
+
+  it("shows the correct remaining amount after the purchase", () => {
+    // 1,000 XLM limit − 50 XLM purchase = 950 XLM remaining
+    renderCard(
+      makeProposal({
+        amountStroops: "500000000",
+        spendingLimitRemainingStroops: "10000000000",
+      })
+    );
+    expect(screen.getByTestId("proposal-budget-remaining")).toHaveTextContent(/950/);
+  });
+
+  it("uses a normal tone when usage is at or below 80% of the limit", () => {
+    // 800 XLM of 1,000 XLM = exactly 80% → not exceeding the threshold
+    renderCard(
+      makeProposal({
+        amountStroops: "8000000000",
+        spendingLimitRemainingStroops: "10000000000",
+      })
+    );
+    const preview = screen.getByTestId("proposal-budget-preview");
+    expect(preview).toHaveAttribute("data-tone", "normal");
+  });
+
+  it("switches to a warning tone when usage exceeds 80% of the limit", () => {
+    // 900 XLM of 1,000 XLM = 90% → warning
+    renderCard(
+      makeProposal({
+        amountStroops: "9000000000",
+        spendingLimitRemainingStroops: "10000000000",
+      })
+    );
+    const preview = screen.getByTestId("proposal-budget-preview");
+    expect(preview).toHaveAttribute("data-tone", "warning");
+  });
+
+  it("degrades gracefully when delegation data is unavailable", () => {
+    renderCard(makeProposal({ spendingLimitRemainingStroops: undefined }));
+    expect(screen.queryByTestId("proposal-budget-preview")).not.toBeInTheDocument();
+    // Card still renders its core content
+    expect(screen.getByTestId("proposal-item-title")).toHaveTextContent("Wireless Headphones");
+    expect(screen.getByTestId("approve-button")).toBeInTheDocument();
+  });
+
+  it("degrades gracefully when the limit is zero or unparseable", () => {
+    renderCard(makeProposal({ spendingLimitRemainingStroops: "0" }));
+    expect(screen.queryByTestId("proposal-budget-preview")).not.toBeInTheDocument();
+  });
+});
+
+// ── Delegation budget helper ───────────────────────────────────────────────
+
+describe("computeRemainingDelegationBudget", () => {
+  it("subtracts the purchase amount from the remaining limit", () => {
+    const result = computeRemainingDelegationBudget("10000000000", "500000000");
+    expect(result).not.toBeNull();
+    expect(result?.remainingStroops).toBe("9500000000");
+    expect(result?.usagePercent).toBeCloseTo(5, 5);
+    expect(result?.isWarning).toBe(false);
+  });
+
+  it("flags a warning when usage exceeds 80% of the limit", () => {
+    const result = computeRemainingDelegationBudget("10000000000", "9000000000");
+    expect(result?.isWarning).toBe(true);
+    expect(result?.remainingStroops).toBe("1000000000");
+  });
+
+  it("does not flag a warning at exactly the threshold", () => {
+    const result = computeRemainingDelegationBudget("10000000000", "8000000000");
+    expect(result?.isWarning).toBe(false);
+    expect(DELEGATION_BUDGET_WARNING_THRESHOLD).toBe(80);
+  });
+
+  it("clamps the remaining amount at zero when the purchase exceeds the limit", () => {
+    const result = computeRemainingDelegationBudget("1000000000", "5000000000");
+    expect(result?.remainingStroops).toBe("0");
+    expect(result?.isWarning).toBe(true);
+  });
+
+  it("returns null when the limit is missing, zero, or invalid", () => {
+    expect(computeRemainingDelegationBudget(undefined, "500000000")).toBeNull();
+    expect(computeRemainingDelegationBudget("0", "500000000")).toBeNull();
+    expect(computeRemainingDelegationBudget("not-a-number", "500000000")).toBeNull();
   });
 });

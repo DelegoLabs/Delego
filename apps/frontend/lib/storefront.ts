@@ -5,6 +5,31 @@
 import { parseStockDepletion, type StockDepletionInfo } from "./stockDepletion";
 import type { CartItem } from "./cart";
 
+import type { MerchantPolicyInfo } from "@delegolabs/types";
+
+export const DEFAULT_MERCHANT_POLICY: MerchantPolicyInfo = {
+  returnWindowDays: 30,
+  restockingFeePercent: 0,
+  freeShippingThresholdStroops: "100000000",
+  escrowProtectionNotice:
+    "Purchases are protected by Delego smart contract escrow. Funds are securely locked until delivery is confirmed.",
+};
+
+export interface MerchantDeliverySettings {
+  handlingDays: number;
+  transitDaysMin: number;
+  transitDaysMax: number;
+  expressTransitDaysMin?: number;
+  expressTransitDaysMax?: number;
+  expressAvailable?: boolean;
+}
+
+export const DEFAULT_MERCHANT_DELIVERY_SETTINGS: MerchantDeliverySettings = {
+  handlingDays: 1,
+  transitDaysMin: 3,
+  transitDaysMax: 5,
+};
+
 export interface MerchantProduct {
   id: string;
   name: string;
@@ -12,7 +37,11 @@ export interface MerchantProduct {
   priceStroops: string;
   assetCode?: CartItem["assetCode"];
   active: boolean;
+  /** Product gallery URLs supplied by the storefront API, in display order. */
+  images?: string[];
   stock?: StockDepletionInfo;
+  policy?: MerchantPolicyInfo;
+  deliveryEstimate?: MerchantDeliverySettings;
 }
 
 export type StoreAnnouncementType = "info" | "warning" | "promotion";
@@ -31,6 +60,8 @@ export interface StorefrontData {
   description: string;
   stellarAddress: string;
   reputationScore: number;
+  policy: MerchantPolicyInfo;
+  deliveryEstimate?: MerchantDeliverySettings;
   products: MerchantProduct[];
   announcement: StoreAnnouncement | null;
 }
@@ -46,39 +77,187 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asNumber(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) {
+  if (
+    typeof value === "string" &&
+    value.trim() &&
+    Number.isFinite(Number(value))
+  ) {
     return Number(value);
   }
   return 0;
 }
 
+const DELIVERY_SETTING_KEYS = [
+  "handlingDays",
+  "handling_days",
+  "processingDays",
+  "processing_days",
+  "transitDaysMin",
+  "transit_days_min",
+  "transitDaysMax",
+  "transit_days_max",
+  "expressTransitDaysMin",
+  "express_transit_days_min",
+  "expressTransitDaysMax",
+  "express_transit_days_max",
+  "expressAvailable",
+  "express_available",
+  "hasExpressShipping",
+  "has_express_shipping",
+];
+
+function asBusinessDayCount(value: unknown, fallback: number): number {
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0
+  ) {
+    return Math.floor(value);
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed);
+  }
+  return fallback;
+}
+
+function parseDeliverySettings(
+  value: unknown,
+  fallback: MerchantDeliverySettings = DEFAULT_MERCHANT_DELIVERY_SETTINGS
+): MerchantDeliverySettings | null {
+  const record = asRecord(value);
+  if (!record) return null;
+
+  const nested =
+    record.deliveryEstimate ??
+    record.delivery_estimate ??
+    record.shipping ??
+    record.fulfillment;
+  const nestedRecord = asRecord(nested);
+  const settings = nestedRecord ? { ...record, ...nestedRecord } : record;
+
+  const hasSetting = DELIVERY_SETTING_KEYS.some(
+    (key) => settings[key] !== undefined
+  );
+  if (!hasSetting) return null;
+
+  const handlingDays = asBusinessDayCount(
+    settings.handlingDays ??
+      settings.handling_days ??
+      settings.processingDays ??
+      settings.processing_days,
+    fallback.handlingDays
+  );
+  const transitDaysMin = asBusinessDayCount(
+    settings.transitDaysMin ?? settings.transit_days_min,
+    fallback.transitDaysMin
+  );
+  const transitDaysMax = Math.max(
+    transitDaysMin,
+    asBusinessDayCount(
+      settings.transitDaysMax ?? settings.transit_days_max,
+      fallback.transitDaysMax
+    )
+  );
+
+  const expressMinValue =
+    settings.expressTransitDaysMin ?? settings.express_transit_days_min;
+  const expressMaxValue =
+    settings.expressTransitDaysMax ?? settings.express_transit_days_max;
+  const expressTransitDaysMin =
+    expressMinValue === undefined
+      ? undefined
+      : asBusinessDayCount(
+          expressMinValue,
+          fallback.expressTransitDaysMin ?? 1
+        );
+  const expressTransitDaysMax =
+    expressMaxValue === undefined
+      ? undefined
+      : Math.max(
+          expressTransitDaysMin ?? 0,
+          asBusinessDayCount(
+            expressMaxValue,
+            fallback.expressTransitDaysMax ?? expressTransitDaysMin ?? 2
+          )
+        );
+  const expressFlag =
+    settings.expressAvailable ??
+    settings.express_available ??
+    settings.hasExpressShipping ??
+    settings.has_express_shipping;
+  const expressAvailable =
+    expressFlag === true ||
+    expressFlag === "true" ||
+    expressMinValue !== undefined ||
+    expressMaxValue !== undefined;
+
+  return {
+    handlingDays,
+    transitDaysMin,
+    transitDaysMax,
+    ...(expressTransitDaysMin === undefined
+      ? {}
+      : { expressTransitDaysMin }),
+    ...(expressTransitDaysMax === undefined
+      ? {}
+      : { expressTransitDaysMax }),
+    expressAvailable,
+  };
+}
+
 function parseProduct(value: unknown): MerchantProduct | null {
   const record = asRecord(value);
-  if (!record || typeof record.id !== "string" || typeof record.name !== "string") {
+  if (
+    !record ||
+    typeof record.id !== "string" ||
+    typeof record.name !== "string"
+  ) {
     return null;
   }
   const price = record.priceStroops ?? record.price_stroops ?? "0";
   const stock = parseStockDepletion(
     record.stock ?? {
-      remainingStock: record.remainingStock ?? record.remaining_stock ?? record.stockQuantity,
+      remainingStock:
+        record.remainingStock ?? record.remaining_stock ?? record.stockQuantity,
       reservedStock: record.reservedStock ?? record.reserved_stock,
       allowBackorder: record.allowBackorder ?? record.allow_backorder,
-      restockWaitlistCount: record.restockWaitlistCount ?? record.restock_waitlist_count,
+      restockWaitlistCount:
+        record.restockWaitlistCount ?? record.restock_waitlist_count,
     },
     record.id
   );
+  const imageValues = Array.isArray(record.images)
+    ? record.images
+    : Array.isArray(record.imageUrls)
+      ? record.imageUrls
+      : Array.isArray(record.image_urls)
+        ? record.image_urls
+        : [record.imageUrl ?? record.image_url];
+  const images = Array.from(
+    new Set(
+      imageValues.filter(
+        (image): image is string =>
+          typeof image === "string" && image.trim().length > 0
+      )
+    )
+  );
   const assetCode = record.assetCode ?? record.asset_code;
+  const deliveryEstimate = parseDeliverySettings(record);
   return {
     id: record.id,
     name: record.name,
-    description: typeof record.description === "string" ? record.description : "",
+    description:
+      typeof record.description === "string" ? record.description : "",
     priceStroops:
       typeof price === "bigint" ? price.toString() : String(price ?? "0"),
     ...(assetCode === "USDC" || assetCode === "XLM" || assetCode === "EURC"
       ? { assetCode }
       : {}),
     active: record.active !== false,
+    ...(images.length > 0 ? { images } : {}),
     ...(stock ? { stock } : {}),
+    ...(deliveryEstimate ? { deliveryEstimate } : {}),
   };
 }
 
@@ -125,6 +304,31 @@ function isSafeAnnouncementLink(value: string): boolean {
   return /^https?:\/\//i.test(link);
 }
 
+function parsePolicy(value: unknown): MerchantPolicyInfo | null {
+  const record = asRecord(value);
+  if (!record) return null;
+
+  return {
+    returnWindowDays: asNumber(
+      record.returnWindowDays ?? record.return_window_days
+    ),
+    restockingFeePercent: asNumber(
+      record.restockingFeePercent ?? record.restocking_fee_percent
+    ),
+    freeShippingThresholdStroops: String(
+      record.freeShippingThresholdStroops ??
+        record.free_shipping_threshold_stroops ??
+        DEFAULT_MERCHANT_POLICY.freeShippingThresholdStroops
+    ),
+    escrowProtectionNotice:
+      typeof record.escrowProtectionNotice === "string"
+        ? record.escrowProtectionNotice
+        : typeof record.escrow_protection_notice === "string"
+          ? record.escrow_protection_notice
+          : DEFAULT_MERCHANT_POLICY.escrowProtectionNotice,
+  };
+}
+
 export function parseStorefront(
   payload: unknown,
   merchantId: string
@@ -146,12 +350,22 @@ export function parseStorefront(
   );
 
   return {
-    merchantId: typeof body.merchantId === "string" ? body.merchantId : merchantId,
+    merchantId:
+      typeof body.merchantId === "string" ? body.merchantId : merchantId,
     storeName: body.storeName.trim(),
     description: typeof body.description === "string" ? body.description : "",
     stellarAddress:
       typeof body.stellarAddress === "string" ? body.stellarAddress : "",
     reputationScore: asNumber(body.reputationScore),
+    policy: parsePolicy(body.policy) ?? DEFAULT_MERCHANT_POLICY,
+    deliveryEstimate:
+      parseDeliverySettings(
+        body.deliveryEstimate ??
+          body.delivery_estimate ??
+          body.shipping ??
+          body.fulfillment ??
+          body
+      ) ?? DEFAULT_MERCHANT_DELIVERY_SETTINGS,
     products,
     announcement,
   };

@@ -1,9 +1,25 @@
-/**
- * Public API barrel for the storefront feature.
- * Other features may only import storefront components via this file.
- */
 export { FiatPrice, type FiatConversionProps } from "./FiatPrice";
+export { PriceDisplay, type PriceDisplayProps } from "./PriceDisplay";
 export {
   FiatCurrencySwitcher,
   type FiatCurrencySwitcherProps,
 } from "./FiatCurrencySwitcher";
+export {
+  ImageLightboxModal,
+  type LightboxImageProps,
+} from "./ImageLightboxModal";
+export {
+  DeliveryEstimateBadge,
+  type DeliveryEstimate,
+  type DeliveryEstimateBadgeProps,
+  type DeliveryDateInput,
+  type BusinessDayPredicate,
+} from "./DeliveryEstimateBadge";
+export {
+  addBusinessDays,
+  calculateDeliveryEstimate,
+  formatDeliveryDate,
+  formatDeliveryWindow,
+  isWeekday,
+  toIsoDate,
+} from "../../lib/deliveryEstimate";

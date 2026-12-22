@@ -2,17 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { sanitizeRedirectUrl } from "./lib/redirect";
 import { securityHeaders } from "./lib/securityHeaders";
-
-/**
- * Redirect-to-login middleware for protected routes (#406).
- *
- * Runs at the edge (no Node.js APIs, no localStorage access) so the auth
- * token is read from a cookie. The SDK persists the token to localStorage
- * for API requests (see packages/sdk/src/client.ts, #405); when the app sets
- * that token it should also set this cookie (e.g. on login) so middleware
- * can see it.
- */
-export const AUTH_TOKEN_COOKIE = "delego_auth_token";
+import { AUTH_TOKEN_COOKIE } from "./lib/authSession";
 
 const PROTECTED_ROUTES = ["/delegations", "/orders", "/wallet", "/settings"];
 
@@ -60,7 +50,10 @@ export function middleware(request: NextRequest) {
   const loginUrl = new URL("/login", request.url);
   // Sanitised on the way out as well as in: the login page must still call
   // sanitizeRedirectUrl on what it reads back, since the user can edit the URL.
-  loginUrl.searchParams.set("returnTo", sanitizeRedirectUrl(pathname));
+  loginUrl.searchParams.set(
+    "returnTo",
+    sanitizeRedirectUrl(`${pathname}${request.nextUrl.search}`)
+  );
   return withSecurityHeaders(NextResponse.redirect(loginUrl));
 }
 

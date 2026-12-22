@@ -1,14 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button, Card } from "@delegolabs/ui";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import { DelegationSkeleton } from "./DelegationSkeleton";
 import { ExpiryCountdown } from "./delegations/public";
 import { OrderSkeleton } from "./OrderSkeleton";
 import { WalletConnectButton } from "./wallet/public";
 import { useDelegations } from "../hooks/useDelegations";
 import { useOrders } from "../hooks/useOrders";
+import { useSubscriptions } from "../hooks/useSubscriptions";
+import { SubscriptionCard } from "./dashboard/SubscriptionCard";
 import { StaleBadge } from "./offline/StaleBadge";
+
+/** Typed confirmation token; kept out of the catalog so translations can't change it. */
+const REVOKE_CONFIRMATION_WORD = "REVOKE";
 
 export interface KillSwitchModalProps {
   activeDelegationCount: number;
@@ -20,11 +27,35 @@ function KillSwitchModal({
   onConfirmRevokeAll,
   onClose,
 }: KillSwitchModalProps & { onClose(): void }) {
+  const tModal = useTranslations("home.killSwitch");
+  const tCommon = useTranslations("common");
   const [confirmation, setConfirmation] = useState("");
   const [revoking, setRevoking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const confirmationInputRef = useRef<HTMLInputElement>(null);
 
-  const confirmed = confirmation === "REVOKE";
+  const confirmed = confirmation === REVOKE_CONFIRMATION_WORD;
+
+  useFocusTrap({
+    containerRef: modalRef,
+    isActive: true,
+    initialFocusRef: confirmationInputRef,
+    onEscape: () => {
+      if (!revoking) onClose();
+    },
+  });
+
+  useEffect(() => {
+    if (revoking) {
+      // All controls are disabled during revocation. Keep focus on the dialog
+      // instead of leaving it on a disabled button (or the document body).
+      modalRef.current?.focus();
+    } else if (error) {
+      // The input is enabled again and describes the error, ready for retry.
+      confirmationInputRef.current?.focus();
+    }
+  }, [revoking, error]);
 
   async function handleConfirm() {
     if (!confirmed || revoking) {
@@ -36,44 +67,59 @@ function KillSwitchModal({
       await onConfirmRevokeAll();
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to revoke delegations."
-      );
+      setError(err instanceof Error ? err.message : tModal("errorFallback"));
     } finally {
       setRevoking(false);
     }
   }
 
   return (
-    <div className="kill-switch-modal" role="dialog" aria-modal="true">
-      <h2>Revoke all delegations</h2>
+    <div
+      ref={modalRef}
+      className="kill-switch-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kill-switch-modal-title"
+      tabIndex={-1}
+    >
+      <h2 id="kill-switch-modal-title">{tModal("title")}</h2>
       <p>
-        This will immediately revoke all {activeDelegationCount} active AI agent
-        spending permission{activeDelegationCount === 1 ? "" : "s"} on-chain.
-        This action cannot be undone.
+        {tModal.rich("description", {
+          count: activeDelegationCount,
+        })}
       </p>
       <label htmlFor="kill-switch-confirmation">
-        Type <strong>REVOKE</strong> to confirm
+        {tModal.rich("confirmLabel", {
+          word: REVOKE_CONFIRMATION_WORD,
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
       </label>
       <input
+        ref={confirmationInputRef}
         id="kill-switch-confirmation"
         type="text"
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}
         disabled={revoking}
         autoComplete="off"
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? "kill-switch-error" : undefined}
       />
-      {error ? <p className="stat-label">{error}</p> : null}
+      {error ? (
+        <p id="kill-switch-error" className="stat-label" role="alert">
+          {error}
+        </p>
+      ) : null}
       <div className="kill-switch-actions">
         <Button variant="secondary" onClick={onClose} disabled={revoking}>
-          Cancel
+          {tCommon("cancel")}
         </Button>
         <Button
           variant="primary"
           onClick={handleConfirm}
           disabled={!confirmed || revoking}
         >
-          {revoking ? "Revoking…" : "Revoke all"}
+          {revoking ? tModal("revoking") : tModal("confirm")}
         </Button>
       </div>
     </div>
@@ -81,6 +127,7 @@ function KillSwitchModal({
 }
 
 export function HomeContent() {
+  const t = useTranslations("home");
   const {
     delegations,
     revokeDelegation,
@@ -96,6 +143,13 @@ export function HomeContent() {
     cachedAt: ordersCachedAt,
     ttlMs: ordersTtl,
   } = useOrders();
+  const {
+    subscriptions,
+    loading: subscriptionsLoading,
+    error: subscriptionsError,
+    pendingIds: subscriptionPendingIds,
+    runAction: runSubscriptionAction,
+  } = useSubscriptions();
 
   const [killSwitchOpen, setKillSwitchOpen] = useState(false);
 
@@ -114,23 +168,21 @@ export function HomeContent() {
   return (
     <div className="settings-page">
       <header className="header">
-        <h1>Delego</h1>
-        <p>AI commerce with approval and spending controls</p>
+        <h1>{t("title")}</h1>
+        <p>{t("subtitle")}</p>
       </header>
 
       <section className="emergency-banner" role="alert">
         <div>
-          <strong>Emergency kill-switch</strong>
-          <p className="stat-label">
-            Instantly revoke all active AI agent spending permissions.
-          </p>
+          <strong>{t("killSwitch.bannerTitle")}</strong>
+          <p className="stat-label">{t("killSwitch.bannerDescription")}</p>
         </div>
         <Button
           variant="primary"
           onClick={() => setKillSwitchOpen(true)}
           disabled={activeDelegationCount === 0}
         >
-          Revoke all delegations
+          {t("killSwitch.open")}
         </Button>
       </section>
 
@@ -143,8 +195,8 @@ export function HomeContent() {
       ) : null}
 
       <section className="grid">
-        <Card title="Delegations" titleLevel={2}>
-          <p>Grant AI agents scoped shopping authority.</p>
+        <Card title={t("delegations.title")} titleLevel={2}>
+          <p>{t("delegations.description")}</p>
           <StaleBadge
             family="delegations"
             stale={delegationsStale}
@@ -163,13 +215,13 @@ export function HomeContent() {
               ))}
             </ul>
           ) : (
-            <p className="stat-label">No delegations yet.</p>
+            <p className="stat-label">{t("delegations.empty")}</p>
           )}
-          <Button variant="primary">Create Delegation</Button>
+          <Button variant="primary">{t("delegations.create")}</Button>
         </Card>
 
-        <Card title="Orders" titleLevel={2}>
-          <p>Track purchases initiated by your agents.</p>
+        <Card title={t("orders.title")} titleLevel={2}>
+          <p>{t("orders.description")}</p>
           <StaleBadge
             family="orders"
             stale={ordersStale}
@@ -187,12 +239,20 @@ export function HomeContent() {
               ))}
             </ul>
           ) : (
-            <p className="stat-label">No orders yet.</p>
+            <p className="stat-label">{t("orders.empty")}</p>
           )}
         </Card>
 
-        <Card title="Wallet" titleLevel={2}>
-          <p>Connect your Stellar wallet.</p>
+        <SubscriptionCard
+          subscriptions={subscriptions}
+          loading={subscriptionsLoading}
+          error={subscriptionsError}
+          pendingIds={subscriptionPendingIds}
+          onAction={runSubscriptionAction}
+        />
+
+        <Card title={t("wallet.title")} titleLevel={2}>
+          <p>{t("wallet.description")}</p>
           <WalletConnectButton showDetails={false} />
         </Card>
       </section>

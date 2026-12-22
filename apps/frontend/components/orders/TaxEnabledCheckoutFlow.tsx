@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { Card, Button, FormField } from "@delegolabs/ui";
-import type { Order } from "@delegolabs/types";
+import type { Order, GiftOptions } from "@delegolabs/types";
+import { GiftOptionsSection } from "./GiftOptionsSection";
 import { ApprovalCard } from "./ApprovalCard";
 import { ReceiptPanel } from "./ReceiptPanel";
 import { TaxBreakdownDisplay } from "./TaxBreakdownDisplay";
@@ -81,10 +82,18 @@ export function TaxEnabledCheckoutFlow({
   const [countryCode, setCountryCode] = useState("US");
   const [isProcessing, setIsProcessing] = useState(false);
   const [showReceipt, setShowReceipt] = useState(mode === "receipt");
+  const [giftOptions, setGiftOptions] = useState<GiftOptions>(
+    order.giftOptions ?? {
+      isGift: false,
+      hidePackingSlipPrice: true,
+    }
+  );
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const deliveryFieldId = useId();
   const deliveryKeyAvailable = Boolean(merchantPublicKey?.trim());
+  const handleGiftOptionsChange = (options: GiftOptions) =>
+    setGiftOptions(options);
 
   const addressValidation = useAddressValidation({
     streetAddress,
@@ -306,8 +315,15 @@ export function TaxEnabledCheckoutFlow({
           </Card>
         )}
 
-        {/* Step 3: Order Approval with Tax */}
-        <div className="checkout-step">
+        {/* Step 3: Order Approval with Tax & Gift Options in Review Step */}
+        <div className="checkout-step checkout-review-step" data-testid="checkout-review-step">
+          <Card title="Gift Options">
+            <GiftOptionsSection
+              value={giftOptions}
+              onChange={handleGiftOptionsChange}
+              disabled={isProcessing}
+            />
+          </Card>
           <ApprovalCard
             order={order}
             deliveryPostalCode={effectivePostalCode || undefined}
@@ -346,10 +362,9 @@ export function TaxEnabledCheckoutFlow({
  * Provides utilities for working with tax-enhanced orders.
  */
 export function useTaxEnabledOrder(baseOrder: Order, postalCode?: string) {
-  const enhancedOrder = postalCode 
+  const enhancedOrder: TaxEnhancedOrder = postalCode
     ? enhanceOrderWithTax(baseOrder, postalCode)
-    : baseOrder as TaxEnhancedOrder;
-
+    : baseOrder;
   const effectivePostalCode = getTaxPostalCode(enhancedOrder);
   
   // Calculate subtotal from line items

@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@delegolabs/ui";
 import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders";
 import { useNow } from "../../../hooks/useNow";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { ShipmentUploadModal } from "../../../components/orders/ShipmentUploadModal";
+import { BulkFulfillActionBar } from "../../../components/orders/BulkFulfillActionBar";
+import { BulkFulfillModal } from "../../../components/orders/BulkFulfillModal";
 import { DeliveryEvidenceUploader } from "../../../components/escrows/DeliveryEvidenceUploader";
 import { VirtualTable } from "../../../components/orders/VirtualTable";
+import { ReturnLabelModal } from "../../../components/ReturnLabelModal";
 import { deadlineUrgency, type MerchantEscrowOrder } from "../../../lib/merchantEscrowOrders";
 import { exportMerchantOrdersCsv } from "../../../lib/merchantOrdersCsv";
 
@@ -30,16 +34,59 @@ function formatAmount(order: MerchantEscrowOrder): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${order.currency}`;
 }
 
+interface BulkResult {
+  succeeded: number;
+  failedOrderIds: string[];
+}
+
 export default function MerchantOrdersPage() {
-  const { orders, loading, error, refresh } = useMerchantEscrowOrders();
+  const t = useTranslations("bulkFulfillment");
+  const { orders: fetchedOrders, loading, error, refresh } = useMerchantEscrowOrders();
   const now = useNow(1000);
   const [activeTab, setActiveTab] = useState<Tab>("toShip");
   const [shipModalOrderId, setShipModalOrderId] = useState<string | null>(null);
   const [evidenceOrderId, setEvidenceOrderId] = useState<string | null>(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
+  const orders = useMemo(
+    () => withOptimisticShipments(fetchedOrders, optimisticShipped),
+    [fetchedOrders, optimisticShipped]
+  );
   const activeStatuses = TABS.find((t) => t.key === activeTab)!.statuses;
   const visibleOrders = orders.filter((o) => activeStatuses.includes(o.status));
+  const fulfillableIds = visibleOrders.filter(isFulfillable).map((o) => o.orderId);
+  const selectedOrderIds = fulfillableIds.filter((id) => selectedIds.has(id));
+  const allSelected = fulfillableIds.length > 0 && selectedOrderIds.length === fulfillableIds.length;
+
+  function toggleSelected(orderId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  async function handleBulkSubmit(items: BulkFulfillmentItem[]) {
+    const ids = items.map((item) => item.orderId);
+    setBulkModalOpen(false);
+    setSelectedIds(new Set());
+    setBulkResult(null);
+    setBulkSubmitting(true);
+    setOptimisticShipped((prev) => new Set([...prev, ...ids]));
+
+    const results = await runBulkFulfillment(items);
+    const failedOrderIds = results.filter((r) => r.status === "error").map((r) => r.item.orderId);
+    // Roll back only the orders whose submission failed.
+    setOptimisticShipped((prev) => new Set([...prev].filter((id) => !failedOrderIds.includes(id))));
+    setBulkResult({ succeeded: results.length - failedOrderIds.length, failedOrderIds });
+    setBulkSubmitting(false);
+
+    if (failedOrderIds.length < results.length) {
+      await refresh();
+      setOptimisticShipped((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+    }
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -87,12 +134,15 @@ export default function MerchantOrdersPage() {
               role="tab"
               type="button"
               aria-selected={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => {
+                setActiveTab(tab.key);
+                setSelectedIds(new Set());
+              }}
               style={{
                 padding: "0.5rem 1rem",
                 borderRadius: "0.5rem",
-                border: activeTab === tab.key ? "2px solid #2563eb" : "1px solid #d1d5db",
-                background: activeTab === tab.key ? "#eff6ff" : "#fff",
+                border: activeTab === tab.key ? "2px solid #2563eb" : "1px solid var(--color-border)",
+                background: activeTab === tab.key ? "#eff6ff" : "var(--color-bg-surface)",
                 fontWeight: 600,
                 fontSize: "0.8125rem",
                 cursor: "pointer",
@@ -110,10 +160,38 @@ export default function MerchantOrdersPage() {
         </div>
       )}
 
+      <div role="status" style={{ fontSize: "0.8125rem" }}>
+        {bulkSubmitting && t("submitting")}
+        {bulkResult && bulkResult.succeeded > 0 && (
+          <span style={{ display: "block", color: "#166534" }}>
+            {t("result.success", { count: bulkResult.succeeded })}
+          </span>
+        )}
+        {bulkResult && bulkResult.failedOrderIds.length > 0 && (
+          <span style={{ display: "block", color: "#dc2626" }}>
+            {t("result.failed", {
+              count: bulkResult.failedOrderIds.length,
+              orderIds: bulkResult.failedOrderIds.join(", "),
+            })}
+          </span>
+        )}
+      </div>
+
+      {activeTab === "toShip" && fulfillableIds.length > 0 && !loading && (
+        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8125rem", fontWeight: 600 }}>
+          <input
+            type="checkbox"
+            checked={allSelected}
+            onChange={() => setSelectedIds(allSelected ? new Set() : new Set(fulfillableIds))}
+          />
+          {t("selectAll")}
+        </label>
+      )}
+
       {loading ? (
-        <p style={{ color: "#6b7280" }}>Loading orders…</p>
+        <p style={{ color: "var(--color-text-subtle)" }}>Loading orders…</p>
       ) : visibleOrders.length === 0 ? (
-        <p style={{ color: "#6b7280" }}>No orders in this queue.</p>
+        <p style={{ color: "var(--color-text-subtle)" }}>No orders in this queue.</p>
       ) : (
         <VirtualTable<MerchantEscrowOrder>
           data={visibleOrders}
@@ -131,16 +209,24 @@ export default function MerchantOrdersPage() {
                   gap: "1rem",
                   padding: "0.875rem 1rem",
                   borderRadius: "0.75rem",
-                  border: "1px solid #e5e7eb",
+                  border: "1px solid var(--color-border)",
                   marginBottom: "0.625rem",
-                  background: "#fff",
+                  background: "var(--color-bg-surface)",
                 }}
               >
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                {isFulfillable(order) && (
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(order.orderId)}
+                    onChange={() => toggleSelected(order.orderId)}
+                    aria-label={t("selectOrder", { orderId: order.orderId })}
+                  />
+                )}
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", flex: 1 }}>
                   <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>
                     Order {order.orderId.slice(0, 8)} — {formatAmount(order)}
                   </span>
-                  <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                  <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
                     Buyer {order.buyerAddress.slice(0, 4)}…{order.buyerAddress.slice(-4)} ·{" "}
                     {order.shippingAddress}
                   </span>
@@ -178,7 +264,7 @@ export default function MerchantOrdersPage() {
                         padding: "0.375rem 0.75rem",
                         borderRadius: "0.5rem",
                         border: "1px solid #2563eb",
-                        background: "#fff",
+                        background: "var(--color-bg-surface)",
                         color: "#2563eb",
                         fontWeight: 600,
                         fontSize: "0.75rem",
@@ -188,6 +274,41 @@ export default function MerchantOrdersPage() {
                       Add proof
                     </button>
                   )}
+                  {(order.status === "shipped" || order.status === "delivered") && (
+                    <button
+                      type="button"
+                      onClick={() => setReturnLabelOrder(order)}
+                      style={{
+                        padding: "0.375rem 0.75rem",
+                        borderRadius: "0.5rem",
+                        border: "1px solid var(--color-border)",
+                        background: "var(--color-bg-surface)",
+                        color: "var(--color-text-secondary)",
+                        fontWeight: 600,
+                        fontSize: "0.75rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Return label
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPackingSlipOrder(order)}
+                    data-testid={`packing-slip-btn-${order.orderId}`}
+                    style={{
+                      padding: "0.375rem 0.75rem",
+                      borderRadius: "0.5rem",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg-surface)",
+                      color: "var(--color-text-secondary)",
+                      fontWeight: 600,
+                      fontSize: "0.75rem",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Packing slip
+                  </button>
                   {order.status !== "funded" && <Badge tone="neutral">{order.status}</Badge>}
                 </div>
               </div>
@@ -196,11 +317,34 @@ export default function MerchantOrdersPage() {
         />
       )}
 
+      <BulkFulfillActionBar
+        selectedCount={selectedOrderIds.length}
+        busy={bulkSubmitting}
+        onBulkFulfill={() => setBulkModalOpen(true)}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
+
+      {/* Mounted only while open so each batch starts with a fresh form. */}
+      {bulkModalOpen && (
+        <BulkFulfillModal
+          open
+          orderIds={selectedOrderIds}
+          onClose={() => setBulkModalOpen(false)}
+          onSubmit={(items) => void handleBulkSubmit(items)}
+        />
+      )}
+
       <ShipmentUploadModal
         open={shipModalOrderId != null}
         orderId={shipModalOrderId ?? ""}
         onClose={() => setShipModalOrderId(null)}
         onSubmitted={refresh}
+      />
+
+      <MerchantPackingSlipModal
+        isOpen={Boolean(packingSlipOrder)}
+        order={packingSlipOrder}
+        onClose={() => setPackingSlipOrder(null)}
       />
 
       {evidenceOrderId ? (
@@ -214,6 +358,13 @@ export default function MerchantOrdersPage() {
           }}
         />
       ) : null}
+
+      <ReturnLabelModal
+        open={returnLabelOrder !== null}
+        orderId={returnLabelOrder?.orderId ?? ""}
+        buyerAddress={returnLabelOrder?.shippingAddress ?? ""}
+        onClose={() => setReturnLabelOrder(null)}
+      />
     </div>
   );
 }

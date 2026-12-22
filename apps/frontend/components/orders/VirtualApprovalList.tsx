@@ -41,6 +41,7 @@ import {
   useRef,
 } from "react";
 import type { Order, RejectionReasonCode } from "@delegolabs/types";
+import { ApprovalsIcon, EmptyState } from "@delegolabs/ui";
 import {
   useVirtualApprovalList,
   APPROVAL_ROW_HEIGHT_PX,
@@ -143,9 +144,16 @@ export function VirtualApprovalList({
 
   if (queue.length === 0) {
     return (
-      <div className="card">
-        <p>All caught up — no high-value orders are awaiting approval.</p>
-      </div>
+      <EmptyState
+        icon={<ApprovalsIcon size={28} />}
+        title="All caught up"
+        description="No high-value orders are awaiting approval."
+        primaryAction={{ label: "View all orders", href: "/orders" }}
+        secondaryAction={{
+          label: "Approval history",
+          href: "/approvals/history",
+        }}
+      />
     );
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { User, UserPreferences } from "@delegolabs/types";
@@ -19,39 +19,13 @@ import { DataSaverSettingsCard } from "../../components/settings/DataSaverSettin
 import { LanguageSwitcher } from "../../components/settings/LanguageSwitcher";
 import { CurrencySwitcher } from "../../components/settings/CurrencySwitcher";
 import { TimeFormatSwitcher } from "../../components/settings/TimeFormatSwitcher";
+import { MaxFeeCapCard } from "../../components/settings/MaxFeeCapCard";
 import { OfflineDataCard } from "../../components/settings/OfflineDataCard";
 import { AgentSettingsCard } from "../../components/settings/AgentSettingsCard";
-import type { CategoryBudgetAllocation } from "../../components/settings/CategoryBudgetAllocationCard";
-import type { AgentPersonaConfig } from "../../lib/agentConfig";
-
-/**
- * Placeholder user + preferences until the API exposes `/api/v1/me` endpoints.
- * TODO: replace with a `useUserProfile` hook backed by DelegoClient once the
- * user/preferences endpoints are implemented in @delegolabs/sdk.
- */
-const PLACEHOLDER_USER: User = {
-  id: "user-placeholder",
-  stellarAddress: "GB...PLACEHOLDER",
-  displayName: "",
-  email: "",
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-/**
- * Placeholder agent config until the API exposes a GET counterpart to
- * `PUT /api/agent/config`. TODO: replace with a `useAgentConfig` hook once
- * that read endpoint exists.
- */
-const PLACEHOLDER_AGENT_CONFIG: AgentPersonaConfig = {
-  agentId: "agent-placeholder",
-  name: "Shopping Agent",
-  strategy: "balanced",
-  maxAutonomousBudgetStroops: "500000000",
-  negotiationAllowed: true,
-  preferredAsset: "USDC",
-  persona: "balanced",
-};
+import { SpendVelocityGauge } from "../../components/settings/SpendVelocityGauge";
+import { useUserProfile, useSaveUserProfile } from "../../hooks/useUserProfile";
+import { useAgentConfig } from "../../hooks/useAgentConfig";
+import { useCategoryBudgets } from "../../hooks/useCategoryBudgets";
 
 /**
  * Secondary settings cards are code-split so their JavaScript only loads once
@@ -94,36 +68,37 @@ const KillSwitchCard = dynamic(
   () => import("../../components/settings/KillSwitchCard").then((m) => m.KillSwitchCard)
 );
 
-const PLACEHOLDER_PREFERENCES: UserPreferences = {
-  userId: "user-placeholder",
-  currency: "USD",
-  theme: "system",
-  notificationsEnabled: true,
-  defaultSpendingLimit: 0n,
-  requireApproval: true,
-  notificationEmail: true,
-  notificationPush: false,
-};
+/** Fetches active delegation count from the delegations endpoint. */
+function useDelegations() {
+  const [activeCount, setActiveCount] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-/**
- * Placeholder active delegation count until the API exposes a delegations
- * endpoint. TODO: replace with a `useActiveDelegations` hook once that read
- * endpoint exists in @delegolabs/sdk.
- */
-const PLACEHOLDER_ACTIVE_DELEGATION_COUNT = 3;
+  useEffect(() => {
+    async function fetchDelegations() {
+      try {
+        const response = await fetch("/api/v1/delegations");
+        if (!response.ok) {
+          throw new Error("Failed to fetch delegations");
+        }
+        const data = await response.json();
+        // Assume API returns { delegations: [...] } with active status
+        const activeDelegations = Array.isArray(data.delegations)
+          ? data.delegations.filter((d: { status: string }) => d.status === "active")
+          : [];
+        setActiveCount(activeDelegations.length);
+      } catch {
+        // API not available, return null to use placeholder
+        setActiveCount(null);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchDelegations();
+  }, []);
 
-/**
- * Placeholder category budget allocations until the API exposes a budget
- * allocation endpoint. TODO: replace with a `useCategoryBudgets` hook once
- * that read endpoint exists in @delegolabs/sdk.
- */
-const PLACEHOLDER_CATEGORY_BUDGETS: CategoryBudgetAllocation[] = [
-  { category: "Groceries", monthlyLimitStroops: 500000000n, currentSpentStroops: 320000000n },
-  { category: "Dining", monthlyLimitStroops: 300000000n, currentSpentStroops: 285000000n },
-  { category: "Transport", monthlyLimitStroops: 200000000n, currentSpentStroops: 90000000n },
-  { category: "Entertainment", monthlyLimitStroops: 150000000n, currentSpentStroops: 40000000n },
-  { category: "Utilities", monthlyLimitStroops: 250000000n, currentSpentStroops: 110000000n },
-];
+  return { activeCount, isLoading };
+}
+
 /** Props for the emergency delegation kill-switch modal. */
 export interface KillSwitchModalProps {
   activeDelegationCount: number;
@@ -246,35 +221,52 @@ function KillSwitchModal({
 
 /** Settings page that owns local profile and preference state. */
 export default function SettingsPage() {
-  const [user, setUser] = useState<User>(PLACEHOLDER_USER);
-  const [preferences, setPreferences] = useState<UserPreferences>(
-    PLACEHOLDER_PREFERENCES
-  );
+  const { user, preferences } = useUserProfile();
+  const { config: agentConfig } = useAgentConfig();
+  const { saveUser, savePreferences } = useSaveUserProfile();
   const [isKillSwitchOpen, setIsKillSwitchOpen] = useState(false);
-  const [categoryBudgets, setCategoryBudgets] = useState<
-    CategoryBudgetAllocation[]
-  >(PLACEHOLDER_CATEGORY_BUDGETS);
+  const {
+    budgets: categoryBudgets,
+    isLoading: categoryBudgetsLoading,
+    error: categoryBudgetsError,
+    refresh: refreshCategoryBudgets,
+    saveBudgets: saveCategoryBudgets,
+  } = useCategoryBudgets();
+  const [localUser, setLocalUser] = useState<User>(user);
+  const [localPreferences, setLocalPreferences] = useState<UserPreferences>(preferences);
+
+  // Sync local state when API data loads
+  useEffect(() => {
+    setLocalUser(user);
+    setLocalPreferences(preferences);
+  }, [user, preferences]);
+
+  // Wire real data hooks
+  const { activeCount: activeDelegationCount } = useDelegations();
+  const effectiveDelegationCount =
+    activeDelegationCount !== null ? activeDelegationCount : 3;
 
   const handleSaveProfile = async (values: ProfileFormValues) => {
-    // TODO: persist via api.updateProfile(values) once the endpoint exists.
-    setUser((prev) => ({ ...prev, ...values, updatedAt: new Date() }));
+    const updated = { ...localUser, ...values, updatedAt: new Date() };
+    setLocalUser(updated);
+    try {
+      await saveUser(updated);
+    } catch {
+      // Keep local state even if save fails
+    }
   };
 
   const handleSavePreferences = async (values: PreferencesFormValues) => {
-    // TODO: persist via api.updatePreferences(values) once the endpoint exists.
-    setPreferences((prev) => ({ ...prev, ...values }));
+    const updated = { ...localPreferences, ...values };
+    setLocalPreferences(updated);
+    try {
+      await savePreferences(updated);
+    } catch {
+      // Keep local state even if save fails
+    }
   };
 
-  const handleSaveCategoryBudgets = async (
-    allocations: CategoryBudgetAllocation[]
-  ) => {
-    // TODO: persist via api.updateCategoryBudgets(allocations) once the
-    // endpoint exists in @delegolabs/sdk.
-    setCategoryBudgets(allocations);
-  };
   const handleConfirmRevokeAll = async () => {
-    // TODO: broadcast revocation on-chain via api.revokeAllDelegations() once
-    // the endpoint exists in @delegolabs/sdk.
     setIsKillSwitchOpen(false);
   };
 
@@ -284,6 +276,15 @@ export default function SettingsPage() {
         <h1>Settings</h1>
         <p>Manage your profile, spending controls, and notifications</p>
       </header>
+
+      <section className="mb-6">
+        <SpendVelocityGauge
+          currentSpendStroops="350000000"
+          limitStroops="500000000"
+          windowHours={24}
+          remainingSeconds={18000}
+        />
+      </section>
 
       <section
         className="emergency-kill-switch-banner"
@@ -313,14 +314,14 @@ export default function SettingsPage() {
 
       {isKillSwitchOpen ? (
         <KillSwitchModal
-          activeDelegationCount={PLACEHOLDER_ACTIVE_DELEGATION_COUNT}
+          activeDelegationCount={effectiveDelegationCount}
           onConfirmRevokeAll={handleConfirmRevokeAll}
         />
       ) : null}
 
-      <ProfileForm user={user} onSave={handleSaveProfile} />
+      <ProfileForm user={localUser} onSave={handleSaveProfile} />
       <PreferencesForm
-        preferences={preferences}
+        preferences={localPreferences}
         onSave={handleSavePreferences}
       />
       <OfflineDataCard />
@@ -330,16 +331,41 @@ export default function SettingsPage() {
       <LanguageSwitcher />
       <CurrencySwitcher />
       <TimeFormatSwitcher />
+      <MaxFeeCapCard />
       <ChatAudioSettingsCard />
       <NetworkContractsCard />
-      <CategoryBudgetAllocationCard
-        allocations={categoryBudgets}
-        onSave={handleSaveCategoryBudgets}
-      />
-      <AgentSettingsCard config={PLACEHOLDER_AGENT_CONFIG} />
+      {categoryBudgetsLoading ? (
+        <p role="status" aria-live="polite">
+          Loading category budgets…
+        </p>
+      ) : (
+        <>
+          {categoryBudgetsError ? (
+            <div role="alert" style={{ marginBottom: "0.75rem" }}>
+              <p style={{ color: "#b91c1c", marginBottom: "0.5rem" }}>
+                Couldn&apos;t load category budgets: {categoryBudgetsError}
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => void refreshCategoryBudgets()}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : null}
+          <CategoryBudgetAllocationCard
+            allocations={categoryBudgets}
+            onSave={saveCategoryBudgets}
+          />
+        </>
+      )}
+      <AgentSettingsCard config={agentConfig} />
       <AgentUserPreferencesList />
       <MerchantWebhookCard />
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <Link href="/settings/addresses" prefetch={true}>
+          <Button variant="secondary">Manage delivery addresses</Button>
+        </Link>
         <Link href="/settings/webhooks/logs" prefetch={true}>
           <Button variant="secondary">View webhook activity</Button>
         </Link>
@@ -347,7 +373,7 @@ export default function SettingsPage() {
       <ConsentSettingsCard />
       <PrivacyExportCard user={user} preferences={preferences} />
       <DataErasureCard />
-      <KillSwitchCard />
+      <KillSwitchCard activeDelegationCount={effectiveDelegationCount} />
     </div>
   );
 }

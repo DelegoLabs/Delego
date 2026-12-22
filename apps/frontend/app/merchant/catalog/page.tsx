@@ -29,14 +29,54 @@ import { BulkUpdateProductsModal } from "../../../components/merchant/BulkUpdate
 import { importMerchantCatalog } from "../../../lib/merchantRegistration";
 import type { CatalogImportRow } from "../../../lib/catalogCsv";
 import type { CsvImportRow } from "../../../lib/csvCatalogImport";
+import { DuplicateProductModal } from "../../../components/DuplicateProductModal";
+import { ProductRowMenu } from "../../../components/merchant/ProductRowMenu";
+import {
+  collectTakenSkus,
+  type DuplicateProductDraft,
+} from "../../../lib/productDuplicate";
+import {
+  catalogProductKey,
+  loadCatalogVariants,
+  saveCatalogVariants,
+} from "../../../lib/variantMatrix";
+import type { MerchantProduct } from "../../../lib/merchantCatalog";
 
 export default function MerchantCatalogPage() {
   const [page, setPage] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkOpen, setBulkOpen] = useState(false);
+  const [duplicateSource, setDuplicateSource] = useState<MerchantProduct | null>(null);
 
   const { products, total, loading, error, toggleListed, refresh } = useMerchantCatalog(page);
+
+  // Product and variant SKUs on this page. The server still has the final
+  // say for SKUs on other pages — a collision there surfaces as a submit error.
+  const takenSkus = useMemo(
+    () =>
+      collectTakenSkus(
+        products,
+        products.map((p) => loadCatalogVariants(catalogProductKey(p.title)))
+      ),
+    [products]
+  );
+
+  const handleDuplicate = async (draft: DuplicateProductDraft) => {
+    await importMerchantCatalog([
+      {
+        sku: draft.sku,
+        title: draft.title,
+        priceStroops: draft.priceStroops,
+        assetCode: draft.assetCode,
+        stockQuantity: draft.stockQuantity,
+        isListed: draft.isListed,
+        ...(draft.category ? { category: draft.category } : {}),
+        ...(draft.description ? { description: draft.description } : {}),
+        ...(draft.imageUrl ? { imageUrl: draft.imageUrl } : {}),
+      },
+    ]);
+    if (draft.variants) saveCatalogVariants(draft.variants);
+    await refresh();
+  };
   const { filters, setFilters, resetFilters, hydrated } = useCatalogFilters();
   const [threshold, setThreshold] = useState(DEFAULT_LOW_STOCK_THRESHOLD);
 
@@ -264,15 +304,7 @@ export default function MerchantCatalogPage() {
                     opacity: product.isListed ? 1 : 0.6,
                   }}
                 >
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(product.id)}
-                      onChange={() => toggleSelected(product.id)}
-                      aria-label={`Select ${product.title}`}
-                    />
-                    Select
-                  </label>
+                  <ProductRowMenu product={product} onDuplicate={setDuplicateSource} />
                   <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>{product.title}</span>
                   <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>SKU {product.sku}</span>
                   {product.category && (
@@ -358,11 +390,17 @@ export default function MerchantCatalogPage() {
         onReset={resetFilters}
       />
 
-      <BulkUpdateProductsModal
-        open={bulkOpen}
-        products={selectedProducts}
-        onClose={closeBulkModal}
-        onUpdated={() => void refresh()}
+      <DuplicateProductModal
+        open={duplicateSource !== null}
+        source={duplicateSource}
+        existingSkus={takenSkus}
+        sourceVariants={
+          duplicateSource
+            ? loadCatalogVariants(catalogProductKey(duplicateSource.title))
+            : null
+        }
+        onClose={() => setDuplicateSource(null)}
+        onSubmit={handleDuplicate}
       />
     </div>
   );

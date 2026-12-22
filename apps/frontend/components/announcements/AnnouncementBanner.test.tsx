@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 
@@ -26,14 +32,18 @@ describe("AnnouncementBanner", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
-  it("renders nothing before the feed loads and nothing when empty", async () => {
+  it("reserves space while the feed loads and renders nothing when empty", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: async () => [] })
     );
     const { container } = render(<AnnouncementBanner />);
+    expect(
+      container.querySelector(".announcement-banner-placeholder")
+    ).toBeInTheDocument();
     await waitFor(() => expect(container.firstChild).toBeNull());
   });
 
@@ -70,5 +80,30 @@ describe("AnnouncementBanner", () => {
         screen.queryByText("New: dispute filing is now live")
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("clears the pending dismissal timer on unmount", async () => {
+    const { unmount } = render(<AnnouncementBanner />);
+    await screen.findByText("New: dispute filing is now live");
+    vi.useFakeTimers();
+
+    const timersBeforeDismiss = vi.getTimerCount();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss announcement" })
+    );
+    expect(vi.getTimerCount()).toBeGreaterThan(timersBeforeDismiss);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(timersBeforeDismiss);
+    expect(window.localStorage.getItem("delego_dismissed_announcements")).toBe(
+      null
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(window.localStorage.getItem("delego_dismissed_announcements")).toBe(
+      null
+    );
   });
 });
