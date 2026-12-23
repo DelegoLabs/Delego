@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   validateAnchorUrl,
   initiateSep24Transfer,
   verifySep24Transaction,
+  isSep24SupportedAsset,
+  getSep24SupportedAssets,
   SUPPORTED_ANCHORS,
 } from "./sep24";
 
@@ -32,6 +34,22 @@ describe("SEP-0024 Anchor Integration", () => {
       expect(() =>
         validateAnchorUrl("https://malicious.com/sep24", "anchor.usd.example.com")
       ).toThrow(/Disallowed anchor origin domain/);
+    });
+  });
+
+  describe("supported anchor assets", () => {
+    it("recognises the stablecoin anchors exposed in the wallet table", () => {
+      expect(isSep24SupportedAsset("USDC")).toBe(true);
+      expect(isSep24SupportedAsset("EURC")).toBe(true);
+      expect(isSep24SupportedAsset("XLM")).toBe(false);
+      expect(isSep24SupportedAsset("DOGE")).toBe(false);
+    });
+
+    it("lists every configured anchor asset", () => {
+      const assets = getSep24SupportedAssets();
+      expect(assets).toContain("USDC");
+      expect(assets).toContain("EURC");
+      expect(assets).toEqual(Object.keys(SUPPORTED_ANCHORS));
     });
   });
 

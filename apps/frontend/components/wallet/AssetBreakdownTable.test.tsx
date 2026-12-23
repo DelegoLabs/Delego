@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AssetBreakdownTable } from "./AssetBreakdownTable";
 import type { HorizonBalance } from "../../hooks/useBalanceHistory";
+import * as sep24Module from "../../lib/anchor/sep24";
 
 vi.mock("../../hooks/useTomlCache", () => ({
   useTomlCache: () => ({
@@ -11,6 +12,16 @@ vi.mock("../../hooks/useTomlCache", () => ({
     loading: false,
   }),
 }));
+
+vi.mock("../../lib/anchor/sep24", async () => {
+  const actual = await vi.importActual<typeof import("../../lib/anchor/sep24")>(
+    "../../lib/anchor/sep24"
+  );
+  return {
+    ...actual,
+    initiateSep24Transfer: vi.fn(),
+  };
+});
 
 const balances: HorizonBalance[] = [
   {
@@ -150,5 +161,76 @@ describe("AssetBreakdownTable sorting", () => {
     const { container } = renderTable([]);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("AssetBreakdownTable SEP-0024 actions", () => {
+  it("shows Deposit/Withdraw actions only for supported anchor assets", () => {
+    renderTable();
+
+    expect(
+      screen.getByRole("button", { name: "Deposit USDC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw USDC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deposit EURC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw EURC" })
+    ).toBeInTheDocument();
+
+    // The native XLM row is not an anchor asset and gets no actions.
+    expect(screen.queryByRole("button", { name: "Deposit XLM" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw XLM" })).toBeNull();
+
+    expect(
+      screen.getAllByRole("button", { name: /^(Deposit|Withdraw) / })
+    ).toHaveLength(4);
+  });
+
+  it("initiates a deposit and opens Sep24InteractiveModal when a row action is clicked", async () => {
+    const user = userEvent.setup();
+    vi.mocked(sep24Module.initiateSep24Transfer).mockResolvedValueOnce({
+      anchorDomain: "anchor.usdc.example.com",
+      assetCode: "USDC",
+      action: "deposit",
+      interactiveUrl:
+        "https://anchor.usdc.example.com/sep24/interactive?id=tx1",
+      transactionId: "tx1",
+    });
+
+    renderTable();
+
+    await user.click(screen.getByRole("button", { name: "Deposit USDC" }));
+
+    await waitFor(() => {
+      expect(sep24Module.initiateSep24Transfer).toHaveBeenCalledWith({
+        assetCode: "USDC",
+        action: "deposit",
+        account: "",
+        authToken: undefined,
+      });
+    });
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Deposit USDC")).toBeInTheDocument();
+  });
+
+  it("surfaces an error when transfer initiation fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(sep24Module.initiateSep24Transfer).mockRejectedValueOnce(
+      new Error("Anchor unavailable")
+    );
+
+    renderTable();
+
+    await user.click(screen.getByRole("button", { name: "Withdraw EURC" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Anchor unavailable"
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

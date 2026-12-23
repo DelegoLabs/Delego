@@ -322,6 +322,8 @@ export default function WalletPage() {
                       balances={balanceState.balances}
                       horizonUrl={activeNetwork.horizonUrl}
                       isLiveNetwork={activeNetwork.isLive}
+                      account={address}
+                      onRefreshBalance={refetchBalance}
                     />
                   </div>
                 ) : null}
