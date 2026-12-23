@@ -46,6 +46,8 @@ export default function MerchantCatalogPage() {
   const [page, setPage] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [duplicateSource, setDuplicateSource] = useState<MerchantProduct | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const { products, total, loading, error, toggleListed, refresh } = useMerchantCatalog(page);
 
