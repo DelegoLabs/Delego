@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBalanceHistory } from "./useBalanceHistory";
 
 describe("useBalanceHistory", () => {
@@ -95,5 +95,48 @@ describe("useBalanceHistory", () => {
 
     expect(result.current.balances[0].balance).toBe("150.0000000");
     expect(result.current.series.length).toBe(30);
+  });
+
+  it("keeps the current balances visible while refetching", async () => {
+    const account = (balance: string) =>
+      ({
+        status: 200,
+        ok: true,
+        json: async () => ({ balances: [{ asset_type: "native", balance }] }),
+      }) as Response;
+    const noEffects = {
+      status: 200,
+      ok: true,
+      json: async () => ({ _embedded: { records: [] }, _links: {} }),
+    } as Response;
+    let resolveRefetch: (response: Response) => void = () => {};
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(account("10"))
+      .mockResolvedValueOnce(noEffects)
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          resolveRefetch = resolve;
+        })
+      )
+      .mockResolvedValueOnce(noEffects);
+
+    const { result } = renderHook(() =>
+      useBalanceHistory(mockAddress, mockHorizonUrl, true)
+    );
+    await waitFor(() => expect(result.current.balances).toHaveLength(1));
+
+    let refetching: Promise<void> = Promise.resolve();
+    act(() => {
+      refetching = result.current.refetch();
+    });
+    expect(result.current.status).toBe("loading");
+    expect(result.current.balances[0]?.balance).toBe("10");
+
+    await act(async () => {
+      resolveRefetch(account("25"));
+      await refetching;
+    });
+    expect(result.current.status).toBe("idle");
+    expect(result.current.balances[0]?.balance).toBe("25");
   });
 });

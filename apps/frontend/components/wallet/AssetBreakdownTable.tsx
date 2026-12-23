@@ -138,7 +138,6 @@ export function AssetBreakdownTable({
   const [session, setSession] = useState<Sep0024InteractiveSession | null>(
     null
   );
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [transferError, setTransferError] = useState<string | null>(null);
 
@@ -209,7 +208,6 @@ export function AssetBreakdownTable({
         authToken,
       });
       setSession(nextSession);
-      setIsModalOpen(true);
     } catch (err) {
       setTransferError(
         err instanceof Error
@@ -221,9 +219,13 @@ export function AssetBreakdownTable({
     }
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSession(null);
+  const closeModal = () => setSession(null);
+
+  // A status check that resolves late must only close the transfer it verified.
+  const handleTransferSuccess = (transactionId: string) => {
+    setSession((current) =>
+      current?.transactionId === transactionId ? null : current
+    );
   };
 
   if (!balances || balances.length === 0) {
@@ -358,11 +360,11 @@ export function AssetBreakdownTable({
         </p>
       )}
       <Sep24InteractiveModal
-        isOpen={isModalOpen}
+        isOpen={session !== null}
         session={session}
         authToken={authToken}
         onClose={closeModal}
-        onSuccess={closeModal}
+        onSuccess={handleTransferSuccess}
         onRefreshBalance={onRefreshBalance}
       />
     </div>

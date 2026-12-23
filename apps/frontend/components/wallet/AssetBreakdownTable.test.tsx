@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AssetBreakdownTable } from "./AssetBreakdownTable";
 import type { HorizonBalance } from "../../hooks/useBalanceHistory";
@@ -20,6 +20,7 @@ vi.mock("../../lib/anchor/sep24", async () => {
   return {
     ...actual,
     initiateSep24Transfer: vi.fn(),
+    verifySep24Transaction: vi.fn(),
   };
 });
 
@@ -232,5 +233,53 @@ describe("AssetBreakdownTable SEP-0024 actions", () => {
       "Anchor unavailable"
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps a newer transfer open when an earlier one completes late", async () => {
+    const user = userEvent.setup();
+    const sessionFor = (assetCode: string, transactionId: string) => ({
+      anchorDomain: `anchor.${assetCode.toLowerCase()}.example.com`,
+      assetCode,
+      action: "deposit" as const,
+      interactiveUrl: `https://anchor.${assetCode.toLowerCase()}.example.com/sep24/interactive?id=${transactionId}`,
+      transactionId,
+    });
+    vi.mocked(sep24Module.initiateSep24Transfer)
+      .mockResolvedValueOnce(sessionFor("USDC", "tx-a"))
+      .mockResolvedValueOnce(sessionFor("EURC", "tx-b"));
+    let completeFirst: (value: { status: "completed" }) => void = () => {};
+    vi.mocked(sep24Module.verifySep24Transaction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        completeFirst = resolve as typeof completeFirst;
+      }) as ReturnType<typeof sep24Module.verifySep24Transaction>
+    );
+
+    renderTable();
+
+    await user.click(screen.getByRole("button", { name: "Deposit USDC" }));
+    await screen.findByRole("dialog", { name: "Deposit USDC" });
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        origin: "https://anchor.usdc.example.com",
+        data: { type: "transaction_complete" },
+      })
+    );
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        origin: "https://anchor.usdc.example.com",
+        data: { type: "close" },
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(screen.getByRole("button", { name: "Deposit EURC" }));
+    await screen.findByRole("dialog", { name: "Deposit EURC" });
+    await act(async () => completeFirst({ status: "completed" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Deposit EURC" })
+    ).toBeInTheDocument();
   });
 });

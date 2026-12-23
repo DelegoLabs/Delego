@@ -178,12 +178,22 @@ function buildSeries(
   return series;
 }
 
+type BalanceHistoryData = Omit<BalanceHistoryState, "refetch">;
+
 export function useBalanceHistory(
   address: string | null,
   horizonUrl: string,
   enabled: boolean
 ): BalanceHistoryState {
-  const load = useCallback(async () => {
+  const [state, setState] = useState<BalanceHistoryData>({
+    balances: [],
+    series: [],
+    status: "idle",
+    isUnfunded: false,
+    accountNotFound: false,
+  });
+
+  const load = useCallback(async (keepCurrent: boolean) => {
     if (!address || !enabled) {
       setState({
         balances: [],
@@ -191,19 +201,23 @@ export function useBalanceHistory(
         status: "idle",
         isUnfunded: false,
         accountNotFound: false,
-        refetch: async () => {},
       });
       return;
     }
 
-    setState({
-      balances: [],
-      series: [],
-      status: "loading",
-      isUnfunded: false,
-      accountNotFound: false,
-      refetch: load,
-    });
+    // A refetch keeps the current balances on screen, so components rendered
+    // from them (sort order, an open transfer) are not torn down mid-refresh.
+    setState((prev) =>
+      keepCurrent
+        ? { ...prev, status: "loading" }
+        : {
+            balances: [],
+            series: [],
+            status: "loading",
+            isUnfunded: false,
+            accountNotFound: false,
+          }
+    );
 
     try {
       // 1. Fetch account record for balances
@@ -218,7 +232,6 @@ export function useBalanceHistory(
           status: "idle",
           isUnfunded: false,
           accountNotFound: true,
-          refetch: load,
         });
         return;
       }
@@ -254,31 +267,22 @@ export function useBalanceHistory(
         status: "idle",
         isUnfunded,
         accountNotFound: false,
-        refetch: load,
       });
     } catch {
-      setState((prev: BalanceHistoryState) => ({
+      setState((prev) => ({
         ...prev,
         status: "error",
         series: [],
         balances: [],
-        refetch: load,
       }));
     }
   }, [address, horizonUrl, enabled]);
 
-  const [state, setState] = useState<BalanceHistoryState>({
-    balances: [],
-    series: [],
-    status: "idle",
-    isUnfunded: false,
-    accountNotFound: false,
-    refetch: load,
-  });
-
   useEffect(() => {
-    void load();
+    void load(false);
   }, [load]);
 
-  return state;
+  const refetch = useCallback(() => load(true), [load]);
+
+  return { ...state, refetch };
 }

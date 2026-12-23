@@ -299,7 +299,8 @@ export default function WalletPage() {
           ariaLabel="Balance History and Assets"
         >
           <div className="wallet-balance-card">
-            {balanceState.status === "loading" ? (
+            {balanceState.status === "loading" &&
+            balanceState.balances.length === 0 ? (
               <div className="skeleton-form">
                 <div className="skeleton-title" style={{ width: "40%" }} />
                 <div className="skeleton-input" style={{ height: "120px" }} />
