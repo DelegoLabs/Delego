@@ -306,12 +306,19 @@ export default function WalletPage() {
                 <div className="skeleton-input" style={{ height: "120px" }} />
                 <div className="skeleton-text" />
               </div>
-            ) : balanceState.status === "error" ? (
+            ) : balanceState.status === "error" &&
+              balanceState.balances.length === 0 ? (
               <p className="settings-status error" role="alert">
                 Could not load account balance and history from Horizon.
               </p>
             ) : (
               <>
+                {balanceState.status === "error" && (
+                  <p className="settings-status error" role="alert">
+                    Could not refresh the balance from Horizon. Showing the last
+                    loaded balances.
+                  </p>
+                )}
                 <BalanceSparkline series={balanceState.series} />
 
                 {balanceState.balances.length > 0 ? (

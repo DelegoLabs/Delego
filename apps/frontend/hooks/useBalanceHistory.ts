@@ -15,7 +15,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A single Horizon balance entry from GET /accounts/{id} */
 export interface HorizonBalance {
@@ -193,7 +193,13 @@ export function useBalanceHistory(
     accountNotFound: false,
   });
 
+  // Only the most recent load may commit its result.
+  const latestLoadId = useRef(0);
+
   const load = useCallback(async (keepCurrent: boolean) => {
+    const loadId = ++latestLoadId.current;
+    const isStale = () => loadId !== latestLoadId.current;
+
     if (!address || !enabled) {
       setState({
         balances: [],
@@ -224,6 +230,8 @@ export function useBalanceHistory(
       const accountRes = await fetch(
         `${horizonUrl}/accounts/${encodeURIComponent(address)}`
       );
+
+      if (isStale()) return;
 
       if (accountRes.status === 404) {
         setState({
@@ -260,6 +268,7 @@ export function useBalanceHistory(
         // Non-fatal: sparkline shows empty state
         series = [];
       }
+      if (isStale()) return;
 
       setState({
         balances,
@@ -269,20 +278,26 @@ export function useBalanceHistory(
         accountNotFound: false,
       });
     } catch {
+      if (isStale()) return;
       setState((prev) => ({
         ...prev,
         status: "error",
-        series: [],
-        balances: [],
+        series: keepCurrent ? prev.series : [],
+        balances: keepCurrent ? prev.balances : [],
       }));
     }
   }, [address, horizonUrl, enabled]);
 
+  // Callers may hold on to `refetch` across an account or network switch, so it
+  // always reloads the current context rather than the one it was created in.
+  const loadRef = useRef(load);
+
   useEffect(() => {
+    loadRef.current = load;
     void load(false);
   }, [load]);
 
-  const refetch = useCallback(() => load(true), [load]);
+  const refetch = useCallback(() => loadRef.current(true), []);
 
   return { ...state, refetch };
 }

@@ -360,6 +360,8 @@ export function AssetBreakdownTable({
         </p>
       )}
       <Sep24InteractiveModal
+        // Remount per transfer so a pending check cannot write into the next one.
+        key={session?.transactionId ?? "closed"}
         isOpen={session !== null}
         session={session}
         authToken={authToken}
