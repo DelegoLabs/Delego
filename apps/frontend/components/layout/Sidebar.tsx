@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { activeNavHref, navItems } from "./navItems";
+import { activeNavHref, navItems, merchantNavItems } from "./navItems";
 import { NavPendingBadge } from "./NavPendingBadge";
 import { useTour } from "../tour/TourProvider";
 import { useDataSaver } from "../../hooks/useDataSaver";
@@ -19,6 +19,9 @@ export function Sidebar() {
   const tApp = useTranslations("app");
   const { start } = useTour();
   const { reducedModeActive } = useDataSaver();
+
+  // Check if currently in merchant section
+  const isInMerchant = pathname.startsWith("/merchant");
 
   return (
     <aside className="sidebar" aria-label={t("primaryNavigation")}>
@@ -48,6 +51,35 @@ export function Sidebar() {
                   </span>
                   {t(item.labelKey)}
                   {item.badge === "pendingApprovals" && <NavPendingBadge />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Merchant Section */}
+      <nav style={{ marginTop: "1.5rem", paddingTop: "1rem", borderTop: "1px solid var(--color-border, #e5e7eb)" }}>
+        <p style={{ margin: "0 0.75rem 0.75rem", fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-muted, #6b7280)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          {t("merchantSection")}
+        </p>
+        <ul className="nav-list">
+          {merchantNavItems.map((item) => {
+            const isActive = item.href === activeNavHref(pathname, merchantNavItems);
+            const NavIcon = item.icon;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  prefetch={reducedModeActive ? false : true}
+                  className={`nav-link focus-visible-ring${isActive ? " active" : ""}`}
+                  aria-current={isActive ? "page" : undefined}
+                  data-nav={item.labelKey}
+                >
+                  <span className="nav-icon" aria-hidden="true">
+                    <NavIcon size={18} />
+                  </span>
+                  {t(item.labelKey)}
                 </Link>
               </li>
             );

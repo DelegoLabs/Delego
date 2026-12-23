@@ -27,10 +27,17 @@
     "analytics": "Analytik",
     "wallet": "Wallet",
     "settings": "Einstellungen",
+    "merchantDashboard": "Merchant Dashboard",
+    "merchantCatalog": "Katalog",
+    "merchantOrders": "Bestellungen",
+    "merchantInventory": "Bestand",
+    "merchantPayouts": "Auszahlungen",
+    "merchantSettings": "Einstellungen",
     "openMenu": "Navigationsmenü öffnen",
     "closeMenu": "Navigationsmenü schließen",
     "primaryNavigation": "Hauptnavigation",
-    "skipToContent": "Zum Hauptinhalt springen"
+    "skipToContent": "Zum Hauptinhalt springen",
+    "merchantSection": "Shop & Merchant"
   },
   "mobileBottomNav": {
     "ariaLabel": "Mobile Navigation",
@@ -667,6 +674,66 @@
         "done": "Fertig",
         "cancel": "Abbrechen"
       }
+    }
+  },
+  "merchant": {
+    "dashboard": {
+      "title": "Merchant Dashboard",
+      "description": "Übersicht über Katalogbestand, Bestellungen und Abrechnungen.",
+      "manualCatalog": "Katalog verwalten",
+      "viewOrders": "Bestellungen anzeigen",
+      "payoutsLink": "Auszahlungen",
+      "metrics": {
+        "products": "Katalogprodukte",
+        "productsHealthy": "Alle Bestandsstufen sind gesund",
+        "activeOrders": "Aktive Escrow-Bestellungen",
+        "activeOrdersDetail": "Warten auf Erfüllung oder Lieferbestätigung.",
+        "earnings": "Netto-Verdienste",
+        "earningsDetail": "Netto der Plattformgebühren über alle abgerechneten Auszahlungen hinweg."
+      }
+    },
+    "catalog": {
+      "title": "Katalog",
+      "filterButton": "Filter",
+      "emptyFiltered": "Keine Produkte entsprechen den aktuellen Filtern.",
+      "emptyState": "Noch keine Produkte.",
+      "selectAll": "Alle auf dieser Seite auswählen",
+      "bulkUpdate": "Massenupdate Stock/Preis ({count})",
+      "bulkUpdateDisabled": "Massenupdate Stock/Preis (0)",
+      "paginationPrevious": "Zurück",
+      "paginationNext": "Weiter",
+      "paginationLabel": "Seite {page} von {total}",
+      "sku": "SKU",
+      "stock": "Bestand",
+      "rating": "Bewertung",
+      "listed": "Aufgelistet",
+      "unlisted": "Nicht aufgelistet",
+      "importCsv": "CSV importieren"
+    },
+    "inventory": {
+      "title": "Bestand",
+      "description": "Verwalte Bestandsstufen und Produktverfügbarkeit."
+    },
+    "orders": {
+      "title": "Bestellungen",
+      "description": "Escrow-Bestellungen anzeigen und erfüllen.",
+      "emptyState": "Noch keine Bestellungen.",
+      "fulfillSelected": "Ausgewählte erfüllen"
+    },
+    "payouts": {
+      "title": "Auszahlungen",
+      "description": "Verfolge Abrechnungen und Verdienste.",
+      "emptyState": "Noch keine Auszahlungen.",
+      "netEarnings": "Netto-Verdienste"
+    },
+    "settings": {
+      "title": "Merchant-Einstellungen",
+      "description": "Verwalte dein Merchant-Profil und Einstellungen."
+    },
+    "alerts": {
+      "lowStock": "artikel {count, plural, one {# artikel mit niedrigem bestand/ausverkauft} other {# artikel mit niedrigem bestand/ausverkauft}}",
+      "lowStockWarning": "{count} artikel {count, plural, one {hat} other {haben}} niedrigen bestand oder sind ausverkauft.",
+      "quickRestock": "Schnelle aufstockung"
     }
   }
 }

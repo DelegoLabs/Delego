@@ -26,7 +26,13 @@ export interface NavItem {
     | "tracking"
     | "analytics"
     | "wallet"
-    | "settings";
+    | "settings"
+    | "merchantDashboard"
+    | "merchantCatalog"
+    | "merchantOrders"
+    | "merchantInventory"
+    | "merchantPayouts"
+    | "merchantSettings";
   href: string;
   /** Design-system icon rendered beside the label. */
   icon: IconComponent;
@@ -36,29 +42,46 @@ export interface NavItem {
    * conditional when the next one needs one.
    */
   badge?: "pendingApprovals";
+  /** Section group for organizing related nav items */
+  section?: "buyer" | "merchant";
 }
 
 /** Canonical navigation items for the main application shell. */
 export const navItems: NavItem[] = [
-  { labelKey: "dashboard", href: "/", icon: HomeIcon },
-  { labelKey: "delegations", href: "/delegations", icon: DelegationsIcon },
-  { labelKey: "orders", href: "/orders", icon: OrdersIcon },
-  { labelKey: "approvals", href: "/approvals", icon: ApprovalsIcon },
+  { labelKey: "dashboard", href: "/", icon: HomeIcon, section: "buyer" },
+  { labelKey: "delegations", href: "/delegations", icon: DelegationsIcon, section: "buyer" },
+  { labelKey: "orders", href: "/orders", icon: OrdersIcon, section: "buyer" },
+  { labelKey: "approvals", href: "/approvals", icon: ApprovalsIcon, section: "buyer" },
   {
     labelKey: "approvalsPending",
     href: "/approvals/pending",
     icon: ApprovalsPendingIcon,
     badge: "pendingApprovals",
+    section: "buyer",
   },
   {
     labelKey: "approvalsHistory",
     href: "/approvals/history",
     icon: ApprovalsHistoryIcon,
+    section: "buyer",
   },
-  { labelKey: "tracking", href: "/tracking", icon: TrackingIcon },
-  { labelKey: "analytics", href: "/analytics", icon: AnalyticsIcon },
-  { labelKey: "wallet", href: "/wallet", icon: WalletIcon },
-  { labelKey: "settings", href: "/settings", icon: SettingsIcon },
+  { labelKey: "tracking", href: "/tracking", icon: TrackingIcon, section: "buyer" },
+  { labelKey: "analytics", href: "/analytics", icon: AnalyticsIcon, section: "buyer" },
+  { labelKey: "wallet", href: "/wallet", icon: WalletIcon, section: "buyer" },
+  { labelKey: "settings", href: "/settings", icon: SettingsIcon, section: "buyer" },
+];
+
+/**
+ * Merchant mode navigation items. These are dynamically shown/hidden based on
+ * user role or mode switcher preference.
+ */
+export const merchantNavItems: NavItem[] = [
+  { labelKey: "merchantDashboard", href: "/merchant", icon: HomeIcon, section: "merchant" },
+  { labelKey: "merchantCatalog", href: "/merchant/catalog", icon: OrdersIcon, section: "merchant" },
+  { labelKey: "merchantOrders", href: "/merchant/orders", icon: OrdersIcon, section: "merchant" },
+  { labelKey: "merchantInventory", href: "/merchant/inventory", icon: OrdersIcon, section: "merchant" },
+  { labelKey: "merchantPayouts", href: "/merchant/payouts", icon: WalletIcon, section: "merchant" },
+  { labelKey: "merchantSettings", href: "/merchant/settings", icon: SettingsIcon, section: "merchant" },
 ];
 
 /**
