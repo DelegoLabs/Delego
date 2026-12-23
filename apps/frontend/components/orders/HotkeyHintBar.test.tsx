@@ -10,7 +10,7 @@ vi.mock("./UndoSnackbar", () => ({ UndoSnackbar: () => null }));
 const HINTS = { name: "Keyboard shortcut hints" };
 const DISMISS = { name: "Dismiss keyboard hints" };
 
-function renderList(queue: Order[]) {
+function renderList(queue: Order[], onOpenDrawer = vi.fn()) {
   render(
     <VirtualApprovalList
       queue={queue}
@@ -18,7 +18,7 @@ function renderList(queue: Order[]) {
       pendingOfflineIds={new Set()}
       onApprove={vi.fn()}
       onReject={vi.fn()}
-      onOpenDrawer={vi.fn()}
+      onOpenDrawer={onOpenDrawer}
       drawerOpen={false}
     />
   );
@@ -63,6 +63,22 @@ describe("approval queue keyboard hints (#1456)", () => {
     expect(
       screen.getByRole("dialog", { name: "Keyboard shortcuts" })
     ).toBeInTheDocument();
+  });
+
+  it("leaves Enter on its buttons to the button, not the queue", () => {
+    const onOpenDrawer = vi.fn();
+    renderList([ORDER], onOpenDrawer);
+    fireEvent.keyDown(document.body, { key: "j" });
+
+    for (const name of ["All shortcuts", "Dismiss keyboard hints"]) {
+      const button = screen.getByRole("button", { name });
+      // true means the default action (the button press) was not cancelled
+      expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(true);
+    }
+    expect(onOpenDrawer).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onOpenDrawer).toHaveBeenCalledWith("order_1");
   });
 
   it("is not shown when there is nothing to approve", () => {

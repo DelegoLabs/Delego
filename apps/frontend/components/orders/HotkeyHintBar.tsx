@@ -46,6 +46,8 @@ export function HotkeyHintBar({ onShowAll }: HotkeyHintBarProps) {
       className="hotkey-hint-bar"
       role="group"
       aria-label="Keyboard shortcut hints"
+      // Enter on these buttons presses the button, not the focused order.
+      data-keeps-enter
     >
       {HINTS.map((hint) => (
         <span key={hint.keys} className="hotkey-hint">
