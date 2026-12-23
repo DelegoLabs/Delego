@@ -4,6 +4,64 @@ import { useEffect, useRef, useState } from "react";
 import { computeCartSummary, type CartItem } from "../lib/cart";
 import { validatePromoCode, type AppliedPromoCode } from "../lib/promoCode";
 
+const PROMO_ERROR_STORAGE_KEY = "delego_cart_promo_error";
+
+interface PersistedPromoError {
+  merchantId: string;
+  itemsKey: string;
+  code: string;
+  message: string;
+}
+
+/** Saved promo-code errors expire so a failed code is not kept forever. */
+const PROMO_ERROR_TTL_MS = 24 * 60 * 60 * 1000;
+
+function readPersistedPromoError(): PersistedPromoError | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PROMO_ERROR_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof (parsed as PersistedPromoError).merchantId === "string" &&
+      typeof (parsed as PersistedPromoError).itemsKey === "string" &&
+      typeof (parsed as PersistedPromoError).code === "string" &&
+      typeof (parsed as PersistedPromoError).message === "string"
+    ) {
+      const record = parsed as PersistedPromoError & { savedAt?: unknown };
+      if (
+        typeof record.savedAt === "number" &&
+        Date.now() - record.savedAt > PROMO_ERROR_TTL_MS
+      ) {
+        window.localStorage.removeItem(PROMO_ERROR_STORAGE_KEY);
+        return null;
+      }
+      return record;
+    }
+  } catch {
+    // Ignore malformed or unavailable storage.
+  }
+  return null;
+}
+
+function writePersistedPromoError(value: PersistedPromoError | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) {
+      window.localStorage.setItem(
+        PROMO_ERROR_STORAGE_KEY,
+        JSON.stringify({ ...value, savedAt: Date.now() })
+      );
+    } else {
+      window.localStorage.removeItem(PROMO_ERROR_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
 /** Bind a validation result to the exact cart and merchant it was quoted for. */
 export function useCartPromoCode(items: CartItem[]) {
   const [code, setCode] = useState("");
@@ -16,6 +74,7 @@ export function useCartPromoCode(items: CartItem[]) {
   const merchantId = merchants.some(([id]) => id === selectedMerchant)
     ? selectedMerchant
     : (merchants[0]?.[0] ?? "");
+  const itemsKey = JSON.stringify(items);
   const key = JSON.stringify([merchantId, items]);
   const currentKey = useRef(key);
   currentKey.current = key;
@@ -35,7 +94,25 @@ export function useCartPromoCode(items: CartItem[]) {
     setPendingKey(null);
     setResult(null);
     setError(null);
+    // Restore the merchant selection and promo-code error persisted for this
+    // exact cart (e.g. after reload).
+    const persisted = readPersistedPromoError();
+    if (persisted && persisted.itemsKey === itemsKey) {
+      if (
+        merchants.some(([id]) => id === persisted.merchantId) &&
+        persisted.merchantId !== merchantId
+      ) {
+        setSelectedMerchant(persisted.merchantId);
+        return;
+      }
+      if (persisted.merchantId === merchantId) {
+        setCode(persisted.code);
+        setError({ key, message: persisted.message });
+      }
+    }
     return () => requestRef.current?.abort();
+    // `key` captures the cart + active merchant; other values are derived from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   function remove() {
@@ -44,6 +121,7 @@ export function useCartPromoCode(items: CartItem[]) {
     setPendingKey(null);
     setResult(null);
     setError(null);
+    writePersistedPromoError(null);
   }
 
   async function apply() {
@@ -76,6 +154,7 @@ export function useCartPromoCode(items: CartItem[]) {
         requestRef.current === controller
       ) {
         setResult({ key, promo: { merchantId, discount } });
+        writePersistedPromoError(null);
       }
     } catch (cause) {
       if (
@@ -83,12 +162,16 @@ export function useCartPromoCode(items: CartItem[]) {
         currentKey.current === key &&
         requestRef.current === controller
       ) {
-        setError({
-          key,
-          message:
-            cause instanceof Error && cause.name !== "TypeError"
-              ? cause.message
-              : "Unable to verify this coupon. Check your connection and try again.",
+        const message =
+          cause instanceof Error && cause.name !== "TypeError"
+            ? cause.message
+            : "Unable to verify this coupon. Check your connection and try again.";
+        setError({ key, message });
+        writePersistedPromoError({
+          merchantId,
+          itemsKey,
+          code: trimmed,
+          message,
         });
       }
     } finally {

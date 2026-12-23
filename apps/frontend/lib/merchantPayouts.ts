@@ -1,6 +1,6 @@
 import { env } from "./env";
 import { createRetryingFetch } from "./api";
-import { AssetRevenueBreakdown, Escrow } from "@delegolabs/types";
+import type { AssetRevenueBreakdown, Escrow } from "@delegolabs/types";
 
 export interface PayoutRecord {
   id: string;
@@ -17,9 +17,12 @@ export interface PayoutRecord {
 const retryingFetch = createRetryingFetch();
 
 export async function fetchMerchantPayouts(): Promise<PayoutRecord[]> {
-  const res = await retryingFetch(`${env.NEXT_PUBLIC_API_URL}/merchant/payouts`, {
-    credentials: "include",
-  });
+  const res = await retryingFetch(
+    `${env.NEXT_PUBLIC_API_URL}/merchant/payouts`,
+    {
+      credentials: "include",
+    }
+  );
   if (!res.ok) {
     throw new Error(`Failed to load payout history (${res.status}).`);
   }
@@ -36,7 +39,9 @@ export function totalNetEarningsStroops(payouts: PayoutRecord[]): bigint {
 
 export function stroopsToDisplay(stroops: bigint | string): string {
   const value = typeof stroops === "string" ? BigInt(stroops) : stroops;
-  return (Number(value) / 10_000_000).toLocaleString(undefined, { maximumFractionDigits: 7 });
+  return (Number(value) / 10_000_000).toLocaleString(undefined, {
+    maximumFractionDigits: 7,
+  });
 }
 
 export function getAssetSymbol(assetCode: string): string {
@@ -63,10 +68,13 @@ export function normalizeAssetCode(tokenOrAsset?: string): string {
 
 export function computeAssetRevenueBreakdowns(
   payouts: PayoutRecord[],
-  escrows: Escrow[]
+  escrows: Pick<Escrow, "amount" | "status" | "token">[]
 ): AssetRevenueBreakdown[] {
   const assetCodes = ["USDC", "EURC", "XLM"];
-  const stats: Record<string, { settled: bigint; pending: bigint; refunded: bigint }> = {
+  const stats: Record<
+    string,
+    { settled: bigint; pending: bigint; refunded: bigint }
+  > = {
     USDC: { settled: 0n, pending: 0n, refunded: 0n },
     EURC: { settled: 0n, pending: 0n, refunded: 0n },
     XLM: { settled: 0n, pending: 0n, refunded: 0n },
