@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@delegolabs/ui";
 import { useOrders } from "../../../hooks/useOrders";
 import { useDelegations } from "../../../hooks/useDelegations";
@@ -25,6 +26,17 @@ import { CopyViewLinkButton } from "../../../components/filters/CopyViewLinkButt
 
 const POLL_INTERVAL_MS = 15_000;
 
+/** Filter field → URL query param, used to apply a patch in one navigation. */
+const FILTER_QUERY_KEYS: ReadonlyArray<
+  [keyof ApprovalHistoryFilterValues, string]
+> = [
+  ["from", "from"],
+  ["to", "to"],
+  ["decision", "decision"],
+  ["agentId", "agent"],
+  ["delegationId", "delegation"],
+];
+
 /** Parse a `YYYY-MM-DD` filter value into a day-bound Date, or null. */
 function startOfDay(value: string): Date | null {
   if (!value) return null;
@@ -48,28 +60,31 @@ export default function ApprovalHistoryPage() {
     pollIntervalMs: POLL_INTERVAL_MS,
   });
   const { delegations } = useDelegations();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [from, setFrom] = useQueryParamState<string>({
+  const [from] = useQueryParamState<string>({
     key: "from",
     defaultValue: "",
     codec: stringParamCodec(),
   });
-  const [to, setTo] = useQueryParamState<string>({
+  const [to] = useQueryParamState<string>({
     key: "to",
     defaultValue: "",
     codec: stringParamCodec(),
   });
-  const [decision, setDecision] = useQueryParamState<string>({
+  const [decision] = useQueryParamState<string>({
     key: "decision",
     defaultValue: "",
     codec: stringParamCodec(),
   });
-  const [agentId, setAgentId] = useQueryParamState<string>({
+  const [agentId] = useQueryParamState<string>({
     key: "agent",
     defaultValue: "",
     codec: stringParamCodec(),
   });
-  const [delegationId, setDelegationId] = useQueryParamState<string>({
+  const [delegationId] = useQueryParamState<string>({
     key: "delegation",
     defaultValue: "",
     codec: stringParamCodec(),
@@ -120,13 +135,23 @@ export default function ApprovalHistoryPage() {
 
   const applyPatch = useCallback(
     (patch: Partial<ApprovalHistoryFilterValues>) => {
-      if (patch.from !== undefined) setFrom(patch.from);
-      if (patch.to !== undefined) setTo(patch.to);
-      if (patch.decision !== undefined) setDecision(patch.decision);
-      if (patch.agentId !== undefined) setAgentId(patch.agentId);
-      if (patch.delegationId !== undefined) setDelegationId(patch.delegationId);
+      // Build one URL from the current params rather than calling each
+      // useQueryParamState setter in turn: those share this render's
+      // searchParams, so the last push would drop earlier keys in the patch
+      // (e.g. a preset setting both `from` and `to`).
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [field, key] of FILTER_QUERY_KEYS) {
+        const value = patch[field];
+        if (value === undefined) continue;
+        if (value === "") params.delete(key);
+        else params.set(key, value);
+      }
+      const query = params.toString();
+      router.push(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
     },
-    [setFrom, setTo, setDecision, setAgentId, setDelegationId]
+    [pathname, router, searchParams]
   );
 
   const resetFilters = useCallback(() => {
