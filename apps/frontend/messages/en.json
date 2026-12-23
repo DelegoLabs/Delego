@@ -13,7 +13,12 @@
       "availableTitle": "Available offline",
       "checking": "Checking what's cached…",
       "empty": "Nothing cached yet — visit a page while online to save it here.",
-      "savedAt": "saved {time}"
+      "savedAt": "saved {time}",
+      "sizeSummary": "{count, plural, one {# cached page} other {# cached pages}} · {size} total",
+      "clearButton": "Clear cached pages",
+      "clearConfirm": "Clear all cached pages? You won't be able to read them offline until you visit them again.",
+      "clearing": "Clearing…",
+      "cleared": "Cached pages cleared."
     }
   },
   "mobileBottomNav": {

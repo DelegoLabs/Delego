@@ -13,7 +13,12 @@
       "availableTitle": "Offline verfügbar",
       "checking": "Prüfe, was zwischengespeichert ist…",
       "empty": "Noch nichts zwischengespeichert — besuche eine Seite, während du online bist, um sie hier zu speichern.",
-      "savedAt": "gespeichert am {time}"
+      "savedAt": "gespeichert am {time}",
+      "sizeSummary": "{count, plural, one {# zwischengespeicherte Seite} other {# zwischengespeicherte Seiten}} · {size} gesamt",
+      "clearButton": "Zwischengespeicherte Seiten löschen",
+      "clearConfirm": "Alle zwischengespeicherten Seiten löschen? Du kannst sie offline nicht mehr lesen, bis du sie erneut besuchst.",
+      "clearing": "Wird gelöscht…",
+      "cleared": "Zwischengespeicherte Seiten gelöscht."
     }
   },
   "nav": {
