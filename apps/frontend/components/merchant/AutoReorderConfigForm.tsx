@@ -9,9 +9,13 @@ import {
   validateAutoReorderConfig,
   pingSupplierEndpoint,
   maskAuthHeader,
+  loadLastSupplierPing,
+  saveLastSupplierPing,
   type AutoReorderConfig,
   type AutoReorderValidationErrors,
+  type SupplierPingRecord,
 } from "../../lib/autoReorder";
+import { SampleReorderPayloadPreview } from "./SampleReorderPayloadPreview";
 
 export interface AutoReorderConfigFormProps {
   initialConfig?: AutoReorderConfig;
@@ -35,6 +39,12 @@ export function AutoReorderConfigForm({
   const [pingStatus, setPingStatus] = useState<PingStatus>("idle");
   const [pingMessage, setPingMessage] = useState<string>("");
   const [saved, setSaved] = useState<boolean>(false);
+  const [lastPing, setLastPing] = useState<SupplierPingRecord | null>(null);
+
+  // Read in an effect, not during render, so server and client markup match.
+  useEffect(() => {
+    setLastPing(loadLastSupplierPing());
+  }, []);
 
   useEffect(() => {
     if (!initialConfig) {
@@ -132,6 +142,14 @@ export function AutoReorderConfigForm({
       : config.authHeaderMasked;
 
     const result = await pingSupplierEndpoint(targetUrl, authToSend);
+    const record: SupplierPingRecord = {
+      at: new Date().toISOString(),
+      ok: result.ok,
+      status: result.status,
+      message: result.message,
+    };
+    saveLastSupplierPing(record);
+    setLastPing(record);
     if (result.ok) {
       setPingStatus("success");
       setPingMessage(result.message || "Supplier endpoint reachable");
@@ -386,6 +404,8 @@ export function AutoReorderConfigForm({
             {pingStatus === "error" && <strong>✕ {pingMessage}</strong>}
           </div>
         )}
+
+        <SampleReorderPayloadPreview config={config} lastPing={lastPing} />
 
         {/* Buttons / Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.5rem" }}>

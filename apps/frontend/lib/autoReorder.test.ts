@@ -10,6 +10,11 @@ import {
   pingSupplierEndpoint,
   dispatchAutoReorderWebhook,
   triggerAutoReorderIfDepleted,
+  buildRestockWebhookPayload,
+  buildSampleRestockPayload,
+  loadLastSupplierPing,
+  saveLastSupplierPing,
+  AUTO_REORDER_LAST_PING_KEY,
   type AutoReorderConfig,
 } from "./autoReorder";
 
@@ -412,6 +417,88 @@ describe("autoReorder lib", () => {
       });
       expect(second.dispatched).toBe(false);
       expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("restock payload builders", () => {
+    const config = { reorderQuantity: 40, minimumThreshold: 3 };
+    const now = new Date("2025-06-01T08:30:00.000Z");
+
+    it("builds the dispatched payload with top-level and data fields", () => {
+      const payload = buildRestockWebhookPayload(
+        { sku: "SKU-1", currentStock: 2, productId: "p1", title: "Widget" },
+        config,
+        now
+      );
+
+      expect(payload).toEqual({
+        event: "inventory.depleted",
+        sku: "SKU-1",
+        quantity: 40,
+        currentStock: 2,
+        minimumThreshold: 3,
+        productId: "p1",
+        title: "Widget",
+        timestamp: "2025-06-01T08:30:00.000Z",
+        data: {
+          sku: "SKU-1",
+          quantity: 40,
+          currentStock: 2,
+          minimumThreshold: 3,
+          productId: "p1",
+        },
+      });
+    });
+
+    it("builds a sample at the point the webhook fires: stock equal to the threshold", () => {
+      const sample = buildSampleRestockPayload(config, now);
+
+      expect(sample.event).toBe("inventory.depleted");
+      expect(sample.quantity).toBe(40);
+      expect(sample.minimumThreshold).toBe(3);
+      expect(sample.currentStock).toBe(3);
+      expect(sample.data.currentStock).toBe(3);
+      expect(sample.sku).toBeTruthy();
+      expect(sample.productId).toBeTruthy();
+      expect(sample.title).toBeTruthy();
+    });
+
+    it("sample has exactly the same keys as a dispatched payload", () => {
+      const sample = buildSampleRestockPayload(config, now);
+      const real = buildRestockWebhookPayload(
+        { sku: "SKU-1", currentStock: 2, productId: "p1", title: "Widget" },
+        config,
+        now
+      );
+
+      expect(Object.keys(sample).sort()).toEqual(Object.keys(real).sort());
+      expect(Object.keys(sample.data).sort()).toEqual(Object.keys(real.data).sort());
+    });
+  });
+
+  describe("last supplier ping record", () => {
+    it("returns null when nothing has been pinged", () => {
+      expect(loadLastSupplierPing()).toBeNull();
+    });
+
+    it("round-trips a saved ping", () => {
+      const record = {
+        at: "2025-06-01T08:30:00.000Z",
+        ok: false,
+        status: 502,
+        message: "Endpoint responded with HTTP 502",
+      };
+      saveLastSupplierPing(record);
+
+      expect(loadLastSupplierPing()).toEqual(record);
+    });
+
+    it("ignores a corrupt or timestamp-less record", () => {
+      window.localStorage.setItem(AUTO_REORDER_LAST_PING_KEY, "not-json");
+      expect(loadLastSupplierPing()).toBeNull();
+
+      window.localStorage.setItem(AUTO_REORDER_LAST_PING_KEY, JSON.stringify({ ok: true }));
+      expect(loadLastSupplierPing()).toBeNull();
     });
   });
 });
