@@ -38,7 +38,7 @@ export function EscrowFilters({
       <div className="order-filters-row">
         <input
           type="search"
-          className="order-search"
+          className="order-search focus-visible-ring"
           placeholder={t("filters.searchPlaceholder")}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -52,17 +52,17 @@ export function EscrowFilters({
         <div className="order-status-chips">
           {ALL_STATUSES.map((status) => {
             const active = selectedStatuses.includes(status);
-            return (
-              <button
-                key={status}
-                type="button"
-                className={`order-chip${active ? " order-chip--active" : ""}`}
-                aria-pressed={active}
-                onClick={() => onToggleStatus(status)}
-              >
-                {t(`status.${status}`)}
-              </button>
-            );
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  className={`order-chip focus-visible-ring${active ? " order-chip--active" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => onToggleStatus(status)}
+                >
+                  {t(`status.${status}`)}
+                </button>
+              );
           })}
         </div>
       </fieldset>

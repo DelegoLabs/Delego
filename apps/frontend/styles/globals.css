@@ -1390,6 +1390,11 @@ body.font-sans-system {
   border-radius: 4px;
 }
 
+.focus-visible-ring:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 :focus:not(:focus-visible) {
   outline: none;
 }

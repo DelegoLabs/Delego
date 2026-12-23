@@ -46,7 +46,7 @@ export function OrderFilters({
       <div className="order-filters-row">
         <input
           type="search"
-          className="order-search"
+          className="order-search focus-visible-ring"
           placeholder="Search by order, merchant, or delegation ID"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -55,6 +55,7 @@ export function OrderFilters({
         <label className="order-sort">
           <span className="order-sort-label">Sort</span>
           <select
+            className="focus-visible-ring"
             value={sortValue}
             onChange={(e) => {
               const [field, direction] = e.target.value.split(":") as [
@@ -83,7 +84,7 @@ export function OrderFilters({
               <button
                 key={status}
                 type="button"
-                className={`order-chip${active ? " order-chip--active" : ""}`}
+                className={`order-chip focus-visible-ring${active ? " order-chip--active" : ""}`}
                 aria-pressed={active}
                 onClick={() => onToggleStatus(status)}
               >
