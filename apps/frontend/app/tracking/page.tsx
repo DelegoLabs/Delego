@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, EmptyState, TrackingIcon } from "@delegolabs/ui";
 import type { PackageTrackingInfo } from "@delegolabs/types";
 import { useOrders } from "../../hooks/useOrders";
-import { isTerminal } from "../../lib/orders";
+import { isDelayed, isTerminal } from "../../lib/orders";
 import { OrderTrackingCard } from "../../components/orders/OrderTrackingCard";
 
 /** How often to re-fetch orders for near-real-time status updates. */
@@ -51,6 +51,36 @@ export default function TrackingPage() {
   });
 
   const [showCompleted, setShowCompleted] = useState(false);
+  const [onlyDelayed, setOnlyDelayed] = useState(false);
+  const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(
+    Math.round(POLL_INTERVAL_MS / 1000)
+  );
+
+  useEffect(() => {
+    if (paused) return;
+
+    const updateCountdown = () => {
+      if (!lastUpdated) {
+        setSecondsUntilRefresh(Math.round(POLL_INTERVAL_MS / 1000));
+        return;
+      }
+      const elapsed = Date.now() - lastUpdated.getTime();
+      const remaining = POLL_INTERVAL_MS - (elapsed % POLL_INTERVAL_MS);
+      setSecondsUntilRefresh(Math.max(0, Math.ceil(remaining / 1000)));
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [paused, lastUpdated]);
+
+  const pollSeconds = POLL_INTERVAL_MS / 1000;
+  const countdownProgress = Math.min(
+    1,
+    Math.max(0, secondsUntilRefresh / pollSeconds)
+  );
+  const ringRadius = 8;
+  const ringCircumference = 2 * Math.PI * ringRadius;
 
   const carriers = useMemo(() => collectCarriers(orders), [orders]);
 
@@ -84,15 +114,20 @@ export default function TrackingPage() {
   }
 
   const { active, completed } = useMemo(() => {
+    const delayedFilter = (order: ReturnType<typeof useOrders>["orders"][number]) =>
+      !onlyDelayed || isDelayed(order);
     const active = orders
       .filter((order) => !isTerminal(order))
+      .filter(delayedFilter)
       .filter(matchesCarrierFilter);
-    const completed = orders
-      .filter((order) => isTerminal(order))
-      .filter(matchesCarrierFilter);
+    const completed = onlyDelayed
+      ? []
+      : orders
+          .filter((order) => isTerminal(order))
+          .filter(matchesCarrierFilter);
     return { active, completed };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders, selectedCarriers]);
+  }, [orders, selectedCarriers, onlyDelayed]);
 
   return (
     <div className="settings-page">
@@ -117,7 +152,64 @@ export default function TrackingPage() {
           </span>
         )}
 
+        {!paused && (
+          <span
+            className="tracking-refresh-countdown"
+            data-testid="refresh-countdown"
+            role="timer"
+            aria-label={t("refreshCountdownAriaLabel", {
+              seconds: secondsUntilRefresh,
+            })}
+            title={t("nextRefreshIn", { seconds: secondsUntilRefresh })}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              className="tracking-countdown-ring"
+            >
+              <circle
+                cx="10"
+                cy="10"
+                r={ringRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.2"
+                strokeWidth="2"
+              />
+              <circle
+                cx="10"
+                cy="10"
+                r={ringRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={
+                  ringCircumference * (1 - countdownProgress)
+                }
+                transform="rotate(-90 10 10)"
+              />
+            </svg>
+            <span aria-hidden="true" className="tracking-countdown-text">
+              {t("nextRefreshIn", { seconds: secondsUntilRefresh })}
+            </span>
+          </span>
+        )}
+
         <div className="tracking-toolbar-actions">
+          <button
+            type="button"
+            className={`tracking-carrier-chip${onlyDelayed ? " tracking-carrier-chip--active" : ""}`}
+            aria-pressed={onlyDelayed}
+            data-testid="delayed-filter-chip"
+            onClick={() => setOnlyDelayed((v) => !v)}
+          >
+            {t("onlyDelayed")}
+          </button>
+
           <Button
             variant="secondary"
             onClick={() => setPaused((v) => !v)}
@@ -195,22 +287,34 @@ export default function TrackingPage() {
         <EmptyState
           icon={<TrackingIcon size={28} />}
           title={
-            selectedCarriers.size > 0
-              ? "No in-flight orders match the selected carrier."
-              : t("empty")
+            onlyDelayed
+              ? t("delayedEmpty")
+              : selectedCarriers.size > 0
+                ? "No in-flight orders match the selected carrier."
+                : t("empty")
           }
           description={
-            selectedCarriers.size > 0
-              ? "Try a different carrier or clear the filter."
-              : "In-flight orders will appear here as they move through delivery."
+            onlyDelayed
+              ? "Turn off the delayed filter to see all in-flight orders."
+              : selectedCarriers.size > 0
+                ? "Try a different carrier or clear the filter."
+                : "In-flight orders will appear here as they move through delivery."
           }
           primaryAction={
-            selectedCarriers.size > 0
+            onlyDelayed
               ? {
-                  label: "Clear filter",
-                  onClick: () => setSelectedCarriers(new Set()),
+                  label: "Show all orders",
+                  onClick: () => {
+                    setOnlyDelayed(false);
+                    setSelectedCarriers(new Set());
+                  },
                 }
-              : { label: "View all orders", href: "/orders" }
+              : selectedCarriers.size > 0
+                ? {
+                    label: "Clear filter",
+                    onClick: () => setSelectedCarriers(new Set()),
+                  }
+                : { label: "View all orders", href: "/orders" }
           }
         />
       ) : (

@@ -461,6 +461,10 @@
     "empty": "No orders are currently in flight.",
     "showCompleted": "Show completed ({count})",
     "hideCompleted": "Hide completed ({count})",
+    "nextRefreshIn": "Next refresh in {seconds}s",
+    "refreshCountdownAriaLabel": "Next refresh in {seconds} seconds",
+    "onlyDelayed": "Only show delayed",
+    "delayedEmpty": "No delayed or exception shipments.",
     "card": {
       "orderTitle": "Order {orderId}",
       "orderAriaLabel": "Tracking for order {orderId}",

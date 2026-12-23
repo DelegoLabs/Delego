@@ -461,6 +461,10 @@
     "empty": "Derzeit sind keine Bestellungen unterwegs.",
     "showCompleted": "Abgeschlossene anzeigen ({count})",
     "hideCompleted": "Abgeschlossene ausblenden ({count})",
+    "nextRefreshIn": "Nächste Aktualisierung in {seconds}s",
+    "refreshCountdownAriaLabel": "Nächste Aktualisierung in {seconds} Sekunden",
+    "onlyDelayed": "Nur verspätete anzeigen",
+    "delayedEmpty": "Keine verspäteten oder fehlerhaften Sendungen.",
     "card": {
       "orderTitle": "Bestellung {orderId}",
       "orderAriaLabel": "Sendungsverfolgung für Bestellung {orderId}",

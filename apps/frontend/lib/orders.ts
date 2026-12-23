@@ -58,6 +58,24 @@ export function isTerminal(order: Order): boolean {
 }
 
 /**
+ * True when an in-flight order is delayed or in exception:
+ * - any package is in the "exception" tracking state, or
+ * - a package's estimated delivery date has passed while it is not delivered.
+ * Terminal orders are never considered delayed.
+ */
+export function isDelayed(order: Order, now: number = Date.now()): boolean {
+  if (isTerminal(order)) return false;
+  const packages = order.packages ?? [];
+  return packages.some((pkg) => {
+    if (pkg.status === "exception") return true;
+    if (pkg.status === "delivered") return false;
+    if (!pkg.estimatedDelivery) return false;
+    const eta = new Date(pkg.estimatedDelivery).getTime();
+    return Number.isFinite(eta) && eta < now;
+  });
+}
+
+/**
  * Zero-based index of a status within the happy-path lifecycle, or -1 for
  * off-path states (cancelled, disputed). Used to render progress timelines.
  */
