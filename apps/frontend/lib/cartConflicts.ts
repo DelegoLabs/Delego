@@ -13,7 +13,7 @@
  * private mode) the in-memory cart items are used instead.
  */
 
-import { isCartItem, type CartItem } from "./cart";
+import { cartItemKey, isCartItem, type CartItem } from "./cart";
 import { fetchStorefront } from "./storefront";
 import { availableToSell } from "./stockDepletion";
 
@@ -56,7 +56,7 @@ export function detectCartConflicts(
   const conflicts: CartConflictItem[] = [];
 
   for (const item of cached) {
-    const live = byId.get(item.productId);
+    const live = byId.get(cartItemKey(item));
     const availableStock = live ? Math.max(0, live.availableStock) : 0;
     const serverPriceStroops = live?.priceStroops ?? item.priceStroops;
 
@@ -71,7 +71,7 @@ export function detectCartConflicts(
 
     if (conflictType) {
       conflicts.push({
-        productId: item.productId,
+        productId: cartItemKey(item),
         title: item.title,
         cachedPriceStroops: item.priceStroops,
         serverPriceStroops,
@@ -105,10 +105,10 @@ export function applyConflictResolution(
   resolution: CartConflictResolution
 ): CartItem[] {
   if (resolution === "remove" || conflict.conflictType === "out_of_stock") {
-    return items.filter((i) => i.productId !== conflict.productId);
+    return items.filter((i) => cartItemKey(i) !== conflict.productId);
   }
   return items.map((i) => {
-    if (i.productId !== conflict.productId) return i;
+    if (cartItemKey(i) !== conflict.productId) return i;
     return {
       ...i,
       priceStroops: conflict.serverPriceStroops,
@@ -140,6 +140,13 @@ export async function fetchServerCartSnapshot(
     }
     for (const product of storefront.products) {
       if (!product.active) continue;
+      for (const variant of product.variants ?? []) {
+        snapshots.push({
+          productId: cartItemKey({ productId: product.id, variantSku: variant.sku }),
+          priceStroops: variant.priceStroops,
+          availableStock: Math.min(variant.stockCount, product.stock ? availableToSell(product.stock) : Number.MAX_SAFE_INTEGER),
+        });
+      }
       snapshots.push({
         productId: product.id,
         priceStroops: product.priceStroops,

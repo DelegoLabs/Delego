@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Escrow } from "@delegolabs/types";
 import { StickyActionBar } from "./StickyActionBar";
@@ -39,6 +39,29 @@ describe("StickyActionBar", () => {
   it("renders nothing when nothing is selected", () => {
     const { container } = render(<StickyActionBar selected={[]} onClearSelection={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders the supplied quick actions in detail mode", () => {
+    render(
+      <StickyActionBar
+        variant="detail"
+        ariaLabel="Escrow quick actions"
+        selected={[makeEscrow()]}
+        onClearSelection={vi.fn()}
+      >
+        <button type="button">Release</button>
+        <button type="button">Open dispute</button>
+        <button type="button" disabled>
+          Claim refund
+        </button>
+      </StickyActionBar>
+    );
+
+    const toolbar = screen.getByRole("toolbar", { name: "Escrow quick actions" });
+    expect(toolbar).toHaveClass("escrow-detail-action-bar");
+    expect(within(toolbar).getByRole("button", { name: "Release" })).toBeEnabled();
+    expect(within(toolbar).getByRole("button", { name: "Open dispute" })).toBeEnabled();
+    expect(within(toolbar).getByRole("button", { name: "Claim refund" })).toBeDisabled();
   });
 
   it("shows the selected count and release-eligible count", () => {

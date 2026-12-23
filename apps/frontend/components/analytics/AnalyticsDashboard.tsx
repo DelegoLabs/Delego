@@ -30,6 +30,8 @@ import { downloadCsv } from "../../lib/csv";
 const OVERVIEW_MIN_HEIGHT = "12rem";
 const CHART_MIN_HEIGHT = "20rem";
 const TABLE_MIN_HEIGHT = "16rem";
+const SAMPLE_ORDERS_RESOURCE = Promise.resolve(SAMPLE_ANALYTICS_ORDERS);
+const SAMPLE_DELEGATIONS_RESOURCE = Promise.resolve(SAMPLE_ANALYTICS_DELEGATIONS);
 
 function asBigInt(value: bigint | string | number): bigint {
   if (typeof value === "bigint") return value;
@@ -47,7 +49,10 @@ function loadDelegations(): Promise<Delegation[]> {
 function loadOrders(): Promise<Order[]> {
   return getResource("analytics:orders", async () => {
     const res = (await api.getOrders()) as ListOrdersResponse;
-    if (!Array.isArray(res.data)) return [];
+    if (res.error) throw new Error(res.error.message);
+    if (!Array.isArray(res.data)) {
+      throw new Error("Analytics orders returned an invalid response.");
+    }
     return adaptOrders(res.data);
   });
 }
@@ -78,21 +83,29 @@ function overviewFrom(delegations: Delegation[]): SpendingOverviewType {
   };
 }
 
-function OverviewWidget() {
-  const delegations = use(loadDelegations());
-  return <SpendingOverview overview={overviewFrom(delegations)} />;
+function OverviewWidget({ preview }: { preview: boolean }) {
+  const delegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
+  return (
+    <SpendingOverview
+      overview={overviewFrom(delegations)}
+    />
+  );
 }
 
 function ChartWidget({
   range,
   locale,
   onRangeChange,
+  preview,
 }: {
   range: AnalyticsRange;
   locale: string;
   onRangeChange: (range: AnalyticsRange) => void;
+  preview: boolean;
 }) {
-  const orders = use(loadOrders());
+  const orders = use(preview ? SAMPLE_ORDERS_RESOURCE : loadOrders());
   const buckets = useMemo(
     () => spendByRange(orders, range, { locale }),
     [orders, range, locale]
@@ -109,11 +122,13 @@ function ChartWidget({
   );
 }
 
-function ComparisonWidget() {
-  const delegations = use(loadDelegations());
+function ComparisonWidget({ preview }: { preview: boolean }) {
+  const displayedDelegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
   return (
     <Card title="Delegation Comparison">
-      {delegations.length === 0 ? (
+      {displayedDelegations.length === 0 ? (
         <p>No delegations to compare.</p>
       ) : (
         <div className="comparison-table-wrapper">
@@ -128,7 +143,7 @@ function ComparisonWidget() {
               </tr>
             </thead>
             <tbody>
-              {delegations.map((del) => (
+              {displayedDelegations.map((del) => (
                 <tr key={del.id}>
                   <td>{del.agentId}</td>
                   <td>
@@ -160,15 +175,17 @@ function ComparisonWidget() {
   );
 }
 
-function UtilizationWidget() {
-  const delegations = use(loadDelegations());
+function UtilizationWidget({ preview }: { preview: boolean }) {
+  const displayedDelegations = use(
+    preview ? SAMPLE_DELEGATIONS_RESOURCE : loadDelegations()
+  );
   return (
     <Card title="Spending Utilization">
-      {delegations.length === 0 ? (
+      {displayedDelegations.length === 0 ? (
         <p>No spending data to display.</p>
       ) : (
         <div className="utilization-bars">
-          {delegations.map((del) => {
+          {displayedDelegations.map((del) => {
             const maxTotal = asBigInt(del.policy.maxTotal);
             const maxPer = asBigInt(del.policy.maxPerTransaction);
             const utilization =
@@ -278,6 +295,8 @@ export function AnalyticsDashboard({
   cachedAt = null,
   ttlMs,
 }: AnalyticsDashboardProps) {
+  const [preview, setPreview] = useState(false);
+
   return (
     <div className="analytics-dashboard">
       <WidgetBoundary name="Analytics export" minHeight="3rem">
@@ -292,11 +311,15 @@ export function AnalyticsDashboard({
         cachedAt={cachedAt}
         ttlMs={ttlMs}
       />
+      <WidgetBoundary name="Analytics empty state" minHeight="6rem">
+        <AnalyticsEmptyState preview={preview} onPreviewChange={setPreview} />
+      </WidgetBoundary>
       <WidgetBoundary name="Spending by category" minHeight={CHART_MIN_HEIGHT}>
         <SpendingByCategoryCard
           range={spendingCategoryRange}
           onRangeChange={onSpendingCategoryRangeChange}
           locale={locale}
+          preview={preview}
         />
       </WidgetBoundary>
       <WidgetBoundary name="Spending over time" minHeight={CHART_MIN_HEIGHT}>
@@ -304,16 +327,17 @@ export function AnalyticsDashboard({
           range={range}
           locale={locale}
           onRangeChange={onRangeChange}
+          preview={preview}
         />
       </WidgetBoundary>
       <WidgetBoundary name="Spending overview" minHeight={OVERVIEW_MIN_HEIGHT}>
-        <OverviewWidget />
+        <OverviewWidget preview={preview} />
       </WidgetBoundary>
       <WidgetBoundary name="Delegation comparison" minHeight={TABLE_MIN_HEIGHT}>
-        <ComparisonWidget />
+        <ComparisonWidget preview={preview} />
       </WidgetBoundary>
       <WidgetBoundary name="Spending utilization" minHeight={TABLE_MIN_HEIGHT}>
-        <UtilizationWidget />
+        <UtilizationWidget preview={preview} />
       </WidgetBoundary>
     </div>
   );

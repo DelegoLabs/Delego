@@ -38,13 +38,15 @@ export default function PendingApprovalsPage() {
   const pending = useMemo(() => activePendingApprovals(items, now), [items, now]);
   const pendingValue = useMemo(() => totalPendingAmountStroops(pending), [pending]);
 
-  const handleSign = async (orderId: string) => {
+  const handleSign = async (orderId: string, options: { silent?: boolean } = {}) => {
     const ok = await sign(orderId);
-    announce(
-      ok
-        ? `Signed ${orderId}. Your signature was added.`
-        : `Failed to sign ${orderId}.`
-    );
+    if (!options.silent) {
+      announce(
+        ok
+          ? `Signed ${orderId}. Your signature was added.`
+          : `Failed to sign ${orderId}.`
+      );
+    }
     if (!ok) {
       // Surface the failure inline on the row that produced it.
       throw new Error("Signing failed. Please try again.");

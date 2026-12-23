@@ -25,6 +25,7 @@ import {
 } from "react";
 import {
   computeCartSummary,
+  cartItemKey,
   isCartItem,
   readCartFromStorage,
   writeCartToStorage,
@@ -95,7 +96,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 
     case "ADD_ITEM": {
       const existing = state.items.find(
-        (i) => i.productId === action.item.productId
+        (i) => cartItemKey(i) === cartItemKey(action.item)
       );
       if (existing) {
         // Increment quantity up to maxStock
@@ -106,7 +107,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         return {
           ...state,
           items: state.items.map((i) =>
-            i.productId === action.item.productId
+            cartItemKey(i) === cartItemKey(action.item)
               ? {
                   ...i,
                   quantity: next,
@@ -126,20 +127,20 @@ function cartReducer(state: CartState, action: CartAction): CartState {
     case "REMOVE_ITEM":
       return {
         ...state,
-        items: state.items.filter((i) => i.productId !== action.productId),
+        items: state.items.filter((i) => cartItemKey(i) !== action.productId),
       };
 
     case "SET_QUANTITY": {
       if (action.quantity <= 0) {
         return {
           ...state,
-          items: state.items.filter((i) => i.productId !== action.productId),
+          items: state.items.filter((i) => cartItemKey(i) !== action.productId),
         };
       }
       return {
         ...state,
         items: state.items.map((i) => {
-          if (i.productId !== action.productId) return i;
+          if (cartItemKey(i) !== action.productId) return i;
           return { ...i, quantity: Math.min(action.quantity, i.maxStock) };
         }),
       };
@@ -329,11 +330,11 @@ export function CartProvider({
     try {
       // Compare what was cached on this device (IndexedDB), limited to lines
       // still in the cart; fall back to in-memory items without IDB.
-      const inCart = new Set(current.map((i) => i.productId));
+      const inCart = new Set(current.map(cartItemKey));
       await pendingSnapshotRef.current;
       const snapshot = await loadCartSnapshot();
       const cached =
-        snapshot?.filter((i) => inCart.has(i.productId)) ?? current;
+        snapshot?.filter((i) => inCart.has(cartItemKey(i))) ?? current;
       const server = await fetchServerSnapshotRef.current(cached);
       const conflicts = detectCartConflicts(cached, server);
       dispatch({ type: "SET_CONFLICTS", conflicts });
@@ -374,7 +375,7 @@ export function CartProvider({
   const conflicts = useMemo(
     () =>
       state.conflicts.filter((c) =>
-        state.items.some((i) => i.productId === c.productId)
+        state.items.some((i) => cartItemKey(i) === c.productId)
       ),
     [state.conflicts, state.items]
   );

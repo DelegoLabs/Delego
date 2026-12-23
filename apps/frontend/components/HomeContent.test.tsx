@@ -49,6 +49,8 @@ function setup(onConfirmRevokeAll: () => Promise<void> = async () => {}) {
     pendingIds: new Set(),
     pendingOfflineIds: new Set(),
     conflictMutations: [],
+    findDelegationById: () => undefined,
+    activeDelegations: [],
     refresh: async () => {},
     createDelegation: async () => null,
     updateDelegation: async () => null,

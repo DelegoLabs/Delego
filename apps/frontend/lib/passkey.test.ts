@@ -4,6 +4,7 @@ import {
   verifyWebAuthnOrigin,
   createPasskeyCredential,
   isWebAuthnSupported,
+  isPlatformAuthenticatorAvailable,
   credentialToRegistrationResult,
   type WebAuthnClientOptions,
   type PasskeyCredential,
@@ -175,6 +176,69 @@ describe("Browser compatibility detection (isWebAuthnSupported)", () => {
     });
 
     expect(isWebAuthnSupported()).toBe(false);
+  });
+});
+
+describe("Platform authenticator detection (isPlatformAuthenticatorAvailable)", () => {
+  const originalWindow = globalThis.window;
+
+  afterEach(() => {
+    Object.defineProperty(global, "window", {
+      configurable: true,
+      writable: true,
+      value: originalWindow,
+    });
+    vi.restoreAllMocks();
+  });
+
+  function stubWindow(value: unknown) {
+    Object.defineProperty(global, "window", {
+      configurable: true,
+      writable: true,
+      value,
+    });
+  }
+
+  it("returns false when window is undefined (SSR context)", async () => {
+    stubWindow(undefined);
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(false);
+  });
+
+  it("returns false when PublicKeyCredential is missing", async () => {
+    stubWindow({});
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(false);
+  });
+
+  it("returns false when the platform authenticator check is not implemented", async () => {
+    stubWindow({ PublicKeyCredential: function () {} });
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(false);
+  });
+
+  it("returns true when a platform authenticator is available", async () => {
+    stubWindow({
+      PublicKeyCredential: {
+        isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(true),
+      },
+    });
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(true);
+  });
+
+  it("returns false when no platform authenticator is available", async () => {
+    stubWindow({
+      PublicKeyCredential: {
+        isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(false),
+      },
+    });
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(false);
+  });
+
+  it("returns false when the platform authenticator check rejects", async () => {
+    stubWindow({
+      PublicKeyCredential: {
+        isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.reject(new Error("boom")),
+      },
+    });
+    await expect(isPlatformAuthenticatorAvailable()).resolves.toBe(false);
   });
 });
 

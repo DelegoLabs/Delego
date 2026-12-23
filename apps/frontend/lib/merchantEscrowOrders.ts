@@ -27,10 +27,15 @@ const retryingFetch = createRetryingFetch();
  * the REST endpoint directly (see `submitShipment` in `lib/shipments.ts` for
  * the same pattern and its auth caveat).
  */
-export async function fetchMerchantEscrowOrders(): Promise<MerchantEscrowOrder[]> {
-  const res = await retryingFetch(`${env.NEXT_PUBLIC_API_URL}/merchant/orders`, {
-    credentials: "include",
-  });
+export async function fetchMerchantEscrowOrders(): Promise<
+  MerchantEscrowOrder[]
+> {
+  const res = await retryingFetch(
+    `${env.NEXT_PUBLIC_API_URL}/merchant/orders`,
+    {
+      credentials: "include",
+    }
+  );
   if (!res.ok) {
     throw new Error(`Failed to load merchant orders (${res.status}).`);
   }
@@ -59,13 +64,47 @@ export interface PayoutProjection {
   projectedNetPayout: bigint;
 }
 
+export function computePayoutProjectionsByAsset(
+  orders: MerchantEscrowOrder[]
+): Map<string, PayoutProjection> {
+  const totals = new Map<string, bigint>();
+  for (const order of orders) {
+    if (order.status === "released") continue;
+    const assetCode = order.currency.toUpperCase();
+    totals.set(
+      assetCode,
+      (totals.get(assetCode) ?? 0n) + BigInt(order.amountStroops)
+    );
+  }
+
+  return new Map(
+    Array.from(totals, ([assetCode, pendingGrossStroops]) => {
+      const estimatedPlatformFees =
+        (pendingGrossStroops * PLATFORM_FEE_BPS) / 10000n;
+      return [
+        assetCode,
+        {
+          pendingGrossStroops,
+          estimatedPlatformFees,
+          projectedNetPayout: pendingGrossStroops - estimatedPlatformFees,
+        },
+      ];
+    })
+  );
+}
+
 export const PLATFORM_FEE_BPS = 100n;
 
-export function computePayoutProjections(orders: MerchantEscrowOrder[]): PayoutProjection {
+export function computePayoutProjections(
+  orders: MerchantEscrowOrder[]
+): PayoutProjection {
   const activeOrders = orders.filter((o) => o.status !== "released");
-  const pendingGrossStroops = activeOrders.reduce((sum, o) => sum + BigInt(o.amountStroops), 0n);
-  const estimatedPlatformFees = (pendingGrossStroops * PLATFORM_FEE_BPS) / 10000n;
+  const pendingGrossStroops = activeOrders.reduce(
+    (sum, o) => sum + BigInt(o.amountStroops),
+    0n
+  );
+  const estimatedPlatformFees =
+    (pendingGrossStroops * PLATFORM_FEE_BPS) / 10000n;
   const projectedNetPayout = pendingGrossStroops - estimatedPlatformFees;
   return { pendingGrossStroops, estimatedPlatformFees, projectedNetPayout };
 }
-

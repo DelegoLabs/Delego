@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
-import type { CartItem } from "./cart";
+import { describe, expect, it, vi } from "vitest";
+import * as storefrontApi from "./storefront";
+import { cartItemKey, type CartItem } from "./cart";
 import {
   applyConflictResolution,
   detectCartConflicts,
+  fetchServerCartSnapshot,
   loadCartSnapshot,
   saveCartSnapshot,
   type ServerProductSnapshot,
@@ -27,6 +29,33 @@ function live(overrides: Partial<ServerProductSnapshot> = {}): ServerProductSnap
 }
 
 describe("detectCartConflicts", () => {
+  it("fetches each selected SKU's live price and stock rather than the parent default", async () => {
+    const storefront = storefrontApi.parseStorefront({
+      storeName: "Merchant", stellarAddress: "GDEST", products: [{
+        id: "p1", name: "Widget", priceStroops: "10000000", active: true,
+        variants: [{ sku: "RED", attributes: { Color: "Red" }, priceStroops: "20000000", stockCount: 3 }],
+      }],
+    }, "m1");
+    const fetch = vi.spyOn(storefrontApi, "fetchStorefront").mockResolvedValue(storefront);
+    try {
+      const red = item({ variantSku: "RED", priceStroops: "20000000" });
+      const snapshot = await fetchServerCartSnapshot([red]);
+      expect(snapshot).toContainEqual({ productId: cartItemKey(red), priceStroops: "20000000", availableStock: 3 });
+      expect(detectCartConflicts([red], snapshot)).toEqual([]);
+    } finally { fetch.mockRestore(); }
+  });
+  it("reconciles and removes only the affected SKU of a parent product", () => {
+    const red = item({ variantSku: "RED" });
+    const blue = item({ variantSku: "BLUE" });
+    const conflicts = detectCartConflicts([red, blue], [
+      live({ productId: cartItemKey(red), priceStroops: "20000000" }),
+      live({ productId: cartItemKey(blue) }),
+    ]);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].productId).toBe(cartItemKey(red));
+    expect(applyConflictResolution([red, blue], conflicts[0], "remove")).toEqual([blue]);
+    expect(applyConflictResolution([red, blue], conflicts[0], "accept")[0].priceStroops).toBe("20000000");
+  });
   it("reports nothing when the server agrees with the cache", () => {
     expect(detectCartConflicts([item()], [live()])).toEqual([]);
   });

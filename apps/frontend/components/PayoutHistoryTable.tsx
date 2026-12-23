@@ -142,9 +142,9 @@ export function PayoutHistoryTable({
           {rows.length === 0 ? "No payouts yet." : "No payouts in this date range."}
         </p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-scroll-shadow" style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
-            <thead>
+            <thead className="sticky-table-header">
               <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e7eb" }}>
                 <th scope="col" style={cell}>Payout</th>
                 <th scope="col" style={cell}>Order</th>

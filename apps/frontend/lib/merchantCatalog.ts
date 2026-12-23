@@ -64,6 +64,31 @@ export async function setProductListed(productId: string, isListed: boolean): Pr
   }
 }
 
+/** Fields a merchant may update in bulk. Only supplied keys are sent. */
+export interface MerchantProductPatch {
+  priceStroops?: string;
+  stockQuantity?: number;
+}
+
+/**
+ * Applies a partial update to a single product. Unspecified fields are left
+ * untouched so bulk edits never clobber data the merchant did not change.
+ */
+export async function updateMerchantProduct(
+  productId: string,
+  patch: MerchantProductPatch
+): Promise<void> {
+  const res = await retryingFetch(`${env.NEXT_PUBLIC_API_URL}/merchant/products/${productId}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update product (${res.status}).`);
+  }
+}
+
 export function priceDisplay(product: MerchantProduct): string {
   const value = Number(BigInt(product.priceStroops)) / 10_000_000;
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${product.assetCode}`;

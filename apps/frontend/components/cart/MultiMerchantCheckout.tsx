@@ -15,10 +15,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   allConfirmed,
+  computeMerchantFees,
   partitionCartByMerchant,
+  type BatchFeeBreakdown,
   type EscrowStatus,
   type MerchantCartPartition,
 } from "../../lib/cartPartition";
+import { cartItemKey } from "../../lib/cart";
+import type { TreasuryFeeConfig } from "../../lib/escrowFees";
 import { useCart } from "../../hooks/useCart";
 import type { AppliedPromoCode } from "../../lib/promoCode";
 import { PriceDisplay } from "../storefront/PriceDisplay";
@@ -26,6 +30,11 @@ import { PriceDisplay } from "../storefront/PriceDisplay";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Default platform escrow fee (1%), used when no fee config is supplied. */
+const DEFAULT_FEE_TREASURIES: TreasuryFeeConfig[] = [
+  { address: "", label: "Platform fee", bps: 100 },
+];
 
 const STROOPS_PER_XLM = 10_000_000n;
 
@@ -40,7 +49,7 @@ function formatStroops(stroops: string): string {
 
 const STATUS_LABEL: Record<EscrowStatus, string> = {
   pending: "Pending",
-  authorizing: "Awaiting signature…",
+  authorizing: "Awaiting Signature",
   confirmed: "Confirmed",
   failed: "Failed",
 };
@@ -137,6 +146,48 @@ function StepIndicator({ partitions, activeIndex }: StepIndicatorProps) {
         })}
       </ol>
 
+      {/* Per-batch status labels */}
+      <ol
+        style={{
+          display: "flex",
+          gap: "0.5rem",
+          listStyle: "none",
+          margin: "0.5rem 0 0",
+          padding: 0,
+        }}
+      >
+        {partitions.map((partition) => (
+          <li
+            key={partition.merchantId}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              textAlign: "center",
+              fontSize: "0.75rem",
+            }}
+          >
+            <span
+              data-testid={`step-merchant-${partition.merchantId}`}
+              style={{
+                display: "block",
+                fontWeight: 600,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {partition.merchantName}
+            </span>
+            <span
+              data-testid={`step-status-${partition.merchantId}`}
+              style={{ color: STATUS_COLOR[partition.escrowStatus], fontWeight: 600 }}
+            >
+              {STATUS_LABEL[partition.escrowStatus]}
+            </span>
+          </li>
+        ))}
+      </ol>
+
       {/* Active step label */}
       {activeIndex >= 0 && activeIndex < partitions.length && (
         <p
@@ -150,6 +201,8 @@ function StepIndicator({ partitions, activeIndex }: StepIndicatorProps) {
         >
           Step {activeIndex + 1} of {partitions.length}:{" "}
           <strong>{partitions[activeIndex].merchantName}</strong>
+          {" — "}
+          {STATUS_LABEL[partitions[activeIndex].escrowStatus]}
         </p>
       )}
     </nav>
@@ -167,6 +220,11 @@ interface PartitionCardProps {
   onAuthorize: (index: number) => void;
   onRetry: (index: number) => void;
   disabled: boolean;
+  fee?: {
+    feeStroops: string | null;
+    netStroops: string | null;
+    bps?: number;
+  };
 }
 
 function PartitionCard({
@@ -176,6 +234,7 @@ function PartitionCard({
   onAuthorize,
   onRetry,
   disabled,
+  fee,
 }: PartitionCardProps) {
   const { escrowStatus } = partition;
   const isAuthorizing = escrowStatus === "authorizing";
@@ -235,7 +294,7 @@ function PartitionCard({
       {/* Item breakdown */}
       <ul style={{ margin: 0, padding: "0 0 0 1rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
         {partition.items.map((item) => (
-          <li key={item.productId} style={{ fontSize: "0.8125rem", color: "#374151" }}>
+          <li key={cartItemKey(item)} style={{ fontSize: "0.8125rem", color: "#374151" }}>
             {item.title}{" "}
             <span style={{ color: "#6b7280" }}>
               × {item.quantity} —{" "}
@@ -247,20 +306,56 @@ function PartitionCard({
         ))}
       </ul>
 
-      {/* Subtotal row */}
+      {/* Subtotal + fee breakdown */}
       <div
+        data-testid={`partition-fee-${partition.merchantId}`}
         style={{
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          flexDirection: "column",
+          gap: "0.25rem",
           paddingTop: "0.5rem",
           borderTop: "1px solid #f3f4f6",
         }}
       >
-        <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>Subtotal</span>
-        <span style={{ fontSize: "0.9375rem", fontWeight: 700 }}>
-          <PriceDisplay stroops={partition.subtotalStroops} />
-        </span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>Subtotal</span>
+          <span style={{ fontSize: "0.9375rem", fontWeight: 700 }}>
+            <PriceDisplay stroops={partition.subtotalStroops} />
+          </span>
+        </div>
+
+        {fee && (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "0.8125rem", color: "#4b5563" }}>
+                Escrow fee
+                {fee.bps !== undefined && (
+                  <span style={{ color: "#6b7280" }}>
+                    {" "}
+                    ({parseFloat((fee.bps / 100).toFixed(2))}%)
+                  </span>
+                )}
+              </span>
+              <span
+                data-testid={`partition-fee-amount-${partition.merchantId}`}
+                style={{ fontSize: "0.8125rem", fontWeight: 600 }}
+              >
+                {fee.feeStroops === null ? "—" : <PriceDisplay stroops={fee.feeStroops} />}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "0.8125rem", color: "#4b5563" }}>
+                Merchant receives
+              </span>
+              <span
+                data-testid={`partition-net-amount-${partition.merchantId}`}
+                style={{ fontSize: "0.8125rem", fontWeight: 600 }}
+              >
+                {fee.netStroops === null ? "—" : <PriceDisplay stroops={fee.netStroops} />}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Action */}
@@ -356,6 +451,8 @@ export interface MultiMerchantBatchState {
 export interface MultiMerchantCheckoutProps {
   /** A server-validated coupon bound to the cart being checked out. */
   promoCode?: AppliedPromoCode;
+  /** Escrow fee treasury config. Defaults to the 1% platform fee estimate. */
+  treasuries?: TreasuryFeeConfig[] | null;
   onComplete?: (partitions: MerchantCartPartition[]) => void;
   onCancel?: () => void;
   /** Resolve only after confirmation, with the actual on-chain receipt.
@@ -370,6 +467,7 @@ export interface MultiMerchantCheckoutProps {
 
 export function MultiMerchantCheckout({
   promoCode,
+  treasuries = DEFAULT_FEE_TREASURIES,
   onComplete,
   onCancel,
   signEscrow,
@@ -379,6 +477,7 @@ export function MultiMerchantCheckout({
   const { summary, clearCart } = useCart();
   const [initialPartitions] = useState(() => partitionCartByMerchant(summary.items, promoCode));
   const [partitions, setPartitions] = useState(initialPartitions);
+  const feeBreakdown: BatchFeeBreakdown = computeMerchantFees(partitions, treasuries);
   const [completedEscrows, setCompletedEscrows] = useState<MultiMerchantBatchState["completedEscrows"]>([]);
   const [refundedIds, setRefundedIds] = useState<string[]>([]);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -508,6 +607,64 @@ export function MultiMerchantCheckout({
         <StepIndicator partitions={partitions} activeIndex={activeIndex} />
       )}
 
+      {/* Per-merchant fee breakdown (only shown for multi-merchant) */}
+      {partitions.length > 1 && (
+        <section
+          aria-label="Per-merchant escrow fees"
+          data-testid="batch-fee-breakdown"
+          style={{
+            border: "1px solid #e5e7eb",
+            borderRadius: "0.5rem",
+            padding: "0.75rem 1rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.375rem",
+            fontSize: "0.8125rem",
+          }}
+        >
+          <p style={{ margin: 0, fontWeight: 700, fontSize: "0.875rem" }}>
+            Escrow fees by merchant
+          </p>
+          <ul style={{ margin: 0, paddingLeft: "1rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+            {feeBreakdown.merchants.map((merchant) => (
+              <li key={merchant.merchantId} data-testid={`fee-line-${merchant.merchantId}`}>
+                {merchant.merchantName}:{" "}
+                <PriceDisplay stroops={merchant.subtotalStroops} showSecondary={false} />{" "}
+                {"— fee "}
+                {merchant.feeStroops === null ? (
+                  "—"
+                ) : (
+                  <PriceDisplay stroops={merchant.feeStroops} showSecondary={false} />
+                )}
+              </li>
+            ))}
+          </ul>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              borderTop: "1px solid #f3f4f6",
+              paddingTop: "0.375rem",
+              fontWeight: 600,
+            }}
+          >
+            <span>Total escrow fees</span>
+            <span data-testid="batch-total-fees">
+              {feeBreakdown.totalFeeStroops === null ? (
+                "—"
+              ) : (
+                <PriceDisplay stroops={feeBreakdown.totalFeeStroops} showSecondary={false} />
+              )}
+            </span>
+          </div>
+          {feeBreakdown.hasEstimate && (
+            <p style={{ margin: 0, fontSize: "0.75rem", color: "#6b7280" }}>
+              Fees are estimated and calculated on-chain at release.
+            </p>
+          )}
+        </section>
+      )}
+
       {/* Global error */}
       {globalError && (
         <div
@@ -547,17 +704,31 @@ export function MultiMerchantCheckout({
 
       {/* Partition cards */}
       <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-        {partitions.map((partition, idx) => (
-          <PartitionCard
-            key={partition.merchantId}
-            partition={partition}
-            index={idx}
-            isActive={idx === activeIndex}
-            onAuthorize={handleAuthorize}
-            onRetry={handleAuthorize}
-            disabled={busy || cancelling || cancelled}
-          />
-        ))}
+        {partitions.map((partition, idx) => {
+          const merchantFee = feeBreakdown.merchants.find(
+            (m) => m.merchantId === partition.merchantId
+          );
+          return (
+            <PartitionCard
+              key={partition.merchantId}
+              partition={partition}
+              index={idx}
+              isActive={idx === activeIndex}
+              onAuthorize={handleAuthorize}
+              onRetry={handleAuthorize}
+              disabled={busy || cancelling || cancelled}
+              fee={
+                merchantFee
+                  ? {
+                      feeStroops: merchantFee.feeStroops,
+                      netStroops: merchantFee.netStroops,
+                      bps: merchantFee.bps,
+                    }
+                  : undefined
+              }
+            />
+          );
+        })}
       </div>
 
       {/* Completion state */}
