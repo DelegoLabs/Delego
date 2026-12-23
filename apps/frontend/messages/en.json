@@ -316,6 +316,7 @@
   },
   "disputeEvidence": {
     "heading": "Dispute Evidence",
+    "exportButton": "Export Evidence Summary",
     "status": {
       "open": "Open",
       "under_review": "Under Review",
@@ -326,6 +327,7 @@
       "cardAriaLabel": "Buyer evidence for dispute {disputeId}",
       "statementLabel": "Statement",
       "photosLabel": "Evidence Photos ({count})",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
       "photoAlt": "Buyer evidence {index}",
       "photoAriaLabel": "View buyer evidence photo {index}"
     },
@@ -334,6 +336,7 @@
       "cardAriaLabel": "Merchant counter-evidence for dispute {disputeId}",
       "counterStatementLabel": "Counter Statement",
       "shippingProofLabel": "Shipping Proof ({count})",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
       "proofAlt": "Merchant proof {index}",
       "proofAriaLabel": "View merchant proof photo {index}",
       "noResponse": "Merchant has not yet provided a response.",

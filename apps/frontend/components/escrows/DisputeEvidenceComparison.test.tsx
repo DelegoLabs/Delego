@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { http, HttpResponse } from "msw";
@@ -7,6 +7,11 @@ import { server } from "../../mocks/server";
 import { DisputeEvidenceComparison } from "./DisputeEvidenceComparison";
 import type { DisputeEvidenceBundle } from "../../types/dispute-evidence";
 import messages from "../../messages/en.json";
+
+const { downloadBlobMock } = vi.hoisted(() => ({ downloadBlobMock: vi.fn() }));
+vi.mock("../../lib/download", () => ({
+  downloadBlob: downloadBlobMock,
+}));
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
@@ -131,5 +136,73 @@ describe("DisputeEvidenceComparison", () => {
     
     const merchantImages = screen.getAllByAltText(/Merchant proof/);
     expect(merchantImages).toHaveLength(1);
+  });
+
+  it("displays photo count badges per party", () => {
+    const multiPhotoEvidence: DisputeEvidenceBundle = {
+      ...mockEvidence,
+      buyerImages: ["https://example.com/image1.jpg", "https://example.com/image2.jpg"],
+      merchantImages: ["https://example.com/proof1.jpg"],
+    };
+
+    renderWithIntl(<DisputeEvidenceComparison evidence={multiPhotoEvidence} />);
+
+    const buyerRegion = screen.getByRole("region", {
+      name: "Buyer evidence for dispute dispute-123",
+    });
+    const merchantRegion = screen.getByRole("region", {
+      name: "Merchant counter-evidence for dispute dispute-123",
+    });
+
+    expect(within(buyerRegion).getByText("2 photos")).toBeInTheDocument();
+    expect(within(merchantRegion).getByText("1 photo")).toBeInTheDocument();
+  });
+
+  it("shows a zero photo badge for a party without images", () => {
+    const noResponseEvidence: DisputeEvidenceBundle = {
+      ...mockEvidence,
+      merchantStatement: undefined,
+      merchantImages: undefined,
+    };
+
+    renderWithIntl(<DisputeEvidenceComparison evidence={noResponseEvidence} />);
+
+    const merchantRegion = screen.getByRole("region", {
+      name: "Merchant counter-evidence for dispute dispute-123",
+    });
+    expect(within(merchantRegion).getByText("0 photos")).toBeInTheDocument();
+  });
+
+  it("exports the evidence bundle summary with counts and metadata", async () => {
+    downloadBlobMock.mockClear();
+    renderWithIntl(<DisputeEvidenceComparison evidence={mockEvidence} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Export Evidence Summary" })
+    );
+
+    expect(downloadBlobMock).toHaveBeenCalledTimes(1);
+    const [filename, blob] = downloadBlobMock.mock.calls[0];
+    expect(filename).toBe("evidence-summary-dispute-123.json");
+    expect(blob.type).toBe("application/json;charset=utf-8");
+
+    const summary = JSON.parse(await blob.text());
+    expect(summary).toMatchObject({
+      disputeId: "dispute-123",
+      status: "under_review",
+      resolutionDeadline: "2099-01-01T00:00:00.000Z",
+      buyer: {
+        statement: "Item not received",
+        photoCount: 1,
+        images: ["https://example.com/image1.jpg"],
+      },
+      merchant: {
+        responded: true,
+        statement: "Item was delivered",
+        photoCount: 1,
+        images: ["https://example.com/proof1.jpg"],
+      },
+    });
+    expect(summary.exportedAt).toEqual(expect.any(String));
   });
 });

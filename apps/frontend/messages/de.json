@@ -316,6 +316,7 @@
   },
   "disputeEvidence": {
     "heading": "Streitbeweis",
+    "exportButton": "Beweisübersicht exportieren",
     "status": {
       "open": "Offen",
       "under_review": "In Prüfung",
@@ -326,6 +327,7 @@
       "cardAriaLabel": "Käuferbeweis für Streitfall {disputeId}",
       "statementLabel": "Aussage",
       "photosLabel": "Beweisfotos ({count})",
+      "photoCount": "{count, plural, one {# Foto} other {# Fotos}}",
       "photoAlt": "Käuferbeweis {index}",
       "photoAriaLabel": "Käuferbeweisfoto {index} anzeigen"
     },
@@ -334,6 +336,7 @@
       "cardAriaLabel": "Händler-Gegenbeweis für Streitfall {disputeId}",
       "counterStatementLabel": "Gegenaussage",
       "shippingProofLabel": "Versandnachweis ({count})",
+      "photoCount": "{count, plural, one {# Foto} other {# Fotos}}",
       "proofAlt": "Händlernachweis {index}",
       "proofAriaLabel": "Händlernachweisfoto {index} anzeigen",
       "noResponse": "Der Händler hat noch keine Antwort eingereicht.",
