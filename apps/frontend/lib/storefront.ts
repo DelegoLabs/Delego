@@ -297,7 +297,7 @@ function parseAnnouncement(value: unknown): StoreAnnouncement | null {
 }
 
 /** Only same-site paths and http(s) links are rendered as announcement CTAs. */
-function isSafeAnnouncementLink(value: string): boolean {
+export function isSafeAnnouncementLink(value: string): boolean {
   const link = value.trim();
   if (!link) return false;
   if (link.startsWith("/") && !link.startsWith("//")) return true;

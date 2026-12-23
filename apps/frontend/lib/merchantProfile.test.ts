@@ -29,6 +29,34 @@ describe("MerchantProfileUpdateSchema", () => {
     ).toBe(true);
   });
 
+  it("accepts an announcement bar draft or null", () => {
+    expect(
+      MerchantProfileUpdateSchema.safeParse({
+        announcement: {
+          text: "Holiday shipping: orders ship in 48 hours",
+          bannerType: "warning",
+          linkUrl: "/shipping",
+        },
+      }).success
+    ).toBe(true);
+    expect(
+      MerchantProfileUpdateSchema.safeParse({ announcement: null }).success
+    ).toBe(true);
+  });
+
+  it("rejects an invalid announcement banner type or empty text", () => {
+    expect(
+      MerchantProfileUpdateSchema.safeParse({
+        announcement: { text: "Hello", bannerType: "urgent" },
+      }).success
+    ).toBe(false);
+    expect(
+      MerchantProfileUpdateSchema.safeParse({
+        announcement: { text: "   ", bannerType: "info" },
+      }).success
+    ).toBe(false);
+  });
+
   it("rejects unknown non-whitelisted fields", () => {
     const result = MerchantProfileUpdateSchema.safeParse({
       displayName: "Acme",

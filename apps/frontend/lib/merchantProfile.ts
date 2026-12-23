@@ -16,6 +16,15 @@ export const MerchantProfileUpdateSchema = z
     description: z.string().max(1000).optional(),
     supportEmail: z.string().email().optional(),
     webhookUrl: z.string().url().optional(),
+    announcement: z
+      .object({
+        text: z.string().trim().min(1).max(280),
+        bannerType: z.enum(["info", "warning", "promotion"]),
+        linkUrl: z.string().trim().max(2048).optional(),
+      })
+      .strict()
+      .nullable()
+      .optional(),
   })
   .strict();
 
