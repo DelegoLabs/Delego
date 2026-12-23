@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   validateAnchorUrl,
   initiateSep24Transfer,
   verifySep24Transaction,
   SUPPORTED_ANCHORS,
+  isSupportedSep24Asset,
+  normalizeSep24AssetCode,
 } from "./sep24";
 
 describe("SEP-0024 Anchor Integration", () => {
@@ -103,6 +105,66 @@ describe("SEP-0024 Anchor Integration", () => {
         amountIn: "100.00",
         amountOut: "99.50",
         message: undefined,
+      });
+    });
+  });
+
+  describe("supported anchor assets", () => {
+    it("identifies and normalizes supported SEP-0024 assets including USDC and EURC", () => {
+      expect(isSupportedSep24Asset("USDC")).toBe(true);
+      expect(isSupportedSep24Asset("EURC")).toBe(true);
+      expect(isSupportedSep24Asset("USD")).toBe(true);
+      expect(isSupportedSep24Asset("XLM")).toBe(false);
+      expect(isSupportedSep24Asset("toString")).toBe(false);
+
+      expect(normalizeSep24AssetCode("usdc")).toBe("USDC");
+      expect(normalizeSep24AssetCode(" eurc ")).toBe("EURC");
+      expect(normalizeSep24AssetCode("XLM")).toBeNull();
+    });
+
+    it("initiates transfers for USDC deposit and EURC withdraw", async () => {
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            url: "https://anchor.usd.example.com/sep24/interactive?id=tx-usdc",
+            id: "tx-usdc",
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            url: "https://anchor.eur.example.com/sep24/interactive?id=tx-eurc",
+            id: "tx-eurc",
+          }),
+        });
+      vi.stubGlobal("fetch", mockFetch);
+
+      const usdcSession = await initiateSep24Transfer({
+        assetCode: "USDC",
+        action: "deposit",
+        account: "GABC1234567890",
+      });
+      expect(usdcSession).toEqual({
+        anchorDomain: "anchor.usd.example.com",
+        assetCode: "USDC",
+        action: "deposit",
+        interactiveUrl: "https://anchor.usd.example.com/sep24/interactive?id=tx-usdc",
+        transactionId: "tx-usdc",
+      });
+
+      const eurcSession = await initiateSep24Transfer({
+        assetCode: "EURC",
+        action: "withdraw",
+        account: "GABC1234567890",
+      });
+      expect(eurcSession).toEqual({
+        anchorDomain: "anchor.eur.example.com",
+        assetCode: "EURC",
+        action: "withdraw",
+        interactiveUrl: "https://anchor.eur.example.com/sep24/interactive?id=tx-eurc",
+        transactionId: "tx-eurc",
       });
     });
   });

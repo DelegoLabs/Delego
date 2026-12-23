@@ -10,12 +10,22 @@ export const SUPPORTED_ANCHORS: Record<string, AnchorConfig> = {
   USD: {
     domain: "anchor.usd.example.com",
     transferServerUrl: "https://anchor.usd.example.com/sep24",
-    supportedAssets: ["USD"],
+    supportedAssets: ["USD", "USDC"],
+  },
+  USDC: {
+    domain: "anchor.usd.example.com",
+    transferServerUrl: "https://anchor.usd.example.com/sep24",
+    supportedAssets: ["USD", "USDC"],
   },
   EUR: {
     domain: "anchor.eur.example.com",
     transferServerUrl: "https://anchor.eur.example.com/sep24",
-    supportedAssets: ["EUR"],
+    supportedAssets: ["EUR", "EURC"],
+  },
+  EURC: {
+    domain: "anchor.eur.example.com",
+    transferServerUrl: "https://anchor.eur.example.com/sep24",
+    supportedAssets: ["EUR", "EURC"],
   },
   NGN: {
     domain: "anchor.ngn.example.com",
@@ -24,9 +34,24 @@ export const SUPPORTED_ANCHORS: Record<string, AnchorConfig> = {
   },
 };
 
+export type Sep24AssetCode = "USD" | "USDC" | "EUR" | "EURC" | "NGN";
+export type Sep24Action = "deposit" | "withdraw";
+
+export function normalizeSep24AssetCode(assetCode: string): Sep24AssetCode | null {
+  const normalized = assetCode.trim().toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(SUPPORTED_ANCHORS, normalized)) {
+    return normalized as Sep24AssetCode;
+  }
+  return null;
+}
+
+export function isSupportedSep24Asset(assetCode: string): assetCode is Sep24AssetCode {
+  return Object.prototype.hasOwnProperty.call(SUPPORTED_ANCHORS, assetCode);
+}
+
 export interface InitiateSep24Params {
-  assetCode: "USD" | "EUR" | "NGN";
-  action: "deposit" | "withdraw";
+  assetCode: Sep24AssetCode;
+  action: Sep24Action;
   account: string;
   amount?: string;
   authToken?: string;
@@ -61,8 +86,11 @@ export async function initiateSep24Transfer(
 ): Promise<Sep0024InteractiveSession> {
   const { assetCode, action, account, amount, authToken, customAnchorUrl } = params;
 
-  const anchorConfig = SUPPORTED_ANCHORS[assetCode];
-  if (!anchorConfig) {
+  const normalizedAssetCode = normalizeSep24AssetCode(assetCode);
+  const anchorConfig = normalizedAssetCode
+    ? SUPPORTED_ANCHORS[normalizedAssetCode]
+    : undefined;
+  if (!normalizedAssetCode || !anchorConfig) {
     throw new Error(`Unsupported currency for SEP-0024 transfer: ${assetCode}`);
   }
 
@@ -79,7 +107,7 @@ export async function initiateSep24Transfer(
   }
 
   const body = new URLSearchParams();
-  body.append("asset_code", assetCode);
+  body.append("asset_code", normalizedAssetCode);
   body.append("account", account);
   if (amount) {
     body.append("amount", amount);
@@ -114,7 +142,7 @@ export async function initiateSep24Transfer(
 
   return {
     anchorDomain: anchorConfig.domain,
-    assetCode,
+    assetCode: normalizedAssetCode,
     action,
     interactiveUrl,
     transactionId,

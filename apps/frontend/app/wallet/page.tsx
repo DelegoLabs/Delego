@@ -1,11 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Sep0024InteractiveSession } from "@delegolabs/types";
 import { Button, Card } from "@delegolabs/ui";
 import { PasskeyRegistrationStepper } from "../../components/wallet/PasskeyRegistrationStepper";
 import { FriendbotModal } from "../../components/wallet/FriendbotModal";
 import { ReceiveQRModal } from "../../components/wallet/ReceiveQRModal";
+import { Sep24InteractiveModal } from "../../components/wallet/Sep24InteractiveModal";
 import { TransactionHistoryCard } from "../../components/wallet/TransactionHistoryCard";
+import {
+  initiateSep24Transfer,
+  type Sep24Action,
+  type Sep24AssetCode,
+} from "../../lib/anchor/sep24";
 import { useWallet } from "../../hooks/useWallet";
 import { useNetwork } from "../../hooks/useNetwork";
 import { useNotifications } from "../../hooks/useNotifications";
@@ -16,7 +23,10 @@ import { useFriendbot } from "../../hooks/useFriendbot";
 import { WalletConnectButton } from "../../components/wallet/WalletConnectButton";
 import { FeeTierField } from "../../components/wallet/FeeTierField";
 import { BalanceSparkline } from "../../components/wallet/BalanceSparkline";
-import { AssetBreakdownTable } from "../../components/wallet/AssetBreakdownTable";
+import {
+  AssetBreakdownTable,
+  type PendingSep24Action,
+} from "../../components/wallet/AssetBreakdownTable";
 import { CopyButton } from "../../components/wallet/CopyButton";
 import { TokenAllowancesCard } from "../../components/wallet/TokenAllowancesCard";
 import { HydrationStableBalance } from "../../components/HydrationStableBalance";
@@ -45,6 +55,13 @@ export default function WalletPage() {
   const [passkeyOpen, setPasskeyOpen] = useState(false);
   const [friendbotOpen, setFriendbotOpen] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
+  const [sep24Session, setSep24Session] =
+    useState<Sep0024InteractiveSession | null>(null);
+  const [sep24ModalOpen, setSep24ModalOpen] = useState(false);
+  const [pendingSep24Action, setPendingSep24Action] =
+    useState<PendingSep24Action | null>(null);
+  const [sep24Error, setSep24Error] = useState<string | null>(null);
+  const sep24RequestIdRef = useRef(0);
   const { isDemoMode } = useDemoModeGuard();
   const { connectionStatus } = useOnlineStatus();
   const { playChime } = useAudioNotifications();
@@ -124,6 +141,72 @@ export default function WalletPage() {
   const closeFriendbotModal = useCallback(() => {
     setFriendbotOpen(false);
   }, []);
+
+  // -------------------------------------------------------------------------
+  // SEP-0024 Anchor Deposit / Withdraw
+  // -------------------------------------------------------------------------
+  useEffect(() => {
+    sep24RequestIdRef.current += 1;
+    setSep24ModalOpen(false);
+    setSep24Session(null);
+    setPendingSep24Action(null);
+    setSep24Error(null);
+  }, [address]);
+
+  const handleSep24Action = useCallback(
+    async (assetCode: Sep24AssetCode, action: Sep24Action) => {
+      if (!address || isDemoMode || connectionStatus !== "online") return;
+
+      const requestId = ++sep24RequestIdRef.current;
+      setSep24Error(null);
+      setPendingSep24Action({ assetCode, action });
+
+      try {
+        const session = await initiateSep24Transfer({
+          assetCode,
+          action,
+          account: address,
+        });
+        if (sep24RequestIdRef.current !== requestId) return;
+        setSep24Session(session);
+        setSep24ModalOpen(true);
+      } catch (err) {
+        if (sep24RequestIdRef.current !== requestId) return;
+        setSep24Error(
+          err instanceof Error
+            ? err.message
+            : `Could not initiate ${action} for ${assetCode}.`
+        );
+      } finally {
+        if (sep24RequestIdRef.current === requestId) {
+          setPendingSep24Action(null);
+        }
+      }
+    },
+    [address, isDemoMode, connectionStatus]
+  );
+
+  const closeSep24Modal = useCallback(() => {
+    setSep24ModalOpen(false);
+    setSep24Session(null);
+  }, []);
+
+  const handleSep24Success = useCallback(
+    (transactionId: string) => {
+      const actionLabel =
+        sep24Session?.action === "withdraw" ? "Withdrawal" : "Deposit";
+      const assetLabel = sep24Session?.assetCode ?? "Anchor";
+      setSep24ModalOpen(false);
+      setSep24Session(null);
+      addNotification({
+        type: "success",
+        title: `${actionLabel} completed`,
+        message: `${assetLabel} transfer (${transactionId}) has been confirmed.`,
+        href: "/wallet",
+      });
+    },
+    [addNotification, sep24Session]
+  );
 
   // -------------------------------------------------------------------------
   // Zero-state visibility
@@ -318,10 +401,31 @@ export default function WalletPage() {
                     <h3 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>
                       Holdings
                     </h3>
+                    {sep24Error && (
+                      <p
+                        className="settings-status error"
+                        role="alert"
+                        style={{ marginBottom: "0.75rem" }}
+                      >
+                        {sep24Error}
+                      </p>
+                    )}
                     <AssetBreakdownTable
                       balances={balanceState.balances}
                       horizonUrl={activeNetwork.horizonUrl}
                       isLiveNetwork={activeNetwork.isLive}
+                      onSep24Action={(assetCode, action) => {
+                        void handleSep24Action(assetCode, action);
+                      }}
+                      pendingSep24Action={pendingSep24Action}
+                      sep24Disabled={isDemoMode || connectionStatus !== "online"}
+                      sep24DisabledReason={
+                        connectionStatus !== "online"
+                          ? OFFLINE_BLOCKED_MESSAGE
+                          : isDemoMode
+                            ? DEMO_MODE_BLOCKED_MESSAGE
+                            : undefined
+                      }
                     />
                   </div>
                 ) : null}
@@ -413,6 +517,14 @@ export default function WalletPage() {
         address={address ?? ""}
         networkPassphrase={networkPassphrase}
         onClose={() => setReceiveOpen(false)}
+      />
+
+      <Sep24InteractiveModal
+        isOpen={sep24ModalOpen}
+        session={sep24Session}
+        onClose={closeSep24Modal}
+        onSuccess={handleSep24Success}
+        onRefreshBalance={refetchBalance}
       />
     </div>
   );

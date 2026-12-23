@@ -10,11 +10,29 @@
 import { useMemo, useState } from "react";
 import type { HorizonBalance } from "../../hooks/useBalanceHistory";
 import { useTomlCache } from "../../hooks/useTomlCache";
+import {
+  normalizeSep24AssetCode,
+  type Sep24Action,
+  type Sep24AssetCode,
+} from "../../lib/anchor/sep24";
+
+export interface PendingSep24Action {
+  assetCode: Sep24AssetCode;
+  action: Sep24Action;
+}
 
 export interface AssetBreakdownTableProps {
   balances: HorizonBalance[];
   horizonUrl: string;
   isLiveNetwork: boolean;
+  /** Invoked when the user triggers a SEP-0024 deposit or withdrawal from an anchor asset row. */
+  onSep24Action?: (assetCode: Sep24AssetCode, action: Sep24Action) => void;
+  /** Currently initiating SEP-0024 action, used to indicate busy state and prevent duplicate requests. */
+  pendingSep24Action?: PendingSep24Action | null;
+  /** Disables SEP-0024 row action buttons (e.g. while offline or in demo mode). */
+  sep24Disabled?: boolean;
+  /** Optional tooltip explaining why SEP-0024 row actions are disabled. */
+  sep24DisabledReason?: string;
 }
 
 type SortKey = "asset" | "balance" | "domain";
@@ -115,6 +133,10 @@ export function AssetBreakdownTable({
   balances,
   horizonUrl,
   isLiveNetwork,
+  onSep24Action,
+  pendingSep24Action = null,
+  sep24Disabled = false,
+  sep24DisabledReason,
 }: AssetBreakdownTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("asset");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -175,6 +197,9 @@ export function AssetBreakdownTable({
     return null;
   }
 
+  const showSep24Actions = typeof onSep24Action === "function";
+  const isAnySep24Pending = pendingSep24Action !== null;
+
   return (
     <div className="asset-table-wrap">
       <table className="asset-table" aria-label="Asset balances breakdown">
@@ -201,6 +226,11 @@ export function AssetBreakdownTable({
               direction={sortDirection}
               onSort={handleSort}
             />
+            {showSep24Actions && (
+              <th scope="col" className="text-right">
+                Actions
+              </th>
+            )}
             <th scope="col" className="text-right">
               Explorer
             </th>
@@ -214,6 +244,21 @@ export function AssetBreakdownTable({
               item.asset_issuer,
               isLiveNetwork
             );
+            const sep24AssetCode = isNative
+              ? null
+              : normalizeSep24AssetCode(code);
+            const isPendingDeposit =
+              sep24AssetCode !== null &&
+              pendingSep24Action?.assetCode === sep24AssetCode &&
+              pendingSep24Action.action === "deposit";
+            const isPendingWithdraw =
+              sep24AssetCode !== null &&
+              pendingSep24Action?.assetCode === sep24AssetCode &&
+              pendingSep24Action.action === "withdraw";
+            const actionButtonsDisabled = sep24Disabled || isAnySep24Pending;
+            const actionButtonTitle = sep24Disabled
+              ? sep24DisabledReason
+              : undefined;
 
             return (
               <tr key={code + (issuer ?? "") + index}>
@@ -241,6 +286,47 @@ export function AssetBreakdownTable({
                 <td>
                   <span className="asset-issuer-domain">{domain}</span>
                 </td>
+                {showSep24Actions && (
+                  <td className="text-right">
+                    {sep24AssetCode ? (
+                      <div className="asset-row-actions">
+                        <button
+                          type="button"
+                          className="asset-action-btn asset-action-btn--deposit"
+                          onClick={() =>
+                            onSep24Action(sep24AssetCode, "deposit")
+                          }
+                          disabled={actionButtonsDisabled}
+                          aria-busy={isPendingDeposit || undefined}
+                          aria-label={`Deposit ${code}`}
+                          title={actionButtonTitle}
+                        >
+                          {isPendingDeposit ? "Deposit…" : "Deposit"}
+                        </button>
+                        <button
+                          type="button"
+                          className="asset-action-btn asset-action-btn--withdraw"
+                          onClick={() =>
+                            onSep24Action(sep24AssetCode, "withdraw")
+                          }
+                          disabled={actionButtonsDisabled}
+                          aria-busy={isPendingWithdraw || undefined}
+                          aria-label={`Withdraw ${code}`}
+                          title={actionButtonTitle}
+                        >
+                          {isPendingWithdraw ? "Withdraw…" : "Withdraw"}
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className="asset-actions-unavailable"
+                        aria-hidden="true"
+                      >
+                        —
+                      </span>
+                    )}
+                  </td>
+                )}
                 <td className="text-right">
                   <a
                     href={explorerUrl}

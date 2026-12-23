@@ -152,3 +152,118 @@ describe("AssetBreakdownTable sorting", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("AssetBreakdownTable SEP-0024 quick actions", () => {
+  it("does not render row action buttons when onSep24Action is omitted", () => {
+    renderTable();
+
+    expect(screen.queryByRole("columnheader", { name: /^actions$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /deposit/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /withdraw/i })).toBeNull();
+  });
+
+  it("renders Deposit and Withdraw buttons only for supported anchor assets", () => {
+    const onSep24Action = vi.fn();
+    render(
+      <AssetBreakdownTable
+        balances={[
+          ...balances,
+          {
+            asset_type: "credit_alphanum4",
+            asset_code: "SRT",
+            asset_issuer: "GSRT",
+            balance: "50",
+          },
+        ]}
+        horizonUrl="https://horizon-testnet.stellar.org"
+        isLiveNetwork={false}
+        onSep24Action={onSep24Action}
+      />
+    );
+
+    expect(
+      screen.getByRole("columnheader", { name: /^actions$/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deposit USDC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw USDC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deposit EURC" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw EURC" })
+    ).toBeInTheDocument();
+
+    expect(screen.queryByRole("button", { name: "Deposit XLM" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw XLM" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Deposit SRT" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw SRT" })).toBeNull();
+  });
+
+  it("invokes onSep24Action with the asset code and action on click", async () => {
+    const user = userEvent.setup();
+    const onSep24Action = vi.fn();
+
+    render(
+      <AssetBreakdownTable
+        balances={balances}
+        horizonUrl="https://horizon-testnet.stellar.org"
+        isLiveNetwork={false}
+        onSep24Action={onSep24Action}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Deposit USDC" }));
+    expect(onSep24Action).toHaveBeenCalledWith("USDC", "deposit");
+
+    await user.click(screen.getByRole("button", { name: "Withdraw EURC" }));
+    expect(onSep24Action).toHaveBeenCalledWith("EURC", "withdraw");
+  });
+
+  it("shows busy state and disables buttons while a SEP-0024 action is pending", () => {
+    render(
+      <AssetBreakdownTable
+        balances={balances}
+        horizonUrl="https://horizon-testnet.stellar.org"
+        isLiveNetwork={false}
+        onSep24Action={vi.fn()}
+        pendingSep24Action={{ assetCode: "USDC", action: "deposit" }}
+      />
+    );
+
+    const depositUsdc = screen.getByRole("button", { name: "Deposit USDC" });
+    const withdrawUsdc = screen.getByRole("button", { name: "Withdraw USDC" });
+    const depositEurc = screen.getByRole("button", { name: "Deposit EURC" });
+
+    expect(depositUsdc).toBeDisabled();
+    expect(depositUsdc).toHaveAttribute("aria-busy", "true");
+    expect(depositUsdc).toHaveTextContent("Deposit…");
+    expect(withdrawUsdc).toBeDisabled();
+    expect(withdrawUsdc).not.toHaveAttribute("aria-busy");
+    expect(depositEurc).toBeDisabled();
+  });
+
+  it("disables row actions with a title reason when sep24Disabled is true", () => {
+    render(
+      <AssetBreakdownTable
+        balances={balances}
+        horizonUrl="https://horizon-testnet.stellar.org"
+        isLiveNetwork={false}
+        onSep24Action={vi.fn()}
+        sep24Disabled
+        sep24DisabledReason="Demo mode is read-only."
+      />
+    );
+
+    const depositUsdc = screen.getByRole("button", { name: "Deposit USDC" });
+    const withdrawEurc = screen.getByRole("button", { name: "Withdraw EURC" });
+
+    expect(depositUsdc).toBeDisabled();
+    expect(depositUsdc).toHaveAttribute("title", "Demo mode is read-only.");
+    expect(withdrawEurc).toBeDisabled();
+    expect(withdrawEurc).toHaveAttribute("title", "Demo mode is read-only.");
+  });
+});

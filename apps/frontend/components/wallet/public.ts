@@ -17,6 +17,12 @@ export type {
 export { WalletSelectorModal } from "./WalletSelectorModal";
 export { BalanceSparkline } from "./BalanceSparkline";
 export { AssetBreakdownTable } from "./AssetBreakdownTable";
+export type {
+  AssetBreakdownTableProps,
+  PendingSep24Action,
+} from "./AssetBreakdownTable";
+export { Sep24InteractiveModal } from "./Sep24InteractiveModal";
+export type { Sep24InteractiveModalProps } from "./Sep24InteractiveModal";
 export { CopyButton } from "./CopyButton";
 export { TokenAllowancesCard } from "./TokenAllowancesCard";
 export { TokenAllowancesTable } from "./TokenAllowancesTable";
