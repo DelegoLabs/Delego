@@ -80,6 +80,13 @@
     "labelRequiredSuffix": "*",
     "commaSeparatedHint": "Durch Kommas getrennt, leer lassen, um alle zu erlauben"
   },
+  "merchantRegister": {
+    "draftSaved": "Entwurf lokal gespeichert",
+    "resetForm": "Formular zurücksetzen",
+    "resetConfirmTitle": "Registrierungsformular zurücksetzen?",
+    "resetConfirmDescription": "Dadurch wird dein lokal gespeicherter Entwurf gelöscht und alle Felder werden zurückgesetzt. Dies kann nicht rückgängig gemacht werden.",
+    "resetConfirmAction": "Entwurf löschen"
+  },
   "filters": {
     "copyLink": "Link zu dieser Ansicht kopieren",
     "copied": "Link kopiert"
