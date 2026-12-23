@@ -8,3 +8,13 @@ export type {
 } from "./ChatDrawer";
 export { ChatDrawerProvider, useChatDrawer } from "./ChatDrawerProvider";
 export { ChatDrawerTrigger } from "./ChatDrawerTrigger";
+export {
+  ChatExport,
+  buildChatExport,
+  downloadChatExport,
+  useChatExport,
+  type ChatExportProps,
+  type ChatExportOptions,
+  type ChatExportResult,
+  type ChatExportableMessage,
+} from "./ChatExport";

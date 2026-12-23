@@ -20,6 +20,7 @@ interface ChatDrawerContextValue {
   closeChat: () => void;
   toggleChat: () => void;
   openContextPanel: () => void;
+  clearChat: () => void;
 }
 
 const ChatDrawerContext = createContext<ChatDrawerContextValue | null>(null);
@@ -80,6 +81,14 @@ export function ChatDrawerProvider({
   const toggleChat = useCallback(() => setIsOpen((open) => !open), []);
   const openContextPanel = useCallback(() => setIsContextPanelOpen(true), []);
   const closeContextPanel = useCallback(() => setIsContextPanelOpen(false), []);
+  const clearChat = useCallback(() => {
+    if (replyTimer.current) clearTimeout(replyTimer.current);
+    replyTimer.current = null;
+    setMessages([]);
+    setIsGenerating(false);
+    setInitialDraft("");
+    resetContext();
+  }, [resetContext]);
 
   // Global ⌘J / Ctrl+J shortcut — mirrors the ⌘K binding for the command palette.
   useEffect(() => {
@@ -133,8 +142,8 @@ export function ChatDrawerProvider({
   }, []);
 
   const value = useMemo(
-    () => ({ isOpen, openChat, closeChat, toggleChat, openContextPanel }),
-    [isOpen, openChat, closeChat, toggleChat, openContextPanel]
+    () => ({ isOpen, openChat, closeChat, toggleChat, openContextPanel, clearChat }),
+    [isOpen, openChat, closeChat, toggleChat, openContextPanel, clearChat]
   );
 
   return (
@@ -149,6 +158,7 @@ export function ChatDrawerProvider({
         initialDraft={initialDraft}
         onSendMessage={handleSend}
         onOpenContextPanel={openContextPanel}
+        onClearChat={clearChat}
       />
       <ContextMemoryPanel
         isOpen={isContextPanelOpen}
