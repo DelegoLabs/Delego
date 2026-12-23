@@ -3,11 +3,16 @@
  *
  * Keeps all filtering logic pure so it can be unit-tested without a DOM.
  */
-import type { MerchantProduct } from "./merchantCatalog";
-
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+export interface FilterableProduct {
+  priceStroops: string;
+  stockQuantity: number;
+  category?: string;
+  rating?: number;
+}
 
 export interface CatalogFilterState {
   /** Selected category names. Empty array = no category restriction. */
@@ -41,7 +46,7 @@ export const DEFAULT_CATALOG_FILTERS: CatalogFilterState = {
  * A product with no `rating` is excluded only when `minRating` is set.
  */
 export function productMatchesFilters(
-  product: MerchantProduct,
+  product: FilterableProduct,
   filters: CatalogFilterState
 ): boolean {
   // Category filter
@@ -87,10 +92,10 @@ export function productMatchesFilters(
  * Applies `filters` to the full `products` array and returns the subset that
  * passes all active predicates.
  */
-export function applyFilters(
-  products: MerchantProduct[],
+export function applyFilters<T extends FilterableProduct>(
+  products: T[],
   filters: CatalogFilterState
-): MerchantProduct[] {
+): T[] {
   return products.filter((p) => productMatchesFilters(p, filters));
 }
 
@@ -117,7 +122,7 @@ export function hasActiveFilters(filters: CatalogFilterState): boolean {
  * Extracts the sorted unique categories from a product list.
  * Products without a `category` field are skipped.
  */
-export function extractCategories(products: MerchantProduct[]): string[] {
+export function extractCategories(products: FilterableProduct[]): string[] {
   const set = new Set<string>();
   for (const p of products) {
     if (p.category) set.add(p.category);

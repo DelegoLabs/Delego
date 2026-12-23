@@ -13,6 +13,13 @@ import { DeliveryEvidenceUploader } from "../../../components/escrows/DeliveryEv
 import { VirtualTable } from "../../../components/orders/VirtualTable";
 import { ReturnLabelModal } from "../../../components/ReturnLabelModal";
 import { deadlineUrgency, type MerchantEscrowOrder } from "../../../lib/merchantEscrowOrders";
+import { MerchantPackingSlipModal } from "../../../components/orders/MerchantPackingSlipModal";
+import {
+  isFulfillable,
+  runBulkFulfillment,
+  withOptimisticShipments,
+  type BulkFulfillmentItem,
+} from "../../../lib/bulkFulfillment";
 import { exportMerchantOrdersCsv } from "../../../lib/merchantOrdersCsv";
 
 type Tab = "toShip" | "shipped" | "settled";
@@ -46,6 +53,13 @@ export default function MerchantOrdersPage() {
   const [activeTab, setActiveTab] = useState<Tab>("toShip");
   const [shipModalOrderId, setShipModalOrderId] = useState<string | null>(null);
   const [evidenceOrderId, setEvidenceOrderId] = useState<string | null>(null);
+  const [returnLabelOrder, setReturnLabelOrder] = useState<MerchantEscrowOrder | null>(null);
+  const [packingSlipOrder, setPackingSlipOrder] = useState<MerchantEscrowOrder | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [optimisticShipped, setOptimisticShipped] = useState<ReadonlySet<string>>(new Set());
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkResult | null>(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const orders = useMemo(

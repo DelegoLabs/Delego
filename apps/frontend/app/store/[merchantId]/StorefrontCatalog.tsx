@@ -29,6 +29,15 @@ import {
 import { useCart } from "../../../hooks/useCart";
 import type { CartItem } from "../../../lib/cart";
 import { useInfiniteScroll } from "../../../hooks/useInfiniteScroll";
+import { useCatalogFilters } from "../../../hooks/useCatalogFilters";
+import {
+  CatalogFilterSidebar,
+  MobileCatalogFilterDrawer,
+} from "../../../components/filters/CatalogFilterSidebar";
+import {
+  hasActiveFilters,
+  productMatchesFilters,
+} from "../../../lib/catalogFilters";
 import { ProductQuickView } from "../../../components/storefront/ProductQuickView";
 import type { ProductVariant } from "../../../lib/variantMatrix";
 import {
@@ -97,6 +106,9 @@ export function StorefrontCatalog({
   referenceDate,
 }: StorefrontCatalogProps) {
   const [query, setQuery] = useState("");
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const { filters, setFilters, resetFilters } = useCatalogFilters();
+  const filtersActive = hasActiveFilters(filters);
   const [displayedCount, setDisplayedCount] = useState(CATALOG_PAGE_SIZE);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [paginationError, setPaginationError] = useState<string | null>(null);
@@ -228,9 +240,41 @@ export function StorefrontCatalog({
     return liveStock[product.id] ?? product.stock ?? null;
   }
 
+  const stockQuantities = useMemo(() => {
+    const quantities = new Map<string, number>();
+    for (const product of uniqueProducts) {
+      const stock = liveStock[product.id] ?? product.stock;
+      quantities.set(product.id, stock ? availableToSell(stock) : 99);
+    }
+    return quantities;
+  }, [uniqueProducts, liveStock]);
+
+  const priceBounds = useMemo(() => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const product of uniqueProducts) {
+      const price = Number(product.priceStroops);
+      if (!Number.isFinite(price) || price < 0) continue;
+      if (price < min) min = price;
+      if (price > max) max = price;
+    }
+    return Number.isFinite(min) && Number.isFinite(max)
+      ? { min, max }
+      : undefined;
+  }, [uniqueProducts]);
+
   const visible = useMemo(
-    () => filterStoreProducts(uniqueProducts, query),
-    [uniqueProducts, query]
+    () =>
+      filterStoreProducts(uniqueProducts, query).filter((product) =>
+        productMatchesFilters(
+          {
+            priceStroops: product.priceStroops,
+            stockQuantity: stockQuantities.get(product.id) ?? 99,
+          },
+          filters
+        )
+      ),
+    [uniqueProducts, query, stockQuantities, filters]
   );
 
   const displayedProducts = visible.slice(0, displayedCount);
@@ -249,7 +293,7 @@ export function StorefrontCatalog({
 
   useEffect(() => {
     // A changed search is a new catalog session; don't restore an old position.
-    if (!query) return;
+    if (!query && !filtersActive) return;
     restoredPosition.current = true;
     savedPosition.current = null;
     setDisplayedCount(CATALOG_PAGE_SIZE);
@@ -259,7 +303,7 @@ export function StorefrontCatalog({
     } catch {
       // Storage can be unavailable in privacy-restricted browsers.
     }
-  }, [query, scrollKey]);
+  }, [query, filtersActive, scrollKey]);
 
   useEffect(() => {
     const saved = savedPosition.current;
@@ -285,7 +329,7 @@ export function StorefrontCatalog({
     return () => {
       // Save only the unfiltered catalog. A filter change intentionally starts
       // a fresh browsing session rather than restoring a stale scroll offset.
-      if (query) return;
+      if (query || filtersActive) return;
       try {
         window.sessionStorage.setItem(
           scrollKey,
@@ -295,7 +339,7 @@ export function StorefrontCatalog({
         // Storage can be unavailable in privacy-restricted browsers.
       }
     };
-  }, [displayedCount, query, scrollKey]);
+  }, [displayedCount, query, filtersActive, scrollKey]);
 
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return;
@@ -498,9 +542,29 @@ export function StorefrontCatalog({
   const quickViewProduct = uniqueProducts.find((product) => product.id === quickViewId);
 
   return (
-    <section
-      style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
-    >
+    <div className="catalog-layout">
+      <CatalogFilterSidebar
+        filters={filters}
+        categories={[]}
+        onChange={setFilters}
+        onReset={resetFilters}
+        priceBounds={priceBounds}
+        showRating={false}
+      />
+      <MobileCatalogFilterDrawer
+        open={filterDrawerOpen}
+        onClose={() => setFilterDrawerOpen(false)}
+        filters={filters}
+        categories={[]}
+        onChange={setFilters}
+        onReset={resetFilters}
+        priceBounds={priceBounds}
+        showRating={false}
+      />
+      <section
+        className="catalog-products"
+        style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
+      >
       {/* Search + cart icon row */}
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
         <div
@@ -523,6 +587,14 @@ export function StorefrontCatalog({
             placeholder="Search this store"
           />
         </div>
+
+        <button
+          type="button"
+          className="catalog-filter-mobile-trigger"
+          onClick={() => setFilterDrawerOpen(true)}
+        >
+          Filters{filtersActive ? " (active)" : ""}
+        </button>
 
         <button
           ref={wishlistTriggerRef}
@@ -1145,6 +1217,7 @@ export function StorefrontCatalog({
         isOpen={lightbox !== null}
         onClose={() => setLightbox(null)}
       />
-    </section>
+      </section>
+    </div>
   );
 }
