@@ -413,13 +413,14 @@ export function TaxAwareReceiptPanel({
   order,
   postalCode,
   ...props
-}: Omit<React.ComponentProps<typeof ReceiptPanel>, 'deliveryPostalCode'> & {
+}: Omit<React.ComponentProps<typeof ReceiptPanel>, 'jurisdictionCode'> & {
   postalCode?: string;
 }) {
   return (
     <ReceiptPanel
       {...props}
       order={order}
+      jurisdictionCode={postalCode}
     />
   );
 }

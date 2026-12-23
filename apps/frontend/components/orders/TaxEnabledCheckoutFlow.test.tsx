@@ -6,7 +6,11 @@
 import { webcrypto } from "node:crypto";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { Order } from "@delegolabs/types";
-import { TaxEnabledCheckoutFlow, TaxAwareApprovalCard } from "./TaxEnabledCheckoutFlow";
+import {
+  TaxEnabledCheckoutFlow,
+  TaxAwareApprovalCard,
+  TaxAwareReceiptPanel,
+} from "./TaxEnabledCheckoutFlow";
 import type { DeliveryNoteOrderMetadata } from "../../lib/deliveryInstructions";
 
 // Mock dependencies
@@ -548,5 +552,25 @@ describe("Delivery instructions (#1005)", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveValue(GATE_CODE);
     expect(onApprove).not.toHaveBeenCalled();
+  });
+});
+
+describe("TaxAwareReceiptPanel", () => {
+  test("passes postalCode into the tax jurisdiction lookup", () => {
+    render(<TaxAwareReceiptPanel order={mockOrder} postalCode="90210" />);
+
+    const receipt = screen.getByTestId("receipt-panel");
+    expect(receipt).toHaveAttribute("data-order-id", "test-order-123");
+    expect(receipt).toHaveAttribute("data-jurisdiction", "90210");
+  });
+
+  test("forwards other props and leaves jurisdiction unset without a postalCode", () => {
+    render(
+      <TaxAwareReceiptPanel order={mockOrder} category="digital" />
+    );
+
+    const receipt = screen.getByTestId("receipt-panel");
+    expect(receipt).toHaveAttribute("data-jurisdiction", "");
+    expect(receipt).toHaveAttribute("data-category", "digital");
   });
 });
