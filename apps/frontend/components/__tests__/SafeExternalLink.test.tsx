@@ -56,6 +56,18 @@ describe("SafeExternalLink", () => {
     expect(screen.getByTestId("external-link-icon")).toBeInTheDocument();
   });
 
+  it("renders children as the link content", () => {
+    render(
+      <SafeExternalLink href="https://stellar.expert">
+        View on Stellar Expert
+      </SafeExternalLink>
+    );
+    const link = screen.getByRole("link", { name: /view on stellar expert/i });
+    expect(link).toHaveAttribute("href", "https://stellar.expert/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("renders the upgraded https URL for http input", () => {
     render(<SafeExternalLink href="http://stellar.expert/tx/1" label="Tx" />);
     expect(screen.getByRole("link", { name: /tx/i })).toHaveAttribute(

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, expectTypeOf, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import enMessages from "../../messages/en.json";
@@ -8,6 +8,7 @@ import LoginPage from "./page";
 import { isDemoMode, DEMO_WALLET_ADDRESS } from "../../lib/demoMode";
 import { AUTH_TOKEN_COOKIE } from "../../lib/authSession";
 import type { WalletOption } from "../../hooks/useWalletAdapters";
+import type { LedgerConnectionState } from "@delegolabs/types";
 
 const {
   mockReplace,
@@ -96,6 +97,18 @@ function renderLogin(locale: "en" | "de" = "en") {
     </NextIntlClientProvider>
   );
 }
+
+describe("LedgerConnectionState", () => {
+  it("is exported from @delegolabs/types with the login flow contract", () => {
+    expectTypeOf<LedgerConnectionState>().toMatchTypeOf<{
+      isConnected: boolean;
+      bip32Path: string;
+      publicKey?: string;
+      deviceModel?: string;
+      isAppOpen: boolean;
+    }>();
+  });
+});
 
 describe("LoginPage", () => {
   const mockLobstrConnect = vi.fn();
