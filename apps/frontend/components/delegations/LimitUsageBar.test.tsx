@@ -1,6 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import { LimitUsageBar } from "./LimitUsageBar";
+import { formatDate } from "../../lib/intl";
+
+function render(ui: ReactElement, locale = "en") {
+  return rtlRender(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 vi.mock("../../hooks/useCurrency", () => ({
   useCurrency: () => ({
@@ -58,5 +69,43 @@ describe("LimitUsageBar", () => {
     );
     expect(screen.getByText("Recent Spend Ledger")).toBeInTheDocument();
     expect(screen.getByText("Grocery Store")).toBeInTheDocument();
+  });
+
+  it("formats ledger timestamps using the active locale", () => {
+    const timestamp = "2026-08-25T12:00:00Z";
+    const expectedEn = formatDate(new Date(timestamp), "en");
+    const expectedDe = formatDate(new Date(timestamp), "de");
+    expect(expectedDe).not.toBe(expectedEn);
+    const ledger = [
+      {
+        id: "e-1",
+        amount: 20000000n,
+        merchant: "Grocery Store",
+        timestamp,
+      },
+    ];
+
+    const { unmount } = render(
+      <LimitUsageBar
+        spent={20000000n}
+        cap={100000000n}
+        density="expanded"
+        ledgerEntries={ledger}
+      />,
+      "en"
+    );
+    expect(screen.getByText(expectedEn)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <LimitUsageBar
+        spent={20000000n}
+        cap={100000000n}
+        density="expanded"
+        ledgerEntries={ledger}
+      />,
+      "de"
+    );
+    expect(screen.getByText(expectedDe)).toBeInTheDocument();
   });
 });

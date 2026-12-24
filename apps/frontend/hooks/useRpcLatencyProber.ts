@@ -24,7 +24,7 @@ export const NETWORK_RPC_ENDPOINTS: Record<string, string[]> = {
   ],
 };
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 
 export function classifyLatency(latencyMs: number, isAvailable: boolean): "green" | "yellow" | "red" {
   if (!isAvailable) return "red";
@@ -126,9 +126,14 @@ export function useRpcLatencyProber(
   const [activeEndpoint, setActiveEndpoint] = useState<RpcEndpointHealth | null>(null);
   const isProbingRef = useRef(false);
 
-  const targetUrls = customEndpoints ?? NETWORK_RPC_ENDPOINTS[network.toLowerCase()] ?? [
-    "https://soroban-testnet.stellar.org",
-  ];
+  const targetUrls = useMemo(
+    () =>
+      customEndpoints ??
+      NETWORK_RPC_ENDPOINTS[network.toLowerCase()] ?? [
+        "https://soroban-testnet.stellar.org",
+      ],
+    [customEndpoints, network]
+  );
 
   const probeAll = useCallback(async () => {
     if (isProbingRef.current) return;
@@ -144,7 +149,7 @@ export function useRpcLatencyProber(
     } finally {
       isProbingRef.current = false;
     }
-  }, [targetUrls.join(",")]);
+  }, [targetUrls]);
 
   useEffect(() => {
     let unmounted = false;

@@ -1,7 +1,18 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import { AgentMemoryTable } from "./AgentMemoryTable";
 import type { AgentMemoryItem } from "../../lib/agentMemory";
+import { formatDate } from "../../lib/intl";
+
+function render(ui: ReactElement, locale = "en") {
+  return rtlRender(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 const memories: AgentMemoryItem[] = [
   {
@@ -188,5 +199,25 @@ describe("AgentMemoryTable", () => {
 
     expect(screen.getByText("Patagonia")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/reverted/);
+  });
+
+  it("formats updatedAt dates using the active locale", () => {
+    const memory = { ...memories[0]!, updatedAt: "2026-09-01T12:00:00Z" };
+    const expectedEn = formatDate(new Date(memory.updatedAt), "en");
+    const expectedDe = formatDate(new Date(memory.updatedAt), "de");
+    expect(expectedDe).not.toBe(expectedEn);
+
+    const { unmount } = render(
+      <AgentMemoryTable memories={[memory]} onDelete={vi.fn()} />,
+      "en"
+    );
+    expect(screen.getByText(expectedEn)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <AgentMemoryTable memories={[memory]} onDelete={vi.fn()} />,
+      "de"
+    );
+    expect(screen.getByText(expectedDe)).toBeInTheDocument();
   });
 });

@@ -1,6 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductQuestions } from "./ProductQuestions";
+import { formatDate } from "../../lib/intl";
 import {
   fetchProductQuestions,
   submitProductAnswer,
@@ -22,6 +25,18 @@ vi.mock("../../lib/productQuestions", () => ({
   submitProductQuestion: vi.fn(),
   submitProductAnswer: vi.fn(),
 }));
+
+function render(ui: ReactElement, locale = "en") {
+  return rtlRender(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const question: ProductQuestion = {
   id: "question-1",
@@ -234,5 +249,50 @@ describe("ProductQuestions", () => {
       "What is the capacity?",
       "Is it dishwasher safe?",
     ]);
+  });
+
+  it("formats question and answer dates using the active locale", async () => {
+    const questionDate = "2026-10-20T12:00:00.000Z";
+    const answerDate = "2026-10-21T12:00:00.000Z";
+    vi.mocked(fetchProductQuestions).mockResolvedValue([
+      {
+        ...question,
+        createdAt: questionDate,
+        answers: [
+          {
+            authorAddress: "GMERCHANT",
+            isMerchant: true,
+            answerText: "Yes, blue is in stock.",
+            answeredAt: answerDate,
+          },
+        ],
+      },
+    ]);
+
+    const questionEn = formatDate(new Date(questionDate), "en");
+    const questionDe = formatDate(new Date(questionDate), "de");
+    const answerEn = formatDate(new Date(answerDate), "en");
+    const answerDe = formatDate(new Date(answerDate), "de");
+    expect(questionDe).not.toBe(questionEn);
+    expect(answerDe).not.toBe(answerEn);
+
+    const props = {
+      productId: "product-1",
+      productName: "Blue Mug",
+      merchantAddress: "GMERCHANT",
+    } as const;
+
+    const { unmount } = render(<ProductQuestions {...props} />, "en");
+    expect(
+      await screen.findByText(new RegExp(escapeRegExp(questionEn)))
+    ).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(escapeRegExp(answerEn)))).toBeInTheDocument();
+    unmount();
+
+    render(<ProductQuestions {...props} />, "de");
+    expect(
+      await screen.findByText(new RegExp(escapeRegExp(questionDe)))
+    ).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(escapeRegExp(answerDe)))).toBeInTheDocument();
   });
 });
