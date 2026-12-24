@@ -94,6 +94,7 @@ export default function MerchantOrdersPage() {
         <h1 style={{ margin: 0 }}>Orders</h1>
         <button
           type="button"
+          className="focus-visible-ring"
           disabled={loading || visibleOrders.length === 0}
           onClick={() => {
             const exported = exportMerchantOrdersCsv(visibleOrders);
@@ -133,6 +134,7 @@ export default function MerchantOrdersPage() {
               key={tab.key}
               role="tab"
               type="button"
+              className="focus-visible-ring"
               aria-selected={activeTab === tab.key}
               onClick={() => {
                 setActiveTab(tab.key);
@@ -241,6 +243,7 @@ export default function MerchantOrdersPage() {
                   {order.status === "funded" && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setShipModalOrderId(order.orderId)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -259,6 +262,7 @@ export default function MerchantOrdersPage() {
                   {(order.status === "shipped" || order.status === "delivered") && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setEvidenceOrderId(order.orderId)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -277,6 +281,7 @@ export default function MerchantOrdersPage() {
                   {(order.status === "shipped" || order.status === "delivered") && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setReturnLabelOrder(order)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -294,6 +299,7 @@ export default function MerchantOrdersPage() {
                   )}
                   <button
                     type="button"
+                    className="focus-visible-ring"
                     onClick={() => setPackingSlipOrder(order)}
                     data-testid={`packing-slip-btn-${order.orderId}`}
                     style={{
