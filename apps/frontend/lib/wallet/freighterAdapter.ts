@@ -10,6 +10,7 @@
 
 import type { StellarWalletAdapter, WalletNetworkInfo } from "./types";
 import { WalletAccessDeniedError } from "./types";
+import { startWatchWalletChanges } from "./freighterChangeWatcher";
 
 type FreighterModule = typeof import("@stellar/freighter-api");
 
@@ -123,10 +124,8 @@ async function subscribe(onChange: () => void): Promise<(() => void) | void> {
     | ((cb: (net: string) => void) => (() => void) | { remove: () => void })
     | undefined;
 
-  const watchWalletChanges = (mod.WatchWalletChanges ??
-    fallback?.WatchWalletChanges) as
-    | ((cb: (state: unknown) => void) => (() => void) | { remove: () => void })
-    | undefined;
+  const WatchWalletChanges =
+    mod.WatchWalletChanges ?? fallback?.WatchWalletChanges;
 
   const cleanups: Array<() => void> = [];
   const track = (registration: unknown) => {
@@ -143,8 +142,8 @@ async function subscribe(onChange: () => void): Promise<(() => void) | void> {
 
   if (typeof onAccountChange === "function") track(onAccountChange(onChange));
   if (typeof onNetworkChange === "function") track(onNetworkChange(onChange));
-  if (cleanups.length === 0 && typeof watchWalletChanges === "function") {
-    track(watchWalletChanges(onChange));
+  if (cleanups.length === 0) {
+    track(startWatchWalletChanges(WatchWalletChanges, onChange));
   }
 
   if (cleanups.length === 0) return undefined;

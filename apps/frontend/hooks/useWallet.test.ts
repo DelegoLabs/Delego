@@ -414,6 +414,25 @@ describe("useWallet", () => {
 
       await waitFor(() => expect(result.current.network).toBe("PUBLIC"));
     });
+
+    it("keeps the wallet usable when listener registration throws", async () => {
+      mockOnAccountChange.mockImplementation(() => {
+        throw new Error("listener failure");
+      });
+
+      mockIsConnected.mockResolvedValue({ isConnected: true });
+      mockIsAllowed.mockResolvedValue({ isAllowed: true });
+      mockGetAddress.mockResolvedValue({ address: "GABC1234567890XYZ" });
+      mockGetNetwork.mockResolvedValue({
+        network: "TESTNET",
+        networkPassphrase: "Test SDF Network ; September 2015",
+      });
+
+      const { result } = renderHook(() => useWallet());
+
+      await waitFor(() => expect(result.current.status).toBe("connected"));
+      expect(result.current.address).toBe("GABC1234567890XYZ");
+    });
   });
 
   describe("demo mode (#632)", () => {

@@ -154,6 +154,20 @@ describe("ExpenseReportPage", () => {
     expect(generateExpenseReportPdfMock.mock.calls[0][0].orderCount).toBe(2);
   });
 
+  it("shows a fallback error message when PDF generation fails", async () => {
+    generateExpenseReportPdfMock.mockRejectedValueOnce(
+      new Error("Unable to load jspdf")
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Download PDF" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      enMessages.reports.expense.controls.pdfError
+    );
+  });
+
   it("renders localized German headings, presets, controls, and table headers", () => {
     renderPage("de");
 

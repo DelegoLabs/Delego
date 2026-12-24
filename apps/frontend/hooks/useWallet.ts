@@ -21,6 +21,7 @@ import {
   type SupportedWallet,
   type WalletOption,
 } from "../lib/wallets";
+import { startWatchWalletChanges } from "../lib/wallet/freighterChangeWatcher";
 import { broadcastTabSync } from "./useBroadcastChannel";
 
 export type WalletConnectionStatus =
@@ -291,83 +292,75 @@ export function useWallet() {
     let unsubAccount: (() => void) | undefined;
     let unsubNetwork: (() => void) | undefined;
 
-    void refresh().then((freighter) => {
-      if (!freighter) return;
-      // Nothing owns the watchers past the last subscriber's unmount, so keep
-      // them for the life of the page rather than tying them to one instance.
-      isMounted = true;
+    void refresh()
+      .then((freighter) => {
+        if (!freighter) return;
+        // Nothing owns the watchers past the last subscriber's unmount, so keep
+        // them for the life of the page rather than tying them to one instance.
+        isMounted = true;
 
-      const fAny = freighter as Record<string, unknown>;
-      const fDefault =
-        "default" in fAny && fAny.default && typeof fAny.default === "object"
-          ? (fAny.default as Record<string, unknown>)
-          : undefined;
+        const fAny = freighter as Record<string, unknown>;
+        const fDefault =
+          "default" in fAny && fAny.default && typeof fAny.default === "object"
+            ? (fAny.default as Record<string, unknown>)
+            : undefined;
 
-      const onAccountChange = (fAny.onAccountChange ??
-        fDefault?.onAccountChange ??
-        fAny.getAccountChangeHandler ??
-        fDefault?.getAccountChangeHandler) as
-        | ((cb: (addr: string) => void) => (() => void) | { remove: () => void })
-        | undefined;
+        const onAccountChange = (fAny.onAccountChange ??
+          fDefault?.onAccountChange ??
+          fAny.getAccountChangeHandler ??
+          fDefault?.getAccountChangeHandler) as
+          | ((cb: (addr: string) => void) => (() => void) | { remove: () => void })
+          | undefined;
 
-      const onNetworkChange = (fAny.onNetworkChange ??
-        fDefault?.onNetworkChange ??
-        fAny.getNetworkChangeHandler ??
-        fDefault?.getNetworkChangeHandler) as
-        | ((cb: (net: string) => void) => (() => void) | { remove: () => void })
-        | undefined;
+        const onNetworkChange = (fAny.onNetworkChange ??
+          fDefault?.onNetworkChange ??
+          fAny.getNetworkChangeHandler ??
+          fDefault?.getNetworkChangeHandler) as
+          | ((cb: (net: string) => void) => (() => void) | { remove: () => void })
+          | undefined;
 
-      const watchWalletChanges = (fAny.WatchWalletChanges ??
-        fDefault?.WatchWalletChanges) as
-        | ((cb: (state: unknown) => void) => (() => void) | { remove: () => void })
-        | undefined;
+        const WatchWalletChanges =
+          fAny.WatchWalletChanges ?? fDefault?.WatchWalletChanges;
 
-      if (typeof onAccountChange === "function") {
-        const res = onAccountChange(() => {
-          if (isMounted) void refresh();
-        });
-        if (typeof res === "function") {
-          unsubAccount = res;
-        } else if (
-          res &&
-          typeof (res as { remove?: () => void }).remove === "function"
-        ) {
-          unsubAccount = () => (res as { remove: () => void }).remove();
+        if (typeof onAccountChange === "function") {
+          const res = onAccountChange(() => {
+            if (isMounted) void refresh();
+          });
+          if (typeof res === "function") {
+            unsubAccount = res;
+          } else if (
+            res &&
+            typeof (res as { remove?: () => void }).remove === "function"
+          ) {
+            unsubAccount = () => (res as { remove: () => void }).remove();
+          }
         }
-      }
 
-      if (typeof onNetworkChange === "function") {
-        const res = onNetworkChange(() => {
-          if (isMounted) void refresh();
-        });
-        if (typeof res === "function") {
-          unsubNetwork = res;
-        } else if (
-          res &&
-          typeof (res as { remove?: () => void }).remove === "function"
-        ) {
-          unsubNetwork = () => (res as { remove: () => void }).remove();
+        if (typeof onNetworkChange === "function") {
+          const res = onNetworkChange(() => {
+            if (isMounted) void refresh();
+          });
+          if (typeof res === "function") {
+            unsubNetwork = res;
+          } else if (
+            res &&
+            typeof (res as { remove?: () => void }).remove === "function"
+          ) {
+            unsubNetwork = () => (res as { remove: () => void }).remove();
+          }
         }
-      }
 
-      if (
-        !unsubAccount &&
-        !unsubNetwork &&
-        typeof watchWalletChanges === "function"
-      ) {
-        const res = watchWalletChanges(() => {
-          if (isMounted) void refresh();
-        });
-        if (typeof res === "function") {
-          unsubAccount = res;
-        } else if (
-          res &&
-          typeof (res as { remove?: () => void }).remove === "function"
-        ) {
-          unsubAccount = () => (res as { remove: () => void }).remove();
+        if (!unsubAccount && !unsubNetwork) {
+          const res = startWatchWalletChanges(WatchWalletChanges, () => {
+            if (isMounted) void refresh();
+          });
+          if (res) unsubAccount = res;
         }
-      }
-    });
+      })
+      .catch(() => {
+        // The probe records its own error state; change watchers are
+        // best-effort and must not surface as unhandled rejections on boot.
+      });
 
     return () => {
       // Deliberately a no-op: the shared store outlives any single hook
