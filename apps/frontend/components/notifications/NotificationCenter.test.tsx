@@ -113,6 +113,115 @@ describe("NotificationCenter", () => {
     expect(focusables[focusables.length - 1]).toHaveFocus();
   });
 
+  it("filters notification items by category", async () => {
+    const user = userEvent.setup();
+    mockUseNotifications.mockReturnValue(
+      baseState({
+        groupingEnabled: false,
+        notifications: [
+          {
+            id: "approval",
+            type: "info",
+            severity: "approval",
+            title: "Approval needed",
+            createdAt: Date.now(),
+            read: false,
+          },
+          {
+            id: "payment",
+            type: "success",
+            title: "Payment received",
+            createdAt: Date.now(),
+            read: false,
+          },
+          {
+            id: "shipment",
+            type: "info",
+            title: "Package shipped",
+            createdAt: Date.now(),
+            read: false,
+          },
+        ],
+      })
+    );
+    renderNotificationCenter(() => {});
+
+    await user.click(screen.getByRole("button", { name: "Payments" }));
+
+    expect(screen.getByText("Payment received")).toBeInTheDocument();
+    expect(screen.queryByText("Approval needed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Package shipped")).not.toBeInTheDocument();
+  });
+
+  it("marks only visible grouped items read when a category is selected", async () => {
+    const user = userEvent.setup();
+    const markAsRead = vi.fn();
+    const markDelegationAsRead = vi.fn();
+    mockUseNotifications.mockReturnValue(
+      baseState({
+        groupingEnabled: true,
+        markAsRead,
+        markDelegationAsRead,
+        notifications: [
+          {
+            id: "approval",
+            type: "info",
+            category: "approvals",
+            title: "Approval needed",
+            delegationId: "delegation-1",
+            createdAt: Date.now(),
+            read: false,
+          },
+          {
+            id: "payment",
+            type: "success",
+            category: "payments",
+            title: "Payment received",
+            delegationId: "delegation-1",
+            createdAt: Date.now() - 1,
+            read: false,
+          },
+        ],
+      })
+    );
+    renderNotificationCenter(() => {});
+
+    await user.click(screen.getByRole("button", { name: "Payments" }));
+    await user.click(screen.getByRole("button", { name: "Mark read" }));
+
+    expect(markAsRead).toHaveBeenCalledOnce();
+    expect(markAsRead).toHaveBeenCalledWith("payment");
+    expect(markDelegationAsRead).not.toHaveBeenCalled();
+  });
+
+  it("announces when all notifications are marked as read", async () => {
+    const user = userEvent.setup();
+    const markAllAsRead = vi.fn();
+    mockUseNotifications.mockReturnValue(
+      baseState({
+        notifications: [
+          {
+            id: "1",
+            type: "info",
+            title: "Hello",
+            createdAt: Date.now(),
+            read: false,
+          },
+        ],
+        markAllAsRead,
+      })
+    );
+    renderNotificationCenter(() => {});
+
+    await user.click(screen.getByRole("button", { name: /mark all read/i }));
+
+    expect(markAllAsRead).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "All notifications marked as read."
+    );
+  });
+
   it("restores focus to the previously focused element on unmount", () => {
     mockUseNotifications.mockReturnValue(baseState());
 
