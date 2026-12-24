@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { Badge, Button } from "@delegolabs/ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { formatDate } from "../../lib/intl";
 import {
   AGENT_MEMORY_CATEGORIES,
   MEMORY_CATEGORY_LABELS,
@@ -35,6 +37,7 @@ export function AgentMemoryTable({
   onDelete,
   onUpdate,
 }: AgentMemoryTableProps) {
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<AgentMemoryCategory | "all">("all");
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
@@ -323,7 +326,7 @@ export function AgentMemoryTable({
                     <td style={cellStyle}>{confidencePercent(m.confidence)}%</td>
                     <td style={{ ...cellStyle, color: "#6b7280" }}>
                       <time dateTime={m.updatedAt}>
-                        {new Date(m.updatedAt).toLocaleDateString()}
+                        {formatDate(new Date(m.updatedAt), locale)}
                       </time>
                     </td>
                     <td style={{ ...cellStyle, textAlign: "right" }}>

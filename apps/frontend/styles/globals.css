@@ -971,9 +971,11 @@ body.font-sans-system {
     grid-template-columns: 1fr;
   }
 
-  /* Extra bottom padding so the bar doesn't overlap the last row of content */
+  /* Extra bottom padding so the fixed bottom bar doesn't overlap the last row
+     of content. Keep this as a single shorthand rule: a later `padding` reset
+     would otherwise clobber the bottom value again (#1424). */
   .app-content {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.5rem 1rem calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .sidebar {
@@ -982,10 +984,6 @@ body.font-sans-system {
 
   .hamburger {
     display: inline-flex;
-  }
-
-  .app-content {
-    padding: 1.5rem 1rem;
   }
 
   /* Mobile header fixes (#1302):
@@ -1078,6 +1076,40 @@ body.font-sans-system {
   display: flex;
   gap: 0.75rem;
   margin-top: 0.5rem;
+}
+
+/* Approval history quick date presets (#1457) */
+.approval-date-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.approval-date-preset {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.approval-date-preset:hover,
+.approval-date-preset:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+.approval-date-preset[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
 }
 
 /* Skeleton loading states */
@@ -1390,6 +1422,11 @@ body.font-sans-system {
   border-radius: 4px;
 }
 
+.focus-visible-ring:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 :focus:not(:focus-visible) {
   outline: none;
 }
@@ -1408,6 +1445,15 @@ body.font-sans-system {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-data-saver="true"] *,
+html[data-data-saver="true"] *::before,
+html[data-data-saver="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* Onboarding */
@@ -1738,6 +1784,48 @@ body.font-sans-system {
   gap: 0.25rem;
 }
 
+.notification-category-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notification-category-tab {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-category-tab:hover {
+  background: var(--color-bg-subtle);
+}
+
+.notification-category-tab.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+}
+
+.notification-category-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.notification-status-message:not(:empty) {
+  padding: 0.4rem 0.875rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
 .notification-center-action {
   padding: 0.25rem 0.375rem;
   border: none;
@@ -1986,6 +2074,7 @@ body.font-sans-system {
 }
 
 .data-saver-chip {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -1996,6 +2085,79 @@ body.font-sans-system {
   background: var(--color-accent-bg, #eff6ff);
   color: var(--color-accent, #2563eb);
   border: 1px solid var(--color-accent, #2563eb);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.data-saver-chip-status {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.data-saver-control {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.data-saver-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.875rem;
+  color: var(--color-text-primary, #111827);
+  background: var(--color-bg-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px var(--color-shadow, rgba(0, 0, 0, 0.12));
+  font-size: 0.8125rem;
+}
+
+.data-saver-popover-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.data-saver-popover-heading span {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 0.75rem;
+}
+
+.data-saver-popover p {
+  margin: 0.625rem 0 0.375rem;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.data-saver-popover ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.data-saver-popover li + li {
+  margin-top: 0.25rem;
+}
+
+.data-saver-popover-toggle {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.625rem;
+  color: var(--color-text-on-primary, #fff);
+  background: var(--color-primary, #2563eb);
+  border: 0;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-saver-popover-toggle:focus-visible,
+.data-saver-chip:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
 }
 
 .approval-price-hint {
@@ -2279,6 +2441,51 @@ body.font-sans-system {
 .hotkey-cheatsheet-row dd {
   margin: 0;
   color: var(--color-text-secondary);
+}
+
+/* Approvals: compact key reminder above the queue (#1456) */
+.hotkey-hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.hotkey-hint kbd {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  margin-right: 0.25rem;
+  font-family: inherit;
+}
+
+.hotkey-hint-all,
+.hotkey-hint-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hotkey-hint-all {
+  margin-left: auto;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.hotkey-hint-dismiss {
+  color: var(--color-text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
 }
 
 /* Merchant whitelist picker (#524) */
@@ -3891,6 +4098,58 @@ body.font-sans-system {
   text-decoration: underline;
 }
 
+.asset-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.asset-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.asset-action-button.deposit {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.asset-action-button:hover:not(:disabled) {
+  background: var(--color-bg-subtle);
+}
+
+.asset-action-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.asset-action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.asset-action-unavailable {
+  color: var(--color-text-muted);
+}
+
+.asset-transfer-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-danger, #b91c1c);
+  font-size: 0.8125rem;
+}
+
 .font-mono {
   font-family: monospace;
 }
@@ -4294,6 +4553,239 @@ body.font-sans-system {
 }
 
 /* ---------------------------------------------------------------------------
+   Order detail toolbar (Print Receipt button + back link row)
+--------------------------------------------------------------------------- */
+
+.order-detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Escrow timeline + shipment receipt (#1342)
+--------------------------------------------------------------------------- */
+
+.escrow-timeline {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.escrow-timeline-heading {
+  margin: 0 0 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* Key metadata (order id, escrow hash, merchant) */
+.escrow-timeline-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.escrow-timeline-meta-row dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.125rem;
+}
+
+.escrow-timeline-meta-row dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  word-break: break-all;
+}
+
+.escrow-timeline-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}
+
+/* The escrow contract address/hash gets extra visual weight */
+.escrow-timeline-hash {
+  font-size: 0.8125rem;
+  padding: 0.125rem 0.375rem;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+}
+
+/* Step-by-step lifecycle list */
+.escrow-timeline-steps {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.escrow-timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  position: relative;
+  padding: 0.625rem 0;
+}
+
+/* Vertical connector line between steps */
+.escrow-timeline-step + .escrow-timeline-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0.9375rem; /* centre of the 2rem icon */
+  width: 2px;
+  height: 100%;
+  transform: translateY(-50%);
+  background: var(--color-border);
+}
+
+.escrow-timeline-step--completed + .escrow-timeline-step::before {
+  background: var(--color-success-border);
+}
+
+.escrow-timeline-step-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-muted);
+  position: relative;
+  z-index: 1;
+}
+
+.escrow-timeline-step--completed .escrow-timeline-step-icon {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.escrow-timeline-step--current .escrow-timeline-step-icon {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+}
+
+.escrow-timeline-step--failed .escrow-timeline-step-icon {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.escrow-timeline-step--pending .escrow-timeline-step-icon {
+  opacity: 0.5;
+}
+
+.escrow-timeline-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-top: 0.25rem;
+}
+
+.escrow-timeline-step-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-step--pending .escrow-timeline-step-label {
+  color: var(--color-text-muted);
+}
+
+.escrow-timeline-step-time {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* Shipment receipt sub-section */
+.escrow-timeline-section-heading {
+  margin: 0 0 0.875rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-shipment {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.escrow-timeline-package {
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.escrow-timeline-package:last-child {
+  margin-bottom: 0;
+}
+
+.escrow-timeline-pkg-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.625rem;
+}
+
+.escrow-timeline-pkg-row dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.0625rem;
+}
+
+.escrow-timeline-pkg-row dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-pkg-last-event {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.5rem;
+}
+
+/* Print-only elements: hidden on screen, shown when printing */
+.print-only {
+  display: none;
+}
+
+.escrow-timeline-print-footer {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
    Print stylesheet — order receipt (FE receipts)
 --------------------------------------------------------------------------- */
 
@@ -4306,7 +4798,13 @@ body.font-sans-system {
   .global-search,
   .notification-bell,
   .install-prompt-card,
-  .announcement-banner {
+  .announcement-banner,
+  /* Hide the demo / domain / offline banners from the receipt */
+  .demo-banner,
+  .domain-warning-banner,
+  .offline-mode-banner,
+  .undo-snackbar,
+  .mobile-bottom-nav {
     display: none !important;
   }
 
@@ -4328,6 +4826,117 @@ body.font-sans-system {
   .receipt-panel {
     box-shadow: none !important;
     border: none !important;
+  }
+
+  /* Flatten the escrow timeline card for print */
+  .escrow-timeline {
+    border: none !important;
+    padding: 0 !important;
+    page-break-inside: avoid;
+  }
+
+  /* Show the print-only header and footer */
+  .print-only {
+    display: block !important;
+  }
+
+  .escrow-timeline-print-footer {
+    display: block !important;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #ccc;
+    font-size: 0.75rem;
+    color: #666;
+    text-align: center;
+  }
+
+  .escrow-timeline-print-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #000;
+  }
+
+  .escrow-timeline-print-brand {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #666;
+  }
+
+  .escrow-timeline-print-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #000;
+  }
+
+  .escrow-timeline-print-subtitle {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #666;
+  }
+
+  /* Keep escrow hash readable and visually distinct when printed */
+  .escrow-timeline-hash {
+    font-size: 0.75rem;
+    border: 1px solid #999;
+    background: #f5f5f5;
+  }
+
+  /* Connector line stays black on print */
+  .escrow-timeline-step + .escrow-timeline-step::before {
+    background: #ccc !important;
+  }
+
+  .escrow-timeline-step--completed + .escrow-timeline-step::before {
+    background: #000 !important;
+  }
+
+  /* Step icons: keep borders and use solid fill for completed steps */
+  .escrow-timeline-step-icon {
+    border: 2px solid #999 !important;
+    background: #fff !important;
+    color: #666 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .escrow-timeline-step--completed .escrow-timeline-step-icon {
+    border-color: #000 !important;
+    background: #000 !important;
+    color: #fff !important;
+  }
+
+  .escrow-timeline-step--current .escrow-timeline-step-icon {
+    border-color: #000 !important;
+    background: #333 !important;
+    color: #fff !important;
+  }
+
+  .escrow-timeline-step--failed .escrow-timeline-step-icon {
+    border-color: #c00 !important;
+    background: #fff !important;
+    color: #c00 !important;
+  }
+
+  /* Shipment package box */
+  .escrow-timeline-package {
+    border: 1px solid #ccc !important;
+    background: #f9f9f9 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Avoid splitting the package block across pages */
+  .escrow-timeline-shipment {
+    page-break-inside: avoid;
+  }
+
+  .escrow-timeline-package {
+    page-break-inside: avoid;
   }
 
   a {
@@ -5504,6 +6113,89 @@ body.font-sans-system {
   border-color: var(--color-accent);
 }
 
+.catalog-filter-price-slider {
+  position: relative;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.catalog-filter-price-slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.catalog-filter-price-slider-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-accent);
+  border-radius: 999px;
+}
+
+.catalog-filter-price-slider-input {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  pointer-events: none;
+}
+
+.catalog-filter-price-slider-input:focus {
+  outline: none;
+}
+
+.catalog-filter-price-slider-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-bg-surface);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.catalog-filter-price-slider-input::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-bg-surface);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.catalog-filter-price-slider-min {
+  z-index: 2;
+}
+
+.catalog-filter-price-slider-max {
+  z-index: 3;
+}
+
+.catalog-filter-price-slider-values {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.5rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
 .catalog-filter-rating-row {
   display: flex;
   flex-direction: column;
@@ -6294,178 +6986,6 @@ body.font-sans-system {
   .spending-legend-split {
     display: none;
   }
-}
-
-/* ---------------------------------------------------------------------------
-   Accessible confirmation dialog (#1329)
-   Shared replacement for window.confirm(): themed surface, explicit
-   confirm/cancel actions, focus trapped by useFocusTrap.
---------------------------------------------------------------------------- */
-.confirm-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: var(--color-overlay);
-}
-
-.confirm-dialog {
-  width: 100%;
-  max-width: 30rem;
-  padding: 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: 0 8px 32px var(--color-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  outline: none;
-}
-
-.confirm-dialog-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.confirm-dialog-description {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.confirm-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-/* ---------------------------------------------------------------------------
-   Storefront catalog controls (#1321)
-   Layout stays inline; only theme-dependent surfaces move here so light and
-   dark modes both keep AA contrast.
---------------------------------------------------------------------------- */
-.storefront-cart-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-subtle);
-  color: var(--color-text-primary);
-}
-
-.storefront-cart-badge {
-  background: var(--color-accent);
-  color: var(--color-bg-surface);
-}
-
-.storefront-product-image-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-surface);
-}
-
-.storefront-product-description {
-  color: var(--color-text-muted);
-}
-
-.storefront-add-to-cart {
-  background: var(--color-accent);
-  color: var(--color-bg-surface);
-}
-
-.storefront-add-to-cart:disabled {
-  background: var(--color-bg-subtle);
-  color: var(--color-text-muted);
-}
-
-.storefront-details-toggle {
-  color: var(--color-accent);
-}
-
-.storefront-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-subtle) 25%,
-    var(--color-border) 37%,
-    var(--color-bg-subtle) 63%
-  );
-}
-
-/* ---------------------------------------------------------------------------
-   Proposal comparison card (#1321)
---------------------------------------------------------------------------- */
-.proposal-comparison-banner {
-  border-bottom: 1px solid var(--color-success-border);
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-
-.proposal-offer {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-}
-
-.proposal-offer.is-recommended {
-  border: 2px solid var(--color-success-text);
-}
-
-.proposal-offer.is-selected {
-  border: 2px solid var(--color-accent);
-}
-
-.proposal-offer-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.proposal-offer-merchant {
-  color: var(--color-text-primary);
-}
-
-.proposal-offer-price {
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-}
-
-.proposal-offer-shipping {
-  color: var(--color-text-muted);
-}
-
-.proposal-offer-delivery {
-  color: var(--color-text-secondary);
-}
-
-/* ---------------------------------------------------------------------------
-   Agent leaderboard keyboard targets (#1322)
---------------------------------------------------------------------------- */
-.leaderboard-agent-link {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.leaderboard-agent-link:hover {
-  text-decoration: underline;
-}
-
-.leaderboard-card-button {
-  display: block;
-  width: 100%;
-  margin-bottom: 1rem;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 }
 
 /* ---------------------------------------------------------------------------

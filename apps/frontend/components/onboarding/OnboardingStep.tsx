@@ -36,11 +36,15 @@ export function OnboardingStep({
         <span className="onboarding-step-counter">
           {t("stepCounter", { current: stepIndex + 1, total: totalSteps })}
         </span>
-        <h2 className="onboarding-step-title">{title}</h2>
+        <h1 className="onboarding-step-title">{title}</h1>
         <p className="onboarding-step-description">{description}</p>
       </div>
 
-      <Card title={title} ariaLabel={t("stepCardAriaLabel", { title })}>
+      <Card
+        title={title}
+        titleLevel={2}
+        ariaLabel={t("stepCardAriaLabel", { title })}
+      >
         <div className="onboarding-step-content">{children}</div>
       </Card>
 

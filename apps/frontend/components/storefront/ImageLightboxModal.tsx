@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -66,18 +67,21 @@ export function ImageLightboxModal({
     "loading"
   );
 
-  const reset = () => {
+  const reset = useCallback(() => {
     pointers.current.clear();
     panStart.current = null;
     pinchStart.current = null;
     dragged.current = false;
     setTransform({ x: 0, y: 0, scale: 1 });
-  };
-  const moveTo = (next: number) => {
-    setIndex(normaliseIndex(next, images.length));
-    setImageState("loading");
-    reset();
-  };
+  }, []);
+  const moveTo = useCallback(
+    (next: number) => {
+      setIndex(normaliseIndex(next, images.length));
+      setImageState("loading");
+      reset();
+    },
+    [images.length, reset]
+  );
 
   useFocusTrap({
     containerRef: dialogRef,
@@ -95,8 +99,7 @@ export function ImageLightboxModal({
     setImageState("loading");
     reset();
     // Reset only when this controlled dialog opens or receives a new image set.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, initialIndex, images.length]);
+  }, [isOpen, initialIndex, images.length, reset]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,7 +130,7 @@ export function ImageLightboxModal({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [images.length, index, isOpen]);
+  }, [images.length, index, isOpen, moveTo]);
 
   if (!isOpen) return null;
   const currentImage = images[index];

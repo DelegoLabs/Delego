@@ -1,10 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button, Card } from "@delegolabs/ui";
-import { listCachedReads, type CachedRead } from "../../lib/offlineCache";
+import {
+  clearCachedReads,
+  listCachedReads,
+  type CachedRead,
+} from "../../lib/offlineCache";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 /**
  * Formats a date as a locale-aware relative or short timestamp.
@@ -42,12 +52,34 @@ export default function OfflinePage() {
   const t = useTranslations("offline.page");
   const tCommon = useTranslations("common");
   const [reads, setReads] = useState<CachedRead[] | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [cleared, setCleared] = useState(false);
+
+  const refreshReads = useCallback(() => listCachedReads().then(setReads), []);
 
   useEffect(() => {
-    listCachedReads().then(setReads);
-  }, []);
+    void refreshReads();
+  }, [refreshReads]);
+
+  const handleClear = async () => {
+    if (typeof window !== "undefined") {
+      const confirmed = window.confirm(t("clearConfirm"));
+      if (!confirmed) return;
+    }
+
+    setClearing(true);
+    setCleared(false);
+    try {
+      await clearCachedReads();
+      await refreshReads();
+      setCleared(true);
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const locale = typeof navigator !== "undefined" ? navigator.language : "en";
+  const totalBytes = (reads ?? []).reduce((sum, read) => sum + read.sizeBytes, 0);
 
   return (
     <div className="settings-page">
@@ -62,37 +94,67 @@ export default function OfflinePage() {
         ) : reads.length === 0 ? (
           <p>{t("empty")}</p>
         ) : (
-          <ul className="offline-cached-list">
-            {reads.map((read) => (
-              <li key={read.url}>
-                <Link
-                  href={read.url}
-                  className="offline-cached-link"
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.25rem",
-                    padding: "0.5rem",
-                    borderRadius: "0.375rem",
-                    textDecoration: "none",
-                    color: "inherit",
-                    transition: "background-color 0.15s ease",
-                  }}
-                >
-                  <span className="offline-cached-label">{read.label}</span>
-                  {read.cachedAt && (
+          <>
+            <p className="offline-cache-size" data-testid="offline-cache-size">
+              {t("sizeSummary", {
+                count: reads.length,
+                size: formatBytes(totalBytes),
+              })}
+            </p>
+            <ul className="offline-cached-list">
+              {reads.map((read) => (
+                <li key={read.url}>
+                  <Link
+                    href={read.url}
+                    className="offline-cached-link"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.25rem",
+                      padding: "0.5rem",
+                      borderRadius: "0.375rem",
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "background-color 0.15s ease",
+                    }}
+                  >
+                    <span className="offline-cached-label">{read.label}</span>
                     <span
-                      className="offline-cached-time"
+                      className="offline-cached-meta"
                       style={{ fontSize: "0.75rem", color: "#6b7280" }}
                     >
-                      {t("savedAt", { time: formatCachedTime(read.cachedAt, locale) })}
+                      {read.cachedAt && (
+                        <span className="offline-cached-time">
+                          {t("savedAt", {
+                            time: formatCachedTime(read.cachedAt, locale),
+                          })}{" "}
+                          ·{" "}
+                        </span>
+                      )}
+                      <span className="offline-cached-size">
+                        {formatBytes(read.sizeBytes)}
+                      </span>
                     </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
+
+        {cleared && (
+          <p className="offline-cleared-status" role="status">
+            {t("cleared")}
+          </p>
+        )}
+
+        <Button
+          variant="secondary"
+          onClick={handleClear}
+          disabled={clearing || (reads !== null && reads.length === 0)}
+        >
+          {clearing ? t("clearing") : t("clearButton")}
+        </Button>
       </Card>
 
       <Button onClick={() => window.location.reload()}>

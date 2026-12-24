@@ -13,7 +13,12 @@
       "availableTitle": "Offline verfügbar",
       "checking": "Prüfe, was zwischengespeichert ist…",
       "empty": "Noch nichts zwischengespeichert — besuche eine Seite, während du online bist, um sie hier zu speichern.",
-      "savedAt": "gespeichert am {time}"
+      "savedAt": "gespeichert am {time}",
+      "sizeSummary": "{count, plural, one {# zwischengespeicherte Seite} other {# zwischengespeicherte Seiten}} · {size} gesamt",
+      "clearButton": "Zwischengespeicherte Seiten löschen",
+      "clearConfirm": "Alle zwischengespeicherten Seiten löschen? Du kannst sie offline nicht mehr lesen, bis du sie erneut besuchst.",
+      "clearing": "Wird gelöscht…",
+      "cleared": "Zwischengespeicherte Seiten gelöscht."
     }
   },
   "nav": {
@@ -86,6 +91,13 @@
   "forms": {
     "labelRequiredSuffix": "*",
     "commaSeparatedHint": "Durch Kommas getrennt, leer lassen, um alle zu erlauben"
+  },
+  "merchantRegister": {
+    "draftSaved": "Entwurf lokal gespeichert",
+    "resetForm": "Formular zurücksetzen",
+    "resetConfirmTitle": "Registrierungsformular zurücksetzen?",
+    "resetConfirmDescription": "Dadurch wird dein lokal gespeicherter Entwurf gelöscht und alle Felder werden zurückgesetzt. Dies kann nicht rückgängig gemacht werden.",
+    "resetConfirmAction": "Entwurf löschen"
   },
   "filters": {
     "copyLink": "Link zu dieser Ansicht kopieren",
@@ -323,6 +335,7 @@
   },
   "disputeEvidence": {
     "heading": "Streitbeweis",
+    "exportButton": "Beweisübersicht exportieren",
     "status": {
       "open": "Offen",
       "under_review": "In Prüfung",
@@ -333,6 +346,7 @@
       "cardAriaLabel": "Käuferbeweis für Streitfall {disputeId}",
       "statementLabel": "Aussage",
       "photosLabel": "Beweisfotos ({count})",
+      "photoCount": "{count, plural, one {# Foto} other {# Fotos}}",
       "photoAlt": "Käuferbeweis {index}",
       "photoAriaLabel": "Käuferbeweisfoto {index} anzeigen"
     },
@@ -341,6 +355,7 @@
       "cardAriaLabel": "Händler-Gegenbeweis für Streitfall {disputeId}",
       "counterStatementLabel": "Gegenaussage",
       "shippingProofLabel": "Versandnachweis ({count})",
+      "photoCount": "{count, plural, one {# Foto} other {# Fotos}}",
       "proofAlt": "Händlernachweis {index}",
       "proofAriaLabel": "Händlernachweisfoto {index} anzeigen",
       "noResponse": "Der Händler hat noch keine Antwort eingereicht.",

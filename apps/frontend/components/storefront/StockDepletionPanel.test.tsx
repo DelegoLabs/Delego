@@ -13,6 +13,15 @@ import {
   type StockDepletionInfo,
 } from "../../lib/stockDepletion";
 
+const navigationMocks = vi.hoisted(() => ({
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/store/merchant",
+  useSearchParams: () => navigationMocks.searchParams,
+}));
 vi.mock("@delegolabs/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@delegolabs/ui")>();
   return {

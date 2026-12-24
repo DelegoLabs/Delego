@@ -40,7 +40,7 @@ describe("LedgerConnectionWizard", () => {
 
     await waitFor(() => {
       expect(ledgerAdapter.connectLedger).toHaveBeenCalledWith("44'/148'/0'");
-      expect(screen.getByText("Ledger Connected Successfully!")).toBeInTheDocument();
+      expect(screen.getByText("Ledger connected")).toBeInTheDocument();
       expect(screen.getByText("Device: nanoX")).toBeInTheDocument();
       expect(defaultProps.onConnected).toHaveBeenCalled();
     });
@@ -67,5 +67,23 @@ describe("LedgerConnectionWizard", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses calm success copy without exclamation marks", async () => {
+    vi.mocked(ledgerAdapter.connectLedger).mockResolvedValueOnce({
+      isConnected: true,
+      bip32Path: "44'/148'/0'",
+      publicKey: "GABCLEDGER1234567890",
+      deviceModel: "nanoX",
+      isAppOpen: true,
+    });
+
+    render(<LedgerConnectionWizard {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: /Connect Ledger/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Ledger connected");
+    });
+    expect(screen.getByRole("status").textContent).not.toContain("!");
   });
 });

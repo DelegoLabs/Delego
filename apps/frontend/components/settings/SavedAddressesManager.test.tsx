@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SavedAddressesManager } from "./SavedAddressesManager";
 import {
@@ -182,5 +182,88 @@ describe("SavedAddressesManager component", () => {
     expect(screen.getByText("Recipient name is required")).toBeInTheDocument();
     expect(screen.getByText("Street address is required")).toBeInTheDocument();
     expect(screen.getByText("City is required")).toBeInTheDocument();
+  });
+
+  it("shows Default Shipping and Default Billing badges and toggles them in one click", async () => {
+    const addresses: SavedShippingAddress[] = [
+      { ...INITIAL_ADDRESSES[0], isDefault: true, isDefaultBilling: false },
+      { ...INITIAL_ADDRESSES[1], isDefault: false, isDefaultBilling: true },
+    ];
+    writeSavedShippingAddresses(addresses);
+    render(<SavedAddressesManager />);
+
+    expect(screen.getByTestId("default-badge-addr_1")).toHaveTextContent(
+      "Default Shipping"
+    );
+    expect(screen.getByTestId("default-billing-badge-addr_2")).toHaveTextContent(
+      "Default Billing"
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("set-default-billing-addr_1"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("default-billing-badge-addr_1")).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("default-billing-badge-addr_2")
+      ).not.toBeInTheDocument();
+    });
+
+    const stored = JSON.parse(
+      localStorage.getItem(SAVED_SHIPPING_ADDRESSES_STORAGE_KEY) || "[]"
+    );
+    expect(stored[0].isDefaultBilling).toBe(true);
+    expect(stored[1].isDefaultBilling).toBe(false);
+
+    await user.click(screen.getByTestId("unset-default-billing-addr_1"));
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("default-billing-badge-addr_1")
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("validates postal code format inline by country", async () => {
+    render(<SavedAddressesManager />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("add-address-button"));
+
+    await user.type(screen.getByTestId("input-country"), "United States");
+    await user.type(screen.getByTestId("input-postal"), "ABC");
+
+    expect(await screen.findByTestId("postal-code-error")).toHaveTextContent(
+      /Invalid postal code for US/i
+    );
+
+    await user.clear(screen.getByTestId("input-postal"));
+    await user.type(screen.getByTestId("input-postal"), "94105");
+    expect(screen.queryByTestId("postal-code-error")).not.toBeInTheDocument();
+
+    await user.clear(screen.getByTestId("input-country"));
+    await user.type(screen.getByTestId("input-country"), "United Kingdom");
+    expect(await screen.findByTestId("postal-code-error")).toHaveTextContent(
+      /Invalid postal code for UK/i
+    );
+
+    await user.clear(screen.getByTestId("input-postal"));
+    await user.type(screen.getByTestId("input-postal"), "SW1A 1AA");
+    expect(screen.queryByTestId("postal-code-error")).not.toBeInTheDocument();
+  });
+
+  it("blocks submission when postal code does not match the country format", async () => {
+    render(<SavedAddressesManager />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("add-address-button"));
+
+    await user.type(screen.getByTestId("input-recipient"), "Jane Doe");
+    await user.type(screen.getByTestId("input-street"), "10 Downing St");
+    await user.type(screen.getByTestId("input-city"), "London");
+    await user.type(screen.getByTestId("input-state"), "London");
+    await user.type(screen.getByTestId("input-country"), "UK");
+    await user.type(screen.getByTestId("input-postal"), "12345");
+    await user.click(screen.getByTestId("save-address-btn"));
+
+    expect(await screen.findByTestId("postal-code-error")).toBeInTheDocument();
+    expect(localStorage.getItem(SAVED_SHIPPING_ADDRESSES_STORAGE_KEY)).toBeNull();
   });
 });

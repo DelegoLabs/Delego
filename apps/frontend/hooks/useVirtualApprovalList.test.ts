@@ -10,8 +10,9 @@
  *  4. scrollToIndex clamps to valid range.
  *  5. focusedIndex is clamped when items shrink.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useVirtualApprovalList, APPROVAL_OVERSCAN } from "./useVirtualApprovalList";
 import type { Order } from "@delegolabs/types";
 
@@ -197,5 +198,21 @@ describe("APPROVAL_OVERSCAN", () => {
     expect(typeof APPROVAL_OVERSCAN).toBe("number");
     expect(APPROVAL_OVERSCAN).toBeGreaterThan(0);
     expect(Number.isInteger(APPROVAL_OVERSCAN)).toBe(true);
+  });
+});
+
+// ─── Virtual window sizing ────────────────────────────────────────────────────
+
+describe("useVirtualApprovalList — virtual window sizing", () => {
+  it("passes containerHeightPx through as the initial viewport height", () => {
+    const items = makeOrders(10);
+    renderHook(() =>
+      useVirtualApprovalList({ items, containerHeightPx: CONTAINER_HEIGHT })
+    );
+    expect(vi.mocked(useVirtualizer)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialRect: { width: 0, height: CONTAINER_HEIGHT },
+      })
+    );
   });
 });

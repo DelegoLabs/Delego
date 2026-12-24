@@ -115,6 +115,7 @@ export function useSLANudge(
       // In-app channel.
       addInAppNotification({
         type: "warning",
+        category: "approvals",
         title,
         message,
         href: `/approvals`,

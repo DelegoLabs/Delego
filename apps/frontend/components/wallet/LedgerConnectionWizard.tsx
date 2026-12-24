@@ -42,7 +42,7 @@ const DEFAULT_LABELS: LedgerConnectionWizardLabels = {
   bip32PathLabel: "BIP32 Derivation Path",
   connecting: "Connecting...",
   connect: "Connect Ledger",
-  connectedTitle: "Ledger Connected Successfully!",
+  connectedTitle: "Ledger connected",
   deviceLabel: (device) => `Device: ${device}`,
   deviceFallback: "Ledger Device",
   publicKeyLabel: (publicKey) => `Public Key: ${publicKey}`,

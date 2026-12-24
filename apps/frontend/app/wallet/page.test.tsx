@@ -6,7 +6,7 @@
  * are loading from Horizon.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import WalletPage from "./page";
 import messages from "../../messages/en.json";
@@ -24,15 +24,25 @@ vi.mock("../../hooks/useWallet", () => ({
   })),
 }));
 
-vi.mock("../../hooks/useNetwork", () => {
-  // A stable object is required: TokenAllowancesCard's fetch callback depends
-  // on `network`, so a fresh literal per render would re-run its effect forever.
-  const network = {
+// Stable objects are required: TokenAllowancesCard's fetch callback depends
+// on `network`, so a fresh literal per render would re-run its effect forever.
+const networks = vi.hoisted(() => ({
+  testnet: {
+    id: "testnet",
     horizonUrl: "https://horizon-testnet.stellar.org",
     isLive: false,
-  };
-  return { useNetwork: vi.fn(() => ({ network })) };
-});
+  },
+  mainnet: {
+    id: "mainnet",
+    horizonUrl: "https://horizon.stellar.org",
+    isLive: true,
+  },
+  active: "testnet" as "testnet" | "mainnet",
+}));
+
+vi.mock("../../hooks/useNetwork", () => ({
+  useNetwork: vi.fn(() => ({ network: networks[networks.active] })),
+}));
 
 vi.mock("../../hooks/useBalanceHistory", () => ({
   useBalanceHistory: vi.fn(() => ({
@@ -98,7 +108,12 @@ vi.mock("../../components/wallet/PasskeyRegisterModal", () => ({
   PasskeyRegisterModal: () => null,
 }));
 vi.mock("../../components/wallet/FriendbotModal", () => ({
-  FriendbotModal: () => null,
+  FriendbotModal: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? (
+      <div role="dialog" aria-label="Fund testnet account">
+        Friendbot
+      </div>
+    ) : null,
 }));
 vi.mock("../../components/wallet/BalanceSparkline", () => ({
   BalanceSparkline: () => null,
@@ -146,6 +161,7 @@ describe("WalletPage — null-safety and loading states (#899)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // restore safe defaults
+    networks.active = "testnet";
     (useWallet as ReturnType<typeof vi.fn>).mockReturnValue({
       status: "disconnected",
       address: null,
@@ -276,5 +292,108 @@ describe("WalletPage — null-safety and loading states (#899)", () => {
     expect(
       screen.getByRole("dialog", { name: "Receive payment" })
     ).toBeInTheDocument();
+  });
+});
+
+describe("WalletPage — zero-balance Friendbot prompt", () => {
+  const connected = {
+    status: "connected",
+    address: "GABC1234",
+    network: "testnet",
+    networkPassphrase: "Test SDF Network ; September 2015",
+    error: null,
+    toast: null,
+  };
+
+  function balances(overrides: Record<string, unknown> = {}) {
+    return {
+      balances: [],
+      series: [],
+      status: "idle",
+      isUnfunded: false,
+      accountNotFound: false,
+      refetch: vi.fn(),
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    networks.active = "testnet";
+    (useWallet as ReturnType<typeof vi.fn>).mockReturnValue(connected);
+  });
+
+  it("shows the prompt for a testnet account Horizon has never seen", () => {
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({ accountNotFound: true })
+    );
+
+    renderPage();
+    expect(screen.getByText("Fund your testnet account")).toBeInTheDocument();
+  });
+
+  it("puts the prompt above the connection card, not inside the balance card", () => {
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({ isUnfunded: true })
+    );
+
+    renderPage();
+    const prompt = screen
+      .getByText("Fund your testnet account")
+      .closest(".wallet-zero-state") as HTMLElement;
+    const connectionBadge = screen.getByText("Connected");
+
+    expect(
+      prompt.compareDocumentPosition(connectionBadge) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(prompt.closest(".wallet-balance-card")).toBeNull();
+  });
+
+  it("opens FriendbotModal from the prompt", () => {
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({ isUnfunded: true })
+    );
+
+    renderPage();
+    expect(
+      screen.queryByRole("dialog", { name: "Fund testnet account" })
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fund your account" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Fund testnet account" })
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the prompt on mainnet, even with a zero balance", () => {
+    networks.active = "mainnet";
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({ isUnfunded: true })
+    );
+
+    renderPage();
+    expect(screen.queryByText("Fund your testnet account")).toBeNull();
+  });
+
+  it("does not show the prompt once the account holds XLM", () => {
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({
+        balances: [{ asset_type: "native", balance: "100.0000000" }],
+      })
+    );
+
+    renderPage();
+    expect(screen.queryByText("Fund your testnet account")).toBeNull();
+  });
+
+  it("does not show the prompt when the balance could not be loaded", () => {
+    (useBalanceHistory as ReturnType<typeof vi.fn>).mockReturnValue(
+      balances({ status: "error" })
+    );
+
+    renderPage();
+    expect(screen.queryByText("Fund your testnet account")).toBeNull();
   });
 });

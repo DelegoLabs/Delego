@@ -1,6 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { Amount, Button } from "@delegolabs/ui";
+import { formatDate } from "../../lib/intl";
 import {
   calculateSpendHeadroom,
   formatPeriodRollover,
@@ -37,6 +39,7 @@ export function LimitUsageBar({
   ledgerEntries = [],
   onTightenApproval,
 }: LimitUsageBarProps) {
+  const locale = useLocale();
   const { currencyId, rate } = useCurrency();
   const headroomInfo = calculateSpendHeadroom(spent, cap);
   const rolloverText = formatPeriodRollover(periodRollover);
@@ -499,9 +502,12 @@ export function LimitUsageBar({
                       color: "var(--color-text-subtle, #9ca3af)",
                     }}
                   >
-                    {typeof entry.timestamp === "string"
-                      ? new Date(entry.timestamp).toLocaleDateString()
-                      : entry.timestamp.toLocaleDateString()}
+                    {formatDate(
+                      typeof entry.timestamp === "string"
+                        ? new Date(entry.timestamp)
+                        : entry.timestamp,
+                      locale
+                    )}
                   </td>
                 </tr>
               ))}

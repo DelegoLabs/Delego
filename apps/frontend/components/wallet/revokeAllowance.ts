@@ -1,5 +1,4 @@
 import type { NetworkConfig } from "../../lib/networks";
-import type { TokenAllowanceEntry } from "@delegolabs/types";
 import { invokeContractMethod } from "../../lib/sorobanInvoke";
 
 export interface RevokeAllowanceInput {

@@ -54,6 +54,7 @@ export function Button({
   children,
   style,
   ariaLabel,
+  className,
   ...props
 }: ButtonProps) {
   return (
@@ -64,6 +65,7 @@ export function Button({
         {...props}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        className={["focus-visible-ring", className].filter(Boolean).join(" ")}
         style={{
           padding: "0.5rem 1rem",
           borderRadius: "0.375rem",

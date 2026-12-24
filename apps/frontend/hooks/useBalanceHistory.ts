@@ -15,7 +15,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A single Horizon balance entry from GET /accounts/{id} */
 export interface HorizonBalance {
@@ -178,12 +178,28 @@ function buildSeries(
   return series;
 }
 
+type BalanceHistoryData = Omit<BalanceHistoryState, "refetch">;
+
 export function useBalanceHistory(
   address: string | null,
   horizonUrl: string,
   enabled: boolean
 ): BalanceHistoryState {
-  const load = useCallback(async () => {
+  const [state, setState] = useState<BalanceHistoryData>({
+    balances: [],
+    series: [],
+    status: "idle",
+    isUnfunded: false,
+    accountNotFound: false,
+  });
+
+  // Only the most recent load may commit its result.
+  const latestLoadId = useRef(0);
+
+  const load = useCallback(async (keepCurrent: boolean) => {
+    const loadId = ++latestLoadId.current;
+    const isStale = () => loadId !== latestLoadId.current;
+
     if (!address || !enabled) {
       setState({
         balances: [],
@@ -191,25 +207,31 @@ export function useBalanceHistory(
         status: "idle",
         isUnfunded: false,
         accountNotFound: false,
-        refetch: async () => {},
       });
       return;
     }
 
-    setState({
-      balances: [],
-      series: [],
-      status: "loading",
-      isUnfunded: false,
-      accountNotFound: false,
-      refetch: load,
-    });
+    // A refetch keeps the current balances on screen, so components rendered
+    // from them (sort order, an open transfer) are not torn down mid-refresh.
+    setState((prev) =>
+      keepCurrent
+        ? { ...prev, status: "loading" }
+        : {
+            balances: [],
+            series: [],
+            status: "loading",
+            isUnfunded: false,
+            accountNotFound: false,
+          }
+    );
 
     try {
       // 1. Fetch account record for balances
       const accountRes = await fetch(
         `${horizonUrl}/accounts/${encodeURIComponent(address)}`
       );
+
+      if (isStale()) return;
 
       if (accountRes.status === 404) {
         setState({
@@ -218,7 +240,6 @@ export function useBalanceHistory(
           status: "idle",
           isUnfunded: false,
           accountNotFound: true,
-          refetch: load,
         });
         return;
       }
@@ -247,6 +268,7 @@ export function useBalanceHistory(
         // Non-fatal: sparkline shows empty state
         series = [];
       }
+      if (isStale()) return;
 
       setState({
         balances,
@@ -254,31 +276,28 @@ export function useBalanceHistory(
         status: "idle",
         isUnfunded,
         accountNotFound: false,
-        refetch: load,
       });
     } catch {
-      setState((prev: BalanceHistoryState) => ({
+      if (isStale()) return;
+      setState((prev) => ({
         ...prev,
         status: "error",
-        series: [],
-        balances: [],
-        refetch: load,
+        series: keepCurrent ? prev.series : [],
+        balances: keepCurrent ? prev.balances : [],
       }));
     }
   }, [address, horizonUrl, enabled]);
 
-  const [state, setState] = useState<BalanceHistoryState>({
-    balances: [],
-    series: [],
-    status: "idle",
-    isUnfunded: false,
-    accountNotFound: false,
-    refetch: load,
-  });
+  // Callers may hold on to `refetch` across an account or network switch, so it
+  // always reloads the current context rather than the one it was created in.
+  const loadRef = useRef(load);
 
   useEffect(() => {
-    void load();
+    loadRef.current = load;
+    void load(false);
   }, [load]);
 
-  return state;
+  const refetch = useCallback(() => loadRef.current(true), []);
+
+  return { ...state, refetch };
 }

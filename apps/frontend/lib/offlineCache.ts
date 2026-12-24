@@ -13,6 +13,23 @@ export interface CachedRead {
   /** Best-effort human label derived from the URL path. */
   label: string;
   cachedAt: Date | null;
+  /** Approximate size of the cached response body, in bytes. */
+  sizeBytes: number;
+}
+
+async function measureResponseBytes(response: Response | undefined): Promise<number> {
+  if (!response) return 0;
+  const contentLength = response.headers.get("content-length");
+  if (contentLength !== null) {
+    const parsed = Number(contentLength);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  try {
+    const buffer = await response.clone().arrayBuffer();
+    return buffer.byteLength;
+  } catch {
+    return 0;
+  }
 }
 
 /** Turns "/orders?status=pending" into "Orders", "/delegations/abc123" into "Delegations", etc. */
@@ -42,6 +59,7 @@ export async function listCachedReads(): Promise<CachedRead[]> {
           url: request.url,
           label: labelFromPath(url.pathname),
           cachedAt: cachedAtHeader ? new Date(Number(cachedAtHeader)) : null,
+          sizeBytes: await measureResponseBytes(response),
         };
       })
     );
@@ -50,5 +68,19 @@ export async function listCachedReads(): Promise<CachedRead[]> {
     );
   } catch {
     return [];
+  }
+}
+
+/**
+ * Removes every cached offline read. Returns true when the cache existed and
+ * was deleted, false when it was already absent or Cache Storage is unavailable.
+ */
+export async function clearCachedReads(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+
+  try {
+    return await caches.delete(API_READS_CACHE_NAME);
+  } catch {
+    return false;
   }
 }

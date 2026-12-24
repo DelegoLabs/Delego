@@ -72,6 +72,7 @@ export default function WalletPage() {
     void refetchBalance();
     addNotification({
       type: "success",
+      category: "payments",
       title: `Payment received: ${payment.amount} ${payment.assetCode}`,
       message: `Sent from ${payment.from}.`,
       href: "/wallet",
@@ -128,10 +129,14 @@ export default function WalletPage() {
   // -------------------------------------------------------------------------
   // Zero-state visibility
   // -------------------------------------------------------------------------
+  // Shown at the top of the page, not inside the balance card, so a fresh
+  // testnet wallet sees how to get funds without hunting for it. Friendbot
+  // only exists on testnet, so key on the network id rather than `!isLive`.
   const showZeroState =
     isConnected &&
-    !activeNetwork.isLive &&
+    activeNetwork.id === "testnet" &&
     balanceState.status !== "loading" &&
+    balanceState.status !== "error" &&
     (balanceState.accountNotFound ||
       balanceState.isUnfunded ||
       nativeBalanceNum === 0);
@@ -142,6 +147,50 @@ export default function WalletPage() {
         <h1>Wallet</h1>
         <p>Connect your Stellar wallet via the Freighter browser extension</p>
       </header>
+
+      {/* Zero-balance testnet prompt: opens FriendbotModal */}
+      {showZeroState && (
+        <div
+          className="friendbot-card wallet-zero-state"
+          role="status"
+          style={{ marginBottom: "1.5rem" }}
+        >
+          <div>
+            <h2>Fund your testnet account</h2>
+            <p>
+              This connected account does not have an active XLM
+              balance yet. Use the Friendbot testnet faucet to fund
+              it with free testnet tokens.
+            </p>
+            {friendbotState.cooldownSecondsRemaining > 0 && (
+              <p
+                className="settings-status"
+                style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
+              >
+                Next request in{" "}
+                <strong>
+                  {friendbotState.cooldownSecondsRemaining}s
+                </strong>
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="friendbot-button"
+            onClick={openFriendbotModal}
+            disabled={isDemoMode || connectionStatus !== "online"}
+            title={
+              connectionStatus !== "online"
+                ? OFFLINE_BLOCKED_MESSAGE
+                : isDemoMode
+                  ? DEMO_MODE_BLOCKED_MESSAGE
+                  : undefined
+            }
+          >
+            Fund your account
+          </button>
+        </div>
+      )}
 
       {paymentStream.latestPayment && (
         <div
@@ -299,18 +348,26 @@ export default function WalletPage() {
           ariaLabel="Balance History and Assets"
         >
           <div className="wallet-balance-card">
-            {balanceState.status === "loading" ? (
+            {balanceState.status === "loading" &&
+            balanceState.balances.length === 0 ? (
               <div className="skeleton-form">
                 <div className="skeleton-title" style={{ width: "40%" }} />
                 <div className="skeleton-input" style={{ height: "120px" }} />
                 <div className="skeleton-text" />
               </div>
-            ) : balanceState.status === "error" ? (
+            ) : balanceState.status === "error" &&
+              balanceState.balances.length === 0 ? (
               <p className="settings-status error" role="alert">
                 Could not load account balance and history from Horizon.
               </p>
             ) : (
               <>
+                {balanceState.status === "error" && (
+                  <p className="settings-status error" role="alert">
+                    Could not refresh the balance from Horizon. Showing the last
+                    loaded balances.
+                  </p>
+                )}
                 <BalanceSparkline series={balanceState.series} />
 
                 {balanceState.balances.length > 0 ? (
@@ -322,53 +379,11 @@ export default function WalletPage() {
                       balances={balanceState.balances}
                       horizonUrl={activeNetwork.horizonUrl}
                       isLiveNetwork={activeNetwork.isLive}
+                      account={address}
+                      onRefreshBalance={refetchBalance}
                     />
                   </div>
                 ) : null}
-
-                {/* Zero-state card with Friendbot modal trigger */}
-                {showZeroState && (
-                  <div
-                    className="friendbot-card wallet-zero-state"
-                    role="status"
-                    style={{ marginTop: "1.5rem" }}
-                  >
-                    <div>
-                      <h2>Fund your testnet account</h2>
-                      <p>
-                        This connected account does not have an active XLM
-                        balance yet. Use the Friendbot testnet faucet to fund
-                        it with free testnet tokens.
-                      </p>
-                      {friendbotState.cooldownSecondsRemaining > 0 && (
-                        <p
-                          className="settings-status"
-                          style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
-                        >
-                          Next request in{" "}
-                          <strong>
-                            {friendbotState.cooldownSecondsRemaining}s
-                          </strong>
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="friendbot-button"
-                      onClick={openFriendbotModal}
-                      disabled={isDemoMode || connectionStatus !== "online"}
-                      title={
-                        connectionStatus !== "online"
-                          ? OFFLINE_BLOCKED_MESSAGE
-                          : isDemoMode
-                            ? DEMO_MODE_BLOCKED_MESSAGE
-                            : undefined
-                      }
-                    >
-                      Fund your account
-                    </button>
-                  </div>
-                )}
               </>
             )}
           </div>

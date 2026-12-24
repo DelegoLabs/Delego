@@ -95,6 +95,21 @@ describe("useDataSaver", () => {
     expect(result2.current.reducedModeActive).toBe(true);
   });
 
+  it("synchronizes mode changes across hook consumers in the same tab", async () => {
+    setConnection(undefined);
+    const first = renderHook(() => useDataSaver());
+    const second = renderHook(() => useDataSaver());
+    await waitFor(() => {
+      expect(first.result.current.mode).toBe("auto");
+      expect(second.result.current.mode).toBe("auto");
+    });
+
+    act(() => first.result.current.setMode("on"));
+
+    expect(second.result.current.mode).toBe("on");
+    expect(second.result.current.reducedModeActive).toBe(true);
+  });
+
   it("ignores a corrupted stored value and falls back to auto", async () => {
     localStorage.setItem(STORAGE_KEY, "not-a-real-mode");
     setConnection(undefined);

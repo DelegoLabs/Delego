@@ -21,17 +21,11 @@ export function TokenAllowancesCard({
   const { network } = useNetwork();
   const notifications = useNotifications();
 
-  const {
-    allowances,
-    loading,
-    error,
-    revokingSpender,
-    revokeAllowance,
-    refetch,
-  } = useTokenAllowances({
-    network,
-    ownerAddress: isConnected ? address : null,
-  });
+  const { allowances, loading, error, revokingSpender, revokeAllowance } =
+    useTokenAllowances({
+      network,
+      ownerAddress: isConnected ? address : null,
+    });
 
   if (!isConnected || !address) {
     return null;

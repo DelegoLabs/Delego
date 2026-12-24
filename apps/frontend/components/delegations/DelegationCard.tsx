@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Amount, Button, Card, StroopsInput } from "@delegolabs/ui";
+import { Amount, Badge, Button, Card, StroopsInput } from "@delegolabs/ui";
 import type { Delegation, UpdateDelegationInput } from "@delegolabs/types";
 import { DelegationQR } from "./DelegationQR";
 import { LimitUsageBar } from "./LimitUsageBar";
@@ -13,6 +13,18 @@ import { DelegationTagPicker } from "./DelegationTagPicker";
 import { useDelegationTags } from "../../hooks/useDelegationTags";
 import { DelegationStatusChip } from "./DelegationStatusChip";
 import { HoverPrefetchLink } from "../layout/HoverPrefetchLink";
+import { CopyButton } from "../wallet/CopyButton";
+
+const EXPIRY_WARNING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** True when `expiresAt` is in the future and no more than 24 hours away. */
+function isExpiringWithin24Hours(expiresAt?: string | null): boolean {
+  if (!expiresAt) return false;
+  const expiresMs = new Date(expiresAt).getTime();
+  if (Number.isNaN(expiresMs)) return false;
+  const remainingMs = expiresMs - Date.now();
+  return remainingMs > 0 && remainingMs <= EXPIRY_WARNING_WINDOW_MS;
+}
 
 export interface DelegationCardProps {
   delegation: Delegation;
@@ -69,6 +81,8 @@ export function DelegationCard({
   const isExpired = delegation.status === "expired";
   const isTerminal = isRevoked || isExpired;
   const isPending = pending || delegation.id.startsWith("temp-");
+  const expiringSoon =
+    !isTerminal && isExpiringWithin24Hours(delegation.policy.expiresAt);
 
   const handleConfirmPauseToggle = async () => {
     setModalLoading(true);
@@ -145,6 +159,12 @@ export function DelegationCard({
               />
             )}
 
+            {expiringSoon && (
+              <Badge tone="warning" data-testid="expiry-warning-badge">
+                Expiring within 24h
+              </Badge>
+            )}
+
             {isPaused && (
               <span
                 style={{
@@ -199,6 +219,10 @@ export function DelegationCard({
           <div className="delegation-meta-row">
             <span className="delegation-meta-label">Agent ID:</span>
             <code className="delegation-meta-value">{delegation.agentId}</code>
+            <CopyButton
+              value={delegation.agentId}
+              label="Copy agent ID"
+            />
           </div>
           {delegation.walletId && (
             <div className="delegation-meta-row">

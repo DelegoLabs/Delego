@@ -262,9 +262,10 @@ function VerificationDetails({
           </li>
         )}
         <li>
-          <SafeExternalLink href={explorerContractUrl(networkId, details.contractAddress)}>
-            View on Stellar Expert
-          </SafeExternalLink>
+          <SafeExternalLink
+            href={explorerContractUrl(networkId, details.contractAddress)}
+            label="View on Stellar Expert"
+          />
         </li>
       </ul>
     </>

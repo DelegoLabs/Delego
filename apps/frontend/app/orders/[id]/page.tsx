@@ -14,6 +14,7 @@ import { PathPaymentQuotePanel } from "../../../components/orders/PathPaymentQuo
 import { stroopsToDecimal } from "../../../hooks/usePathPaymentQuote";
 import { getConfiguredContracts } from "../../../lib/contracts";
 import { OrderTrackingCard } from "../../../components/orders/OrderTrackingCard";
+import { EscrowTimeline } from "../../../components/orders/EscrowTimeline";
 
 const OnChainVerificationPanel = dynamic(
   () =>
@@ -72,11 +73,18 @@ export default function OrderDetailPage() {
 
   return (
     <div className="settings-page">
-      <div className="no-print">
+      <div className="no-print order-detail-toolbar">
         {/* Single, low-cost link — viewport prefetch is fine (#621). */}
         <Link href="/orders" prefetch={true} className="receipt-back-link">
           ← Back to Transaction History
         </Link>
+        <Button
+          variant="primary"
+          onClick={() => window.print()}
+          aria-label="Print receipt for this order"
+        >
+          🖨 Print Receipt
+        </Button>
       </div>
 
       {/* Pre-approval view: expanded so the tax estimate is visible up front (#723). */}
@@ -96,6 +104,8 @@ export default function OrderDetailPage() {
       </div>
 
       <ReceiptPanel order={order} />
+
+      <EscrowTimeline order={order} />
 
       <div className="no-print">
         <OrderTrackingCard order={order} />

@@ -29,6 +29,9 @@ export interface MerchantOnboardingData {
   domainName: string;
   isDomainVerified: boolean;
   acceptedCurrencies: string[];
+  category?: string;
+  websiteUrl?: string;
+  stellarPayoutAddress?: string;
 }
 
 export type OnboardingStep =

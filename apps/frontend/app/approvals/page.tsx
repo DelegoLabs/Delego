@@ -123,6 +123,7 @@ export default function ApprovalsPage() {
     addNotification({
       id: "approvals-stale-digest",
       type: "warning",
+      category: "approvals",
       title: `${staleCount} approval${staleCount === 1 ? "" : "s"} waiting > ${STALE_DIGEST_THRESHOLD_HOURS}h`,
       href: "/approvals",
     });
