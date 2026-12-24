@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { AutoReorderConfigForm } from "./AutoReorderConfigForm";
 import {
   loadAutoReorderConfig,
+  saveLastSupplierPing,
   type AutoReorderConfig,
 } from "../../lib/autoReorder";
 
@@ -249,6 +250,114 @@ describe("AutoReorderConfigForm", () => {
       const maskedInput = screen.getByTestId("auth-header-masked-input");
       expect(maskedInput).toHaveValue("Bearer ••••••1234");
       expect(screen.getByTestId("auth-header-edit-button")).toHaveTextContent("Update");
+    });
+  });
+
+  describe("sample reorder payload preview", () => {
+    function samplePayload() {
+      return JSON.parse(
+        screen.getByTestId("sample-reorder-payload-json").textContent ?? ""
+      );
+    }
+
+    it("renders as a collapsed block labelled Sample Reorder Payload", () => {
+      render(<AutoReorderConfigForm />);
+
+      const details = screen.getByTestId("sample-reorder-payload");
+      expect(details.tagName).toBe("DETAILS");
+      expect(details).not.toHaveAttribute("open");
+      expect(screen.getByText("Sample Reorder Payload").tagName).toBe("SUMMARY");
+    });
+
+    it("shows the payload for the current, unsaved form values", async () => {
+      const user = userEvent.setup();
+      render(<AutoReorderConfigForm />);
+
+      const quantity = screen.getByTestId("reorder-quantity-input");
+      await user.clear(quantity);
+      await user.type(quantity, "75");
+      const threshold = screen.getByTestId("minimum-threshold-input");
+      await user.clear(threshold);
+      await user.type(threshold, "8");
+
+      const payload = samplePayload();
+      expect(payload.event).toBe("inventory.depleted");
+      expect(payload.quantity).toBe(75);
+      expect(payload.minimumThreshold).toBe(8);
+      expect(payload.data.quantity).toBe(75);
+    });
+
+    it("copies the sample payload JSON to the clipboard", async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText },
+        configurable: true,
+      });
+
+      render(<AutoReorderConfigForm />);
+      fireEvent.click(screen.getByTestId("sample-reorder-copy-button"));
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      expect(JSON.parse(writeText.mock.calls[0][0])).toEqual(samplePayload());
+      expect(await screen.findByText("Copied")).toBeInTheDocument();
+    });
+
+    it("says so when the clipboard is unavailable", async () => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+        configurable: true,
+      });
+
+      render(<AutoReorderConfigForm />);
+      fireEvent.click(screen.getByTestId("sample-reorder-copy-button"));
+
+      expect(await screen.findByText("Copy failed")).toBeInTheDocument();
+    });
+
+    it("shows Never before the endpoint has been pinged", () => {
+      render(<AutoReorderConfigForm />);
+      expect(screen.getByTestId("sample-reorder-last-ping")).toHaveTextContent(
+        "Last ping: Never"
+      );
+    });
+
+    it("shows a ping saved in an earlier session", async () => {
+      saveLastSupplierPing({
+        at: "2025-06-01T08:30:00.000Z",
+        ok: true,
+        status: 200,
+        message: "Endpoint reachable (200 OK)",
+      });
+
+      render(<AutoReorderConfigForm />);
+
+      await waitFor(() =>
+        expect(screen.getByTestId("sample-reorder-last-ping")).toHaveTextContent(
+          "(reachable, HTTP 200)"
+        )
+      );
+    });
+
+    it("records the time and outcome of a Mock Ping", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway" })
+      );
+
+      const user = userEvent.setup();
+      render(<AutoReorderConfigForm />);
+
+      const urlInput = screen.getByTestId("supplier-webhook-url-input");
+      await user.clear(urlInput);
+      await user.type(urlInput, "https://failing-supplier.internal/ping");
+      await user.click(screen.getByTestId("mock-ping-button"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("sample-reorder-last-ping")).toHaveTextContent(
+          "(failed, HTTP 502)"
+        )
+      );
+      expect(screen.getByTestId("sample-reorder-last-ping")).not.toHaveTextContent("Never");
     });
   });
 });

@@ -145,6 +145,46 @@ export function subscribeAutoReorderConfig(
   };
 }
 
+export const AUTO_REORDER_LAST_PING_KEY = "delego_merchant_auto_reorder_last_ping";
+
+/** Outcome of the most recent Mock Ping against the supplier endpoint. */
+export interface SupplierPingRecord {
+  /** ISO timestamp of when the ping completed. */
+  at: string;
+  ok: boolean;
+  status?: number;
+  message: string;
+}
+
+export function loadLastSupplierPing(): SupplierPingRecord | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(AUTO_REORDER_LAST_PING_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as Partial<SupplierPingRecord>;
+    if (typeof parsed.at !== "string" || Number.isNaN(Date.parse(parsed.at))) {
+      return null;
+    }
+    return {
+      at: parsed.at,
+      ok: Boolean(parsed.ok),
+      status: typeof parsed.status === "number" ? parsed.status : undefined,
+      message: typeof parsed.message === "string" ? parsed.message : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastSupplierPing(record: SupplierPingRecord): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(AUTO_REORDER_LAST_PING_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore storage quota or disabled storage errors
+  }
+}
+
 export async function pingSupplierEndpoint(
   url: string,
   authHeader?: string
@@ -216,6 +256,64 @@ export interface RestockWebhookPayload {
   };
 }
 
+export interface RestockPayloadProduct {
+  sku: string;
+  currentStock: number;
+  productId?: string;
+  title?: string;
+}
+
+/**
+ * Build the JSON body POSTed to the supplier webhook. The dispatch path and
+ * the form's sample preview both use this, so the preview always shows the
+ * exact schema that is sent.
+ */
+export function buildRestockWebhookPayload(
+  product: RestockPayloadProduct,
+  config: Pick<AutoReorderConfig, "reorderQuantity" | "minimumThreshold">,
+  now: Date = new Date()
+): RestockWebhookPayload {
+  return {
+    event: "inventory.depleted",
+    sku: product.sku,
+    quantity: config.reorderQuantity,
+    currentStock: product.currentStock,
+    minimumThreshold: config.minimumThreshold,
+    productId: product.productId,
+    title: product.title,
+    timestamp: now.toISOString(),
+    data: {
+      sku: product.sku,
+      quantity: config.reorderQuantity,
+      currentStock: product.currentStock,
+      minimumThreshold: config.minimumThreshold,
+      productId: product.productId,
+    },
+  };
+}
+
+/** Placeholder product used by the "Sample Reorder Payload" preview. */
+export const SAMPLE_RESTOCK_PRODUCT: Omit<RestockPayloadProduct, "currentStock"> = {
+  sku: "SKU-12345",
+  productId: "prod_12345",
+  title: "Sample product",
+};
+
+/**
+ * A sample payload for the given settings, as it would be sent when a
+ * product's stock falls to the minimum threshold.
+ */
+export function buildSampleRestockPayload(
+  config: Pick<AutoReorderConfig, "reorderQuantity" | "minimumThreshold">,
+  now: Date = new Date()
+): RestockWebhookPayload {
+  return buildRestockWebhookPayload(
+    { ...SAMPLE_RESTOCK_PRODUCT, currentStock: config.minimumThreshold },
+    config,
+    now
+  );
+}
+
 export async function dispatchAutoReorderWebhook(params: {
   sku: string;
   currentStock: number;
@@ -234,23 +332,7 @@ export async function dispatchAutoReorderWebhook(params: {
     return { ok: true, dispatched: false };
   }
 
-  const payload: RestockWebhookPayload = {
-    event: "inventory.depleted",
-    sku: params.sku,
-    quantity: config.reorderQuantity,
-    currentStock: params.currentStock,
-    minimumThreshold: config.minimumThreshold,
-    productId: params.productId,
-    title: params.title,
-    timestamp: new Date().toISOString(),
-    data: {
-      sku: params.sku,
-      quantity: config.reorderQuantity,
-      currentStock: params.currentStock,
-      minimumThreshold: config.minimumThreshold,
-      productId: params.productId,
-    },
-  };
+  const payload = buildRestockWebhookPayload(params, config);
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
