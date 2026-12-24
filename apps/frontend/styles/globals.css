@@ -1410,6 +1410,15 @@ body.font-sans-system {
   }
 }
 
+html[data-data-saver="true"] *,
+html[data-data-saver="true"] *::before,
+html[data-data-saver="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Onboarding */
 .onboarding-page {
   display: flex;
@@ -1986,6 +1995,7 @@ body.font-sans-system {
 }
 
 .data-saver-chip {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -1996,6 +2006,79 @@ body.font-sans-system {
   background: var(--color-accent-bg, #eff6ff);
   color: var(--color-accent, #2563eb);
   border: 1px solid var(--color-accent, #2563eb);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.data-saver-chip-status {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.data-saver-control {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.data-saver-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.875rem;
+  color: var(--color-text-primary, #111827);
+  background: var(--color-bg-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px var(--color-shadow, rgba(0, 0, 0, 0.12));
+  font-size: 0.8125rem;
+}
+
+.data-saver-popover-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.data-saver-popover-heading span {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 0.75rem;
+}
+
+.data-saver-popover p {
+  margin: 0.625rem 0 0.375rem;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.data-saver-popover ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.data-saver-popover li + li {
+  margin-top: 0.25rem;
+}
+
+.data-saver-popover-toggle {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.625rem;
+  color: var(--color-text-on-primary, #fff);
+  background: var(--color-primary, #2563eb);
+  border: 0;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-saver-popover-toggle:focus-visible,
+.data-saver-chip:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
 }
 
 .approval-price-hint {
@@ -6294,178 +6377,6 @@ body.font-sans-system {
   .spending-legend-split {
     display: none;
   }
-}
-
-/* ---------------------------------------------------------------------------
-   Accessible confirmation dialog (#1329)
-   Shared replacement for window.confirm(): themed surface, explicit
-   confirm/cancel actions, focus trapped by useFocusTrap.
---------------------------------------------------------------------------- */
-.confirm-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: var(--color-overlay);
-}
-
-.confirm-dialog {
-  width: 100%;
-  max-width: 30rem;
-  padding: 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: 0 8px 32px var(--color-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  outline: none;
-}
-
-.confirm-dialog-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.confirm-dialog-description {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.confirm-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-/* ---------------------------------------------------------------------------
-   Storefront catalog controls (#1321)
-   Layout stays inline; only theme-dependent surfaces move here so light and
-   dark modes both keep AA contrast.
---------------------------------------------------------------------------- */
-.storefront-cart-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-subtle);
-  color: var(--color-text-primary);
-}
-
-.storefront-cart-badge {
-  background: var(--color-accent);
-  color: var(--color-bg-surface);
-}
-
-.storefront-product-image-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-surface);
-}
-
-.storefront-product-description {
-  color: var(--color-text-muted);
-}
-
-.storefront-add-to-cart {
-  background: var(--color-accent);
-  color: var(--color-bg-surface);
-}
-
-.storefront-add-to-cart:disabled {
-  background: var(--color-bg-subtle);
-  color: var(--color-text-muted);
-}
-
-.storefront-details-toggle {
-  color: var(--color-accent);
-}
-
-.storefront-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-bg-subtle) 25%,
-    var(--color-border) 37%,
-    var(--color-bg-subtle) 63%
-  );
-}
-
-/* ---------------------------------------------------------------------------
-   Proposal comparison card (#1321)
---------------------------------------------------------------------------- */
-.proposal-comparison-banner {
-  border-bottom: 1px solid var(--color-success-border);
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-
-.proposal-offer {
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-}
-
-.proposal-offer.is-recommended {
-  border: 2px solid var(--color-success-text);
-}
-
-.proposal-offer.is-selected {
-  border: 2px solid var(--color-accent);
-}
-
-.proposal-offer-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.proposal-offer-merchant {
-  color: var(--color-text-primary);
-}
-
-.proposal-offer-price {
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-}
-
-.proposal-offer-shipping {
-  color: var(--color-text-muted);
-}
-
-.proposal-offer-delivery {
-  color: var(--color-text-secondary);
-}
-
-/* ---------------------------------------------------------------------------
-   Agent leaderboard keyboard targets (#1322)
---------------------------------------------------------------------------- */
-.leaderboard-agent-link {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.leaderboard-agent-link:hover {
-  text-decoration: underline;
-}
-
-.leaderboard-card-button {
-  display: block;
-  width: 100%;
-  margin-bottom: 1rem;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 }
 
 /* ---------------------------------------------------------------------------
