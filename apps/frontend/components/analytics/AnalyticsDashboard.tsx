@@ -1,7 +1,6 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
 import type { Delegation, Order } from "@delegolabs/types";
 import { Card } from "@delegolabs/ui";
 import { api } from "../../lib/api";
@@ -21,9 +20,12 @@ import type { SpendingOverview as SpendingOverviewType } from "../../hooks/useAn
 import type { SpendingCategoryRange } from "../../lib/spendingByCategory";
 import { WidgetBoundary } from "../dashboard/WidgetBoundary";
 import {
-  SAMPLE_ANALYTICS_DELEGATIONS,
-  SAMPLE_ANALYTICS_ORDERS,
-} from "../../lib/sampleAnalyticsData";
+  analyticsExportToCsv,
+  analyticsExportToJson,
+  buildAnalyticsExportData,
+} from "../../lib/analyticsExport";
+import { downloadBlob } from "../../lib/download";
+import { downloadCsv } from "../../lib/csv";
 
 const OVERVIEW_MIN_HEIGHT = "12rem";
 const CHART_MIN_HEIGHT = "20rem";
@@ -207,62 +209,60 @@ function UtilizationWidget({ preview }: { preview: boolean }) {
   );
 }
 
-export function AnalyticsEmptyState({
-  preview,
-  onPreviewChange,
+function AnalyticsExport({
+  range,
+  spendingCategoryRange,
 }: {
-  preview: boolean;
-  onPreviewChange: (preview: boolean) => void;
+  range: AnalyticsRange;
+  spendingCategoryRange: SpendingCategoryRange;
 }) {
-  const t = useTranslations("analytics.preview");
   const orders = use(loadOrders());
+  const delegations = use(loadDelegations());
+  const [format, setFormat] = useState("");
 
-  if (orders.length > 0) return null;
+  function exportData(selectedFormat: string) {
+    if (!selectedFormat) return;
+
+    const data = buildAnalyticsExportData(
+      orders,
+      delegations,
+      range,
+      spendingCategoryRange
+    );
+    const timestamp = new Date().toISOString().slice(0, 10);
+    if (selectedFormat === "csv") {
+      downloadCsv(
+        `delego-analytics-${timestamp}.csv`,
+        analyticsExportToCsv(data)
+      );
+    } else {
+      downloadBlob(
+        `delego-analytics-${timestamp}.json`,
+        new Blob([analyticsExportToJson(data)], {
+          type: "application/json;charset=utf-8;",
+        })
+      );
+    }
+    setFormat("");
+  }
 
   return (
-    <Card>
-      <section
-        aria-labelledby="analytics-empty-state-title"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "1rem",
-          padding: "0.25rem",
+    <label className="analytics-export">
+      <span>Export Analytics</span>
+      <select
+        aria-label="Export Analytics"
+        value={format}
+        onChange={(event) => {
+          const selectedFormat = event.target.value;
+          setFormat(selectedFormat);
+          exportData(selectedFormat);
         }}
       >
-        <div>
-          <h2 id="analytics-empty-state-title" style={{ margin: "0 0 0.25rem", fontSize: "1rem" }}>
-            {t("title")}
-          </h2>
-          <p style={{ margin: 0, color: "#6b7280", fontSize: "0.875rem" }}>
-            {t("description")}
-          </p>
-          {preview && (
-            <p role="status" style={{ margin: "0.5rem 0 0", color: "#854d0e", fontSize: "0.8125rem" }}>
-              {t("activeNotice")}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-pressed={preview}
-          onClick={() => onPreviewChange(!preview)}
-          style={{
-            padding: "0.625rem 0.875rem",
-            border: "1px solid #2563eb",
-            borderRadius: "0.5rem",
-            background: preview ? "#eff6ff" : "#2563eb",
-            color: preview ? "#1d4ed8" : "#fff",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          {preview ? t("disable") : t("enable")}
-        </button>
-      </section>
-    </Card>
+        <option value="">Choose format</option>
+        <option value="csv">CSV</option>
+        <option value="json">JSON</option>
+      </select>
+    </label>
   );
 }
 
@@ -299,6 +299,12 @@ export function AnalyticsDashboard({
 
   return (
     <div className="analytics-dashboard">
+      <WidgetBoundary name="Analytics export" minHeight="3rem">
+        <AnalyticsExport
+          range={range}
+          spendingCategoryRange={spendingCategoryRange}
+        />
+      </WidgetBoundary>
       <StaleBadge
         family="analytics"
         stale={stale}
