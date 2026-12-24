@@ -21,7 +21,7 @@ export function TokenAllowancesCard({
   const { network } = useNetwork();
   const notifications = useNotifications();
 
-  const { allowances, loading, error, revokingSpender, revokeAllowance } =
+  const { allowances, loading, error, revokingSpender, revokeAllowance, refetch } =
     useTokenAllowances({
       network,
       ownerAddress: isConnected ? address : null,
@@ -75,9 +75,19 @@ export function TokenAllowancesCard({
         </p>
 
         {error && (
-          <p className="settings-status error" role="alert" style={{ marginBottom: "1rem" }}>
-            {error}
-          </p>
+          <div style={{ marginBottom: "1rem" }}>
+            <p className="settings-status error" role="alert" style={{ marginBottom: "0.5rem" }}>
+              {error}
+            </p>
+            <button
+              type="button"
+              className="settings-retry-button"
+              data-testid="allowances-retry-button"
+              onClick={() => void refetch()}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         <TokenAllowancesTable

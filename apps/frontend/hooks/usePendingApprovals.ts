@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchPendingApprovals, submitApproval } from "../services/approvals";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   adaptPendingApprovals,
   type PendingApprovalItem,
@@ -40,7 +41,16 @@ export interface UsePendingApprovalsResult {
 
 async function loadQueue(): Promise<PendingApprovalItem[]> {
   const res = await fetchPendingApprovals();
-  if (res.error) throw new Error(res.error.message);
+  if (res.error) {
+    if (
+      res.error.code === "network_error" &&
+      isNetworkFetchError(new Error(res.error.message))
+    ) {
+      reportApiUnreachable();
+      return [];
+    }
+    throw new Error(res.error.message);
+  }
   return adaptPendingApprovals(res.data);
 }
 
@@ -75,7 +85,12 @@ export function usePendingApprovals(
       setError(null);
     } catch (err) {
       if (!mountedRef.current) return;
-      setError(err instanceof Error ? err.message : "Failed to load approvals");
+      if (isNetworkFetchError(err)) {
+        reportApiUnreachable();
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load approvals");
+      }
     } finally {
       if (mountedRef.current) setLoading(false);
     }
@@ -107,7 +122,12 @@ export function usePendingApprovals(
       }
     } catch (err) {
       if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : "Failed to load approvals");
+        if (isNetworkFetchError(err)) {
+          reportApiUnreachable();
+          setError(null);
+        } else {
+          setError(err instanceof Error ? err.message : "Failed to load approvals");
+        }
       }
     } finally {
       if (mountedRef.current) setLoading(false);

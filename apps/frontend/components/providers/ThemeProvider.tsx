@@ -52,13 +52,6 @@ function getSystemTheme(): Exclude<ResolvedTheme, "high-contrast"> {
     : "light";
 }
 
-function resolveTheme(mode: ThemeMode): ResolvedTheme {
-  if (mode === "system") {
-    return getSystemTheme();
-  }
-  return mode;
-}
-
 function applyTheme(theme: ResolvedTheme) {
   if (typeof document === "undefined") {
     return;

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Badge, Button, Card } from "@delegolabs/ui";
-import type { PurchaseProposal } from "../../types/proposal";
 
 /** Comparison matrix for multiple merchant proposals side-by-side. */
 export interface ProposalComparisonMatrix {

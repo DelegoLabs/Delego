@@ -11,6 +11,11 @@
  */
 
 import { env } from "./env";
+import {
+  isNetworkFetchError,
+  reportApiReachable,
+  reportApiUnreachable,
+} from "./apiReachability";
 
 export interface DirectoryMerchant {
   id: string;
@@ -43,6 +48,7 @@ export async function fetchMerchantDirectory(
       signal,
       credentials: "include",
     });
+    reportApiReachable();
     if (!res.ok) {
       return {
         merchants: [],
@@ -56,6 +62,10 @@ export async function fetchMerchantDirectory(
     return { merchants: data.map(parseDirectoryMetadata), error: null };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
+      return { merchants: [], error: null };
+    }
+    if (isNetworkFetchError(err)) {
+      reportApiUnreachable();
       return { merchants: [], error: null };
     }
     return { merchants: [], error: "Failed to load merchant directory" };

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import type { ApiResponse, Escrow } from "@delegolabs/types";
 import { api } from "../lib/api";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   FAMILY_CONFIG,
   isRecordStale,
@@ -47,9 +48,14 @@ export function useEscrows() {
         setLoading(false);
       } catch (err: unknown) {
         if (cancelled) return;
-        setError(
-          err instanceof Error ? err.message : "Failed to fetch escrows"
-        );
+        if (isNetworkFetchError(err)) {
+          reportApiUnreachable();
+          setError(null);
+        } else {
+          setError(
+            err instanceof Error ? err.message : "Failed to fetch escrows"
+          );
+        }
         setStale(true);
         setLoading(false);
       }

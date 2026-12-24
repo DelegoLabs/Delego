@@ -32,6 +32,13 @@ export function QuorumApprovalChecklist({
     setSigners(initialSigners);
   }, [initialSigners]);
 
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const pollOnChainSignatures = useCallback(async () => {
     try {
       // Query Soroban contract state/events for signature updates
@@ -50,18 +57,27 @@ export function QuorumApprovalChecklist({
         data.signers.forEach((s) => {
           signerMap.set(s.signerAddress, s);
         });
-        setSigners(Array.from(signerMap.values()));
+        const nextSigners = Array.from(signerMap.values());
+        setSigners(nextSigners);
         setRpcError(null);
+
+        const signedAddresses = new Set(
+          nextSigners
+            .filter((s) => s.hasSigned)
+            .map((s) => s.signerAddress)
+        );
+        if (signedAddresses.size >= requiredThreshold) {
+          setIsPolling(false);
+        }
       }
     } catch (err) {
       if (!isMountedRef.current) return;
       setRpcError(err instanceof Error ? err.message : "Failed to fetch signatures");
     }
-  }, [orderId]);
+  }, [orderId, requiredThreshold]);
 
   useEffect(() => {
-    isMountedRef.current = true;
-    let timer: NodeJS.Timeout;
+    let timer: NodeJS.Timeout | undefined;
 
     if (isPolling) {
       void pollOnChainSignatures();
@@ -71,7 +87,6 @@ export function QuorumApprovalChecklist({
     }
 
     return () => {
-      isMountedRef.current = false;
       if (timer) clearInterval(timer);
     };
   }, [isPolling, pollOnChainSignatures]);
@@ -119,6 +134,17 @@ export function QuorumApprovalChecklist({
           {signedCount} of {requiredThreshold} Required
         </span>
       </div>
+
+      {isPolling && (
+        <div
+          className="quorum-polling-indicator text-xs text-gray-500 mb-2"
+          role="status"
+          aria-live="polite"
+          data-testid="quorum-polling-indicator"
+        >
+          Checking for signatures…
+        </div>
+      )}
 
       {rpcError && (
         <div className="text-xs text-red-600 mb-2" data-testid="quorum-rpc-error">

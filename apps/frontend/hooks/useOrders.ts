@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Order, RejectionReasonCode } from "@delegolabs/types";
 import { api } from "../lib/api";
+import { isNetworkFetchError, reportApiUnreachable } from "../lib/apiReachability";
 import {
   adaptOrders,
   adaptOrder,
@@ -150,7 +151,12 @@ export function useOrders(options: UseOrdersOptions = {}): UseOrdersResult {
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (mountedRef.current) {
-        setError("Failed to fetch orders");
+        if (isNetworkFetchError(err)) {
+          reportApiUnreachable();
+          setError(null);
+        } else {
+          setError("Failed to fetch orders");
+        }
         setStale(true);
       }
     } finally {

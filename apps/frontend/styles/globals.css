@@ -1072,6 +1072,21 @@ body.font-sans-system {
   border: 1px solid var(--color-error-border);
 }
 
+.settings-retry-button {
+  border: 1px solid var(--color-border-primary, #d1d5db);
+  background: transparent;
+  color: inherit;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-retry-button:hover {
+  opacity: 0.8;
+}
+
 .form-actions {
   display: flex;
   gap: 0.75rem;
@@ -2736,6 +2751,61 @@ html[data-data-saver="true"] *::after {
 }
 
 .demo-banner-exit:hover {
+  opacity: 0.8;
+}
+
+.api-unreachable-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-bottom: 1px solid var(--color-warning-border);
+  font-size: 0.875rem;
+}
+
+.api-unreachable-banner-text {
+  flex: 1 1 16rem;
+}
+
+.api-unreachable-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.api-unreachable-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.api-unreachable-banner-cta:hover {
+  opacity: 0.9;
+}
+
+.api-unreachable-banner-dismiss {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  cursor: pointer;
+}
+
+.api-unreachable-banner-dismiss:hover {
   opacity: 0.8;
 }
 

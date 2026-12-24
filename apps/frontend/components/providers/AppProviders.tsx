@@ -22,6 +22,7 @@ import { initCspViolationReporting } from "../../lib/cspReporting";
 import { setAnalyticsEmitter } from "../../lib/analytics";
 import { QueueInspectorModal } from "../offline/QueueInspectorModal";
 import { DemoBanner } from "../demo/DemoBanner";
+import { ApiUnreachableBanner } from "../demo/ApiUnreachableBanner";
 import { IdleSessionGuard } from "../session/IdleSessionGuard";
 import { DomainWarningBanner } from "../security/DomainWarningBanner";
 import { CommandPaletteProvider } from "../command-palette/CommandPaletteProvider";
@@ -92,6 +93,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
                             <CopilotBubbleProvider>
                               <DomainWarningBanner />
                               <DemoBanner />
+                              <ApiUnreachableBanner />
                               <BackOnlineToast />
                               <SentryBreadcrumbs />
                               <WebVitalsReporter />
