@@ -22,6 +22,7 @@ import {
   type ApprovalHistoryFilterValues,
 } from "../../../components/orders/ApprovalHistoryFilters";
 import { ApprovalHistoryTable } from "../../../components/orders/ApprovalHistoryTable";
+import { ApprovalHistorySummary } from "../../../components/orders/ApprovalHistorySummary";
 import { CopyViewLinkButton } from "../../../components/filters/CopyViewLinkButton";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -241,6 +242,7 @@ export default function ApprovalHistoryPage() {
               ? `${filtered.length} decision${filtered.length === 1 ? "" : "s"}`
               : `${filtered.length} of ${allRecords.length} decisions`}
           </p>
+          <ApprovalHistorySummary records={filtered} />
           <ApprovalHistoryTable records={filtered} />
         </>
       )}
