@@ -7,6 +7,7 @@ import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders"
 import { useNow } from "../../../hooks/useNow";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { ShipmentUploadModal } from "../../../components/orders/ShipmentUploadModal";
+import { MerchantPackingSlipModal } from "../../../components/orders/MerchantPackingSlipModal";
 import { BulkFulfillActionBar } from "../../../components/orders/BulkFulfillActionBar";
 import { BulkFulfillModal } from "../../../components/orders/BulkFulfillModal";
 import { DeliveryEvidenceUploader } from "../../../components/escrows/DeliveryEvidenceUploader";
