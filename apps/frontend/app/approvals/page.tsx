@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { Amount, Button, Card } from "@delegolabs/ui";
 import type { RejectionReasonCode } from "@delegolabs/types";
 import { useOrders } from "../../hooks/useOrders";
@@ -60,17 +61,8 @@ const ConflictResolutionCard = dynamic(() =>
  * automatically without any changes to this file.
  */
 export default function ApprovalsPage() {
-  const {
-    orders,
-    loading,
-    error,
-    pendingIds,
-    pendingOfflineIds,
-    conflictMutations,
-    approveOrder,
-    rejectOrder,
-    refresh,
-  } = useOrders({ pollIntervalMs: POLL_INTERVAL_MS });
+  const t = useTranslations("approvals");
+  const { orders, loading, error, pendingIds, pendingOfflineIds, conflictMutations, approveOrder, rejectOrder, refresh } = useOrders({ pollIntervalMs: POLL_INTERVAL_MS });
 
   const { announce } = useAnnounce();
   const { currencyId, rate } = useCurrency();
@@ -78,19 +70,19 @@ export default function ApprovalsPage() {
   const handleApprove = useCallback(
     async (id: string) => {
       const result = await approveOrder(id);
-      announce(result ? `Order ${id} approved.` : `Failed to approve order ${id}.`);
+      announce(result ? t("decisions.approveSuccess", { orderId: id }) : t("decisions.approveFailed", { orderId: id }));
       return result;
     },
-    [approveOrder, announce]
+    [approveOrder, announce, t]
   );
 
   const handleReject = useCallback(
     async (id: string, reason?: string, reasonCode?: RejectionReasonCode) => {
       const result = await rejectOrder(id, reason, reasonCode);
-      announce(result ? `Order ${id} rejected.` : `Failed to reject order ${id}.`);
+      announce(result ? t("decisions.rejectSuccess", { orderId: id }) : t("decisions.rejectFailed", { orderId: id }));
       return result;
     },
-    [rejectOrder, announce]
+    [rejectOrder, announce, t]
   );
 
   const now = useNow();
@@ -124,7 +116,7 @@ export default function ApprovalsPage() {
       id: "approvals-stale-digest",
       type: "warning",
       category: "approvals",
-      title: `${staleCount} approval${staleCount === 1 ? "" : "s"} waiting > ${STALE_DIGEST_THRESHOLD_HOURS}h`,
+      title: t("staleDraftWarning", { count: staleCount, hours: STALE_DIGEST_THRESHOLD_HOURS }),
       href: "/approvals",
     });
   }, [queue, now, loading, addNotification]);
@@ -137,15 +129,9 @@ export default function ApprovalsPage() {
       <header className="header">
         <div className="header-row">
           <div>
-            <h1>Approvals</h1>
+            <h1>{t("pageTitle")}</h1>
             <p>
-              Review high-value orders (over{" "}
-              <Amount
-                stroops={HIGH_VALUE_THRESHOLD_STROOPS}
-                currency={currencyId}
-                xlmUsdRate={rate?.xlmUsdRate}
-              />
-              ) that require your sign-off before they proceed{" "}
+              {t("pageDescription", { threshold: <Amount stroops={HIGH_VALUE_THRESHOLD_STROOPS} currency={currencyId} xlmUsdRate={rate?.xlmUsdRate} /> })}
               <HelpLink concept="approval" />
             </p>
           </div>
@@ -169,11 +155,11 @@ export default function ApprovalsPage() {
       )}
 
       <div className="grid">
-        <Card title="Awaiting review" titleLevel={2}>
+        <Card title={t("valueStats.approvals")} titleLevel={2}>
           <p className="stat-value stat-neutral">{queue.length}</p>
-          <p className="stat-label">High-value orders</p>
+          <p className="stat-label">{t("valueStats.label")}</p>
         </Card>
-        <Card title="Value pending approval" titleLevel={2}>
+        <Card title={t("valueStats.approvals")} titleLevel={2}>
           <p className="stat-value">
             <Amount
               stroops={pendingValue}
@@ -181,7 +167,7 @@ export default function ApprovalsPage() {
               xlmUsdRate={rate?.xlmUsdRate}
             />
           </p>
-          <p className="stat-label">Across the queue</p>
+          <p className="stat-label">{t("valueStats.label")}</p>
         </Card>
       </div>
 
@@ -189,9 +175,9 @@ export default function ApprovalsPage() {
         <Button
           variant="ghost"
           onClick={() => setOldestFirst(!oldestFirst)}
-          ariaLabel="Toggle sort order"
+          ariaLabel={t("sort.ariaLabel")}
         >
-          Sort: {oldestFirst ? "Oldest first" : "Newest first"}
+          {t("sort.button", { order: oldestFirst ? t("sort.oldestFirst") : t("sort.newestFirst") })}
         </Button>
       </div>
 

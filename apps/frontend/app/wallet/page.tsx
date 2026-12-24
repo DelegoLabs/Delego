@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button, Card } from "@delegolabs/ui";
 import { PasskeyRegistrationStepper } from "../../components/wallet/PasskeyRegistrationStepper";
 import { FriendbotModal } from "../../components/wallet/FriendbotModal";
@@ -29,16 +30,8 @@ import {
   OFFLINE_BLOCKED_MESSAGE,
 } from "../../hooks/useOnlineStatus";
 
-const STATUS_LABEL: Record<string, string> = {
-  checking: "Checking for Freighter…",
-  unavailable: "Freighter extension not detected",
-  disconnected: "Not connected",
-  connecting: "Connecting…",
-  connected: "Connected",
-  error: "Connection error",
-};
-
 export default function WalletPage() {
+  const t = useTranslations("wallet");
   const { status, address, network, networkPassphrase, error, toast } = useWallet();
   const { network: activeNetwork } = useNetwork();
   const notifications = useNotifications();
@@ -107,8 +100,8 @@ export default function WalletPage() {
       void balanceState.refetch();
       notifications.add({
         type: "success",
-        title: "Testnet account funded",
-        message: "Friendbot sent 10,000 XLM to your connected wallet.",
+        title: t("friendbot.success"),
+        message: t("friendbot.message"),
       });
     }
   }, [friendbotState.status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,8 +137,8 @@ export default function WalletPage() {
   return (
     <div className="settings-page">
       <header className="header">
-        <h1>Wallet</h1>
-        <p>Connect your Stellar wallet via the Freighter browser extension</p>
+        <h1>{t("pageTitle")}</h1>
+        <p>{t("pageDescription")}</p>
       </header>
 
       {/* Zero-balance testnet prompt: opens FriendbotModal */}
@@ -156,21 +149,16 @@ export default function WalletPage() {
           style={{ marginBottom: "1.5rem" }}
         >
           <div>
-            <h2>Fund your testnet account</h2>
+            <h2>{t("zeroState.title")}</h2>
             <p>
-              This connected account does not have an active XLM
-              balance yet. Use the Friendbot testnet faucet to fund
-              it with free testnet tokens.
+              {t("zeroState.description")}
             </p>
             {friendbotState.cooldownSecondsRemaining > 0 && (
               <p
                 className="settings-status"
                 style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
               >
-                Next request in{" "}
-                <strong>
-                  {friendbotState.cooldownSecondsRemaining}s
-                </strong>
+                {t("zeroState.cooldown", { seconds: friendbotState.cooldownSecondsRemaining })}
               </p>
             )}
           </div>
@@ -187,7 +175,7 @@ export default function WalletPage() {
                   : undefined
             }
           >
-            Fund your account
+            {t("zeroState.fund")}
           </button>
         </div>
       )}
@@ -205,9 +193,11 @@ export default function WalletPage() {
             color: "var(--color-success-text)",
           }}
         >
-          Received {paymentStream.latestPayment.amount}{" "}
-          {paymentStream.latestPayment.assetCode} from{" "}
-          {paymentStream.latestPayment.from}.
+          {t("payment.received", {
+            amount: paymentStream.latestPayment.amount,
+            asset: paymentStream.latestPayment.assetCode,
+          })}{" "}
+          {t("payment.sentFrom", { sender: paymentStream.latestPayment.from })}
         </div>
       )}
       {paymentStream.status === "reconnecting" && (
@@ -216,7 +206,7 @@ export default function WalletPage() {
         </p>
       )}
 
-      <Card title="Connection" ariaLabel="Wallet connection status">
+      <Card title={t("connectionStatus.title")} ariaLabel={t("connectionStatus.ariaLabel")}>
         <div className="settings-section">
           <div className="wallet-status-row">
             <span
@@ -224,14 +214,14 @@ export default function WalletPage() {
                 status === "connected" ? "active" : "pending"
               }`}
             >
-              {STATUS_LABEL[status] ?? status}
+              {t(`connectionStatus.${status}`, { defaultValue: status })}
             </span>
           </div>
 
           {status === "connected" && address && (
             <dl className="wallet-detail-list">
               <div className="wallet-detail-row">
-                <dt>Address</dt>
+                <dt>{t("details.address")}</dt>
                 <dd
                   style={{
                     fontFamily: "monospace",
@@ -241,18 +231,18 @@ export default function WalletPage() {
                   }}
                 >
                   {address}
-                  <CopyButton value={address} label="Copy wallet address">
+                  <CopyButton value={address} label={t("details.address")}>
                     Copy
                   </CopyButton>
                 </dd>
               </div>
               <div className="wallet-detail-row">
-                <dt>Network</dt>
+                <dt>{t("details.network")}</dt>
                 <dd>{network ?? "Unknown"}</dd>
               </div>
               {nativeBalance !== undefined && (
                 <div className="wallet-detail-row">
-                  <dt>Current XLM Balance</dt>
+                  <dt>{t("details.currentBalance")}</dt>
                   <dd>
                     <HydrationStableBalance
                       stroopAmount={BigInt(
@@ -264,7 +254,7 @@ export default function WalletPage() {
               )}
               {networkPassphrase && (
                 <div className="wallet-detail-row">
-                  <dt>Passphrase</dt>
+                  <dt>{t("details.passphrase")}</dt>
                   <dd
                     style={{ fontFamily: "monospace", fontSize: "0.8125rem" }}
                   >
@@ -289,15 +279,17 @@ export default function WalletPage() {
 
           {status === "unavailable" && (
             <p className="settings-toggle-hint">
-              Install the{" "}
-              <a
-                href="https://www.freighter.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Freighter wallet extension
-              </a>{" "}
-              to connect your Stellar account to Delego.
+              {t("freighterHint", {
+                link: (
+                  <a
+                    href="https://www.freighter.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("freighterLink")}
+                  </a>
+                ),
+              })}
             </p>
           )}
 
@@ -309,7 +301,7 @@ export default function WalletPage() {
                 type="button"
                 onClick={() => setReceiveOpen(true)}
               >
-                Receive / Show QR
+                {t("actions.receive")}
               </Button>
             )}
             {isConnected && (
@@ -318,7 +310,7 @@ export default function WalletPage() {
                 type="button"
                 onClick={() => setPasskeyOpen(true)}
               >
-                Register passkey
+                {t("actions.registerPasskey")}
               </Button>
             )}
           </div>
@@ -330,9 +322,8 @@ export default function WalletPage() {
               setPasskeyOpen(false);
               notifications.add({
                 type: "success",
-                title: "Passkey registered",
-                message:
-                  "This device can approve agent transactions without a browser-extension prompt.",
+                title: t("passkeySuccess"),
+                message: t("passkeyMessage"),
               });
             }}
           />
@@ -344,8 +335,8 @@ export default function WalletPage() {
       {/* Historical View & Asset Breakdown Card */}
       {isConnected && (
         <Card
-          title="Balance History & Asset Breakdown"
-          ariaLabel="Balance History and Assets"
+          title={t("balanceCard.title")}
+          ariaLabel={t("balanceCard.ariaLabel")}
         >
           <div className="wallet-balance-card">
             {balanceState.status === "loading" &&
@@ -358,14 +349,13 @@ export default function WalletPage() {
             ) : balanceState.status === "error" &&
               balanceState.balances.length === 0 ? (
               <p className="settings-status error" role="alert">
-                Could not load account balance and history from Horizon.
+                {t("balanceCard.errorLoadBalance")}
               </p>
             ) : (
               <>
                 {balanceState.status === "error" && (
                   <p className="settings-status error" role="alert">
-                    Could not refresh the balance from Horizon. Showing the last
-                    loaded balances.
+                    {t("balanceCard.errorRefreshBalance")}
                   </p>
                 )}
                 <BalanceSparkline series={balanceState.series} />
@@ -373,7 +363,7 @@ export default function WalletPage() {
                 {balanceState.balances.length > 0 ? (
                   <div style={{ marginTop: "1.5rem" }}>
                     <h3 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>
-                      Holdings
+                      {t("balanceCard.holdingsTitle")}
                     </h3>
                     <AssetBreakdownTable
                       balances={balanceState.balances}
@@ -405,12 +395,9 @@ export default function WalletPage() {
         disabled={isDemoMode || connectionStatus !== "online"}
       />
 
-      <Card title="About Soroban Permissions">
+      <Card title={t("about")}>
         <p>
-          Once connected, your wallet address is used to grant scoped spending
-          permissions to AI agents. Delego never has access to your private key
-          — every transaction is signed locally in the Freighter extension
-          before it is submitted to Stellar.
+          {t("aboutDescription")}
         </p>
       </Card>
 

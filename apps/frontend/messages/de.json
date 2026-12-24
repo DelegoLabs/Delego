@@ -104,6 +104,45 @@
     "copied": "Link kopiert"
   },
   "delegations": {
+    "pageTitle": "Delegationen",
+    "pageDescription": "Gewähre KI-Agenten begrenzte Ausgabenautorität und widerrufe diese jederzeit.",
+    "closeWizard": "Assistent schließen",
+    "newDelegation": "Neue Delegation",
+    "detailPageTitle": "Delegationsdetails",
+    "backToDelegations": "← Zurück zu Delegationen",
+    "delegationNotFound": "Delegation nicht gefunden",
+    "delegationNotFoundMessage": "Es konnte keine Delegation mit der ID gefunden werden",
+    "noDelegationsYet": "Noch keine aktiven Delegationen",
+    "confirmRevokeAll": "Diese Delegation widerrufen?",
+    "confirmRevokeAllMessage": "Das Widerrufen der Delegation \"{delegationId}\" stoppt den Agenten sofort. Dies kann nicht rückgängig gemacht werden.",
+    "revokeDelegation": "Delegation widerrufen",
+    "keepDelegation": "Delegation behalten",
+    "detailsCard": {
+      "title": "Delegationsdetails",
+      "maxPerTransaction": "Max. pro Transaktion",
+      "totalCapLimit": "Gesamtbudgetlimit",
+      "allowedMerchants": "Zulässige Händler",
+      "allMerchants": "Alle Händler"
+    },
+    "drilldownCard": "Delegations-Drilldown",
+    "tabs": {
+      "activity": "Aktivität",
+      "orders": "Bestellungen",
+      "escrows": "Escrows",
+      "noActivityRecorded": "Keine aktuellen Aktivitäten für diese Delegation aufgezeichnet.",
+      "noOrdersPlaced": "Unter dieser Delegation wurden noch keine Bestellungen aufgegeben.",
+      "noEscrowsFound": "Keine aktiven oder historischen Escrows für diese Delegation gefunden."
+    },
+    "actions": {
+      "editLimits": "Limits bearbeiten",
+      "pauseDelegation": "Delegation pausieren",
+      "resumeDelegation": "Delegation fortsetzen",
+      "revoke": "Widerrufen"
+    },
+    "modal": {
+      "confirmPause": "Diese Delegation pausieren?",
+      "confirmResume": "Diese Delegation fortsetzen?"
+    },
     "wizard": {
       "title": "Neue Delegation erteilen",
       "ariaLabel": "Delegation erstellen",
@@ -185,22 +224,134 @@
       }
     }
   },
+  "approvals": {
+    "pageTitle": "Genehmigungen",
+    "pageDescription": "Überprüfe hochwertige Bestellungen (über {threshold}), die deine Unterschrift benötigen, bevor sie fortgesetzt werden",
+    "pendingPageTitle": "Unterschriften",
+    "pendingPageDescription": "Teamtransaktionen, die eine zweite Unterschrift benötigen, bevor sie ausgeführt werden können",
+    "historyPageTitle": "Genehmigungsverlauf",
+    "historyPageDescription": "Jede Bestellung, die du genehmigt oder abgelehnt hast, gespeichert für deine eigene Prüfung und Kostenabrechnung.",
+    "refresh": "Aktualisieren",
+    "refreshAriaLabel": "Ausstehende Genehmigungen aktualisieren",
+    "exportCsv": "CSV exportieren",
+    "exportCsvAriaLabel": "Entscheidungen als CSV exportieren",
+    "copyViewLink": "Link kopieren",
+    "pendingStats": {
+      "title": "Wartet auf deine Unterschrift",
+      "label": "Transaktionen auf Eis"
+    },
+    "valueStats": {
+      "pending": "Wert wartet auf Unterschrift",
+      "approvals": "Wert wartet auf Genehmigung",
+      "label": "In der Warteschlange insgesamt"
+    },
+    "sort": {
+      "button": "Sortieren: {order}",
+      "ariaLabel": "Sortierreihenfolge umschalten",
+      "oldestFirst": "Älteste zuerst",
+      "newestFirst": "Neueste zuerst"
+    },
+    "empty": {
+      "noDecidedApprovals": "Noch keine entschiedenen Genehmigungen. Sobald du eine Bestellung genehmigst oder ablehnst, erscheint sie hier.",
+      "noDecisionsMatch": "Keine Entscheidungen stimmen mit diesen Filtern überein.",
+      "clearFilters": "Filter löschen"
+    },
+    "stats": {
+      "decisionsLabel": "{count, plural, one {# Entscheidung} other {# Entscheidungen}}",
+      "filteredStats": "{filtered} von {total} Entscheidungen"
+    },
+    "decisions": {
+      "signSuccess": "{orderId} signiert. Deine Unterschrift wurde hinzugefügt.",
+      "signFailed": "Konnte {orderId} nicht signieren.",
+      "approveSuccess": "Bestellung {orderId} genehmigt.",
+      "approveFailed": "Konnte Bestellung {orderId} nicht genehmigen.",
+      "rejectSuccess": "Bestellung {orderId} abgelehnt.",
+      "rejectFailed": "Konnte Bestellung {orderId} nicht ablehnen.",
+      "signingFailed": "Signierung fehlgeschlagen. Bitte versuche es erneut."
+    },
+    "relatedLinks": "Bereits entschieden? {reviewLink} oder {historyLink}.",
+    "reviewLink": "Überprüfe deine offenen Genehmigungen",
+    "historyLink": "siehe deinen Entscheidungsverlauf",
+    "staleDraftWarning": "{count, plural, one {# Genehmigung} other {# Genehmigungen}} wartet > {hours}h"
+  },
+  "wallet": {
+    "pageTitle": "Wallet",
+    "pageDescription": "Verbinde dein Stellar-Wallet über die Freighter-Browser-Erweiterung",
+    "connectionStatus": {
+      "title": "Verbindung",
+      "ariaLabel": "Wallet-Verbindungsstatus",
+      "checking": "Überprüfe auf Freighter…",
+      "unavailable": "Freighter-Erweiterung nicht erkannt",
+      "disconnected": "Nicht verbunden",
+      "connecting": "Verbindung wird hergestellt…",
+      "connected": "Verbunden",
+      "error": "Verbindungsfehler"
+    },
+    "details": {
+      "address": "Adresse",
+      "network": "Netzwerk",
+      "currentBalance": "Aktueller XLM-Kontostand",
+      "passphrase": "Passphrase"
+    },
+    "actions": {
+      "receive": "Empfangen / QR anzeigen",
+      "registerPasskey": "Passkey registrieren"
+    },
+    "passkeySuccess": "Passkey registriert",
+    "passkeyMessage": "Dieses Gerät kann Agententtransaktionen ohne Browser-Erweiterungseingabeaufforderung genehmigen.",
+    "freighterHint": "Installiere {link}, um dein Stellar-Konto mit Delego zu verbinden.",
+    "freighterLink": "Freighter-Wallet-Erweiterung",
+    "zeroState": {
+      "title": "Finanziere dein Testnet-Konto",
+      "description": "Dieses verbundene Konto hat noch keinen aktiven XLM-Kontostand. Verwende den Friendbot-Testnet-Faucet, um es mit kostenlosen Testnet-Token zu finanzieren.",
+      "cooldown": "Nächste Anfrage in {seconds}s",
+      "fund": "Dein Konto finanzieren"
+    },
+    "friendbot": {
+      "success": "Testnet-Konto finanziert",
+      "message": "Friendbot hat 10.000 XLM an dein verbundenes Wallet gesendet."
+    },
+    "payment": {
+      "received": "Zahlung erhalten: {amount} {asset}",
+      "sentFrom": "Gesendet von {sender}."
+    },
+    "balanceCard": {
+      "title": "Kontostandverlauf & Vermögensaufschlüsselung",
+      "ariaLabel": "Kontostandverlauf und Vermögenswerte",
+      "holdingsTitle": "Bestände",
+      "errorLoadBalance": "Konnte den Kontostand und Verlauf nicht von Horizon laden.",
+      "errorRefreshBalance": "Konnte den Kontostand von Horizon nicht aktualisieren. Zeige die zuletzt geladenen Kontostände an."
+    },
+    "about": "Über Soroban-Berechtigungen",
+    "aboutDescription": "Nach der Verbindung wird deine Wallet-Adresse verwendet, um begrenzte Ausgabenberechtigungen für KI-Agenten zu gewähren. Delego hat niemals Zugriff auf deinen privaten Schlüssel — jede Transaktion wird lokal in der Freighter-Erweiterung signiert, bevor sie an Stellar übermittelt wird."
+  },
   "settings": {
+    "pageTitle": "Einstellungen",
     "language": {
       "label": "Sprache",
-      "hint": "Wähle die im gesamten App verwendete Sprache"
+      "hint": "Wähle die Sprache für die gesamte App"
+    },
+    "addresses": {
+      "pageTitle": "Adressen",
+      "pageDescription": "Verwalte deine gespeicherten Adressen für schnelleres Auschecken"
+    },
+    "webhooks": {
+      "logs": {
+        "pageTitle": "Webhook-Protokolle",
+        "pageDescription": "Verfolge Webhook-Lieferungen und Fehler"
+      }
     },
     "chatAudio": {
-      "title": "Chat-Ton",
-      "ariaLabel": "Chat-Ton-Einstellungen",
-      "toggleLabel": "Signalton für neue Agentennachrichten abspielen",
-      "toggleHint": "Ein kurzer, leiser Ton, wenn dein Einkaufsagent eine Antwort oder einen Vorschlag fertiggestellt hat. Standardmäßig aus.",
+      "title": "Chat-Sound",
+      "ariaLabel": "Chat-Sound-Voreinstellungen",
+      "toggleLabel": "Spiele einen Chime für neue Agent-Nachrichten",
+      "toggleHint": "Ein kurzer, sanfter Ton, wenn dein Kaufagent eine Antwort fertigstellt oder einen Vorschlag macht. Standardmäßig deaktiviert.",
       "volumeLabel": "Lautstärke",
-      "volumeHint": "Wie laut der Signalton ertönt. Niedrig genug halten, um nicht aufdringlich zu sein.",
-      "testSound": "Testton abspielen",
-      "mutedHint": "Aktiviere den Signalton, um ihn bei eingehenden Nachrichten zu hören.",
-      "reducedMotionHint": "Signaltöne sind deaktiviert, weil auf deinem Gerät Bewegung reduziert wird.",
-      "unsupportedHint": "Dieser Browser kann keine synthetisierten Klänge abspielen."
+      "volumeHint": "Wie laut der Chime ertönt. Halte ihn leise genug, um unauffällig zu bleiben.",
+      "testSound": "Test-Chime abspielen",
+      "mutedHint": "Aktiviere den Chime, um ihn bei Nachrichten zu hören.",
+      "reducedMotionHint": "Chimes sind deaktiviert, da dein Gerät auf Bewegungsreduzierung eingestellt ist.",
+      "unsupportedHint": "Dieser Browser kann synthetisierte Audio nicht abspielen."
     }
   },
   "invoice": {
