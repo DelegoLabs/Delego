@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { Button, carrierTrackingUrl } from "@delegolabs/ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { ChatExport } from "./ChatExport";
 
 /**
  * Role of a message author in the Buyer Agent conversation (#676).
@@ -92,6 +93,8 @@ export interface ChatDrawerProps {
   onOpenProposal?: (proposalId: string) => void;
   /** Called when the buyer clicks the "Context / Memory" button in the header. */
   onOpenContextPanel?: () => void;
+  /** Called after the buyer confirms clearing the conversation. */
+  onClearChat?: () => void;
 }
 
 /** Human-readable heading shown on each tool-call indicator. */
@@ -145,6 +148,178 @@ function formatTime(iso: string): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+const HEADER_PILL_STYLE: React.CSSProperties = {
+  border: "1px solid #e5e7eb",
+  background: "#f9fafb",
+  cursor: "pointer",
+  fontSize: "0.75rem",
+  fontWeight: 500,
+  lineHeight: 1,
+  padding: "0.3125rem 0.625rem",
+  borderRadius: "9999px",
+  color: "#374151",
+  display: "flex",
+  alignItems: "center",
+  gap: "0.3rem",
+};
+
+function ClearChatControl({ onClearChat }: { onClearChat?: () => void }) {
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const popoverId = useId();
+  const titleId = `${popoverId}-title`;
+  const descriptionId = `${popoverId}-description`;
+
+  function closeConfirm(restoreFocus: boolean) {
+    setIsConfirmOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!isConfirmOpen) return;
+    cancelRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeConfirm(true);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const buttons = Array.from(
+        popoverRef.current?.querySelectorAll<HTMLButtonElement>(
+          "button:not([disabled])"
+        ) ?? []
+      );
+      if (buttons.length === 0) return;
+      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.shiftKey
+        ? buttons[(index <= 0 ? buttons.length : index) - 1]
+        : buttons[(index + 1) % buttons.length];
+      next.focus();
+    }
+
+    function onMouseDown(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        popoverRef.current?.contains(target) ||
+        triggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      closeConfirm(false);
+    }
+
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [isConfirmOpen]);
+
+  return (
+    <div style={{ position: "relative", display: "inline-flex" }}>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setIsConfirmOpen((open) => !open)}
+        aria-label="Clear chat"
+        aria-haspopup="dialog"
+        aria-expanded={isConfirmOpen}
+        aria-controls={isConfirmOpen ? popoverId : undefined}
+        data-testid="chat-clear-button"
+        title="Clear chat"
+        style={HEADER_PILL_STYLE}
+      >
+        <span aria-hidden="true">🗑</span>
+        Clear
+      </button>
+
+      {isConfirmOpen && (
+        <div
+          ref={popoverRef}
+          id={popoverId}
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby={titleId}
+          aria-describedby={descriptionId}
+          data-testid="chat-clear-confirm"
+          onClick={(event) => event.stopPropagation()}
+          style={{
+            position: "absolute",
+            top: "calc(100% + 0.5rem)",
+            right: 0,
+            zIndex: 10,
+            width: "17rem",
+            padding: "0.875rem",
+            border: "1px solid #e5e7eb",
+            borderRadius: "0.625rem",
+            background: "#fff",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.625rem",
+          }}
+        >
+          <strong id={titleId} style={{ fontSize: "0.875rem", color: "#111827" }}>
+            Clear chat?
+          </strong>
+          <p
+            id={descriptionId}
+            style={{
+              margin: 0,
+              fontSize: "0.75rem",
+              lineHeight: 1.45,
+              color: "#6b7280",
+            }}
+          >
+            This removes all messages in this session. Export the chat first if
+            you want to keep a copy.
+          </p>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+            <button
+              ref={cancelRef}
+              type="button"
+              onClick={() => closeConfirm(true)}
+              data-testid="chat-clear-cancel"
+              style={HEADER_PILL_STYLE}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsConfirmOpen(false);
+                onClearChat?.();
+              }}
+              data-testid="chat-clear-confirm-button"
+              style={{
+                border: "1px solid #dc2626",
+                background: "#dc2626",
+                cursor: "pointer",
+                fontSize: "0.75rem",
+                fontWeight: 500,
+                lineHeight: 1,
+                padding: "0.3125rem 0.625rem",
+                borderRadius: "9999px",
+                color: "#fff",
+              }}
+            >
+              Yes, clear chat
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Slide-out conversational interface for the Buyer Agent (#676).
  *
@@ -166,6 +341,7 @@ export function ChatDrawer({
   initialDraft = "",
   onOpenProposal,
   onOpenContextPanel,
+  onClearChat,
 }: ChatDrawerProps) {
   const [draft, setDraft] = useState("");
   const [images, setImages] = useState<File[]>([]);
@@ -321,6 +497,8 @@ export function ChatDrawer({
             </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
+            <ChatExport messages={messages} sessionId={agentId} />
+            <ClearChatControl onClearChat={onClearChat} />
             {onOpenContextPanel && (
               <button
                 type="button"
@@ -328,20 +506,7 @@ export function ChatDrawer({
                 aria-label="View context and memory"
                 data-testid="chat-context-button"
                 title="Context / Memory"
-                style={{
-                  border: "1px solid #e5e7eb",
-                  background: "#f9fafb",
-                  cursor: "pointer",
-                  fontSize: "0.75rem",
-                  fontWeight: 500,
-                  lineHeight: 1,
-                  padding: "0.3125rem 0.625rem",
-                  borderRadius: "9999px",
-                  color: "#374151",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.3rem",
-                }}
+                style={HEADER_PILL_STYLE}
               >
                 <span aria-hidden="true">🧠</span>
                 Context
