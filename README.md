@@ -25,6 +25,7 @@ The backend microservices and Soroban smart contracts live in separate repositor
 
 - **Agent Delegation**: Create and manage shopping/payment task delegations
 - **Approval Flows**: Approve or reject agent-initiated orders and spending
+- **Approval Shortcuts**: A dismissible hint bar above the approval queue on `/approvals` lists the keyboard shortcuts
 - **Escrow Tracking**: Monitor escrow-backed purchases end to end
 - **Wallet Management**: Connect Stellar wallets and manage permissions
 - **Order Tracking**: Real-time status timelines for delegated orders
