@@ -4553,6 +4553,239 @@ html[data-data-saver="true"] *::after {
 }
 
 /* ---------------------------------------------------------------------------
+   Order detail toolbar (Print Receipt button + back link row)
+--------------------------------------------------------------------------- */
+
+.order-detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Escrow timeline + shipment receipt (#1342)
+--------------------------------------------------------------------------- */
+
+.escrow-timeline {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.escrow-timeline-heading {
+  margin: 0 0 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* Key metadata (order id, escrow hash, merchant) */
+.escrow-timeline-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.escrow-timeline-meta-row dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.125rem;
+}
+
+.escrow-timeline-meta-row dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  word-break: break-all;
+}
+
+.escrow-timeline-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}
+
+/* The escrow contract address/hash gets extra visual weight */
+.escrow-timeline-hash {
+  font-size: 0.8125rem;
+  padding: 0.125rem 0.375rem;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+}
+
+/* Step-by-step lifecycle list */
+.escrow-timeline-steps {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.escrow-timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  position: relative;
+  padding: 0.625rem 0;
+}
+
+/* Vertical connector line between steps */
+.escrow-timeline-step + .escrow-timeline-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0.9375rem; /* centre of the 2rem icon */
+  width: 2px;
+  height: 100%;
+  transform: translateY(-50%);
+  background: var(--color-border);
+}
+
+.escrow-timeline-step--completed + .escrow-timeline-step::before {
+  background: var(--color-success-border);
+}
+
+.escrow-timeline-step-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-muted);
+  position: relative;
+  z-index: 1;
+}
+
+.escrow-timeline-step--completed .escrow-timeline-step-icon {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.escrow-timeline-step--current .escrow-timeline-step-icon {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+}
+
+.escrow-timeline-step--failed .escrow-timeline-step-icon {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.escrow-timeline-step--pending .escrow-timeline-step-icon {
+  opacity: 0.5;
+}
+
+.escrow-timeline-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-top: 0.25rem;
+}
+
+.escrow-timeline-step-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-step--pending .escrow-timeline-step-label {
+  color: var(--color-text-muted);
+}
+
+.escrow-timeline-step-time {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* Shipment receipt sub-section */
+.escrow-timeline-section-heading {
+  margin: 0 0 0.875rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-shipment {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.escrow-timeline-package {
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.escrow-timeline-package:last-child {
+  margin-bottom: 0;
+}
+
+.escrow-timeline-pkg-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.625rem;
+}
+
+.escrow-timeline-pkg-row dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.0625rem;
+}
+
+.escrow-timeline-pkg-row dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.escrow-timeline-pkg-last-event {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.5rem;
+}
+
+/* Print-only elements: hidden on screen, shown when printing */
+.print-only {
+  display: none;
+}
+
+.escrow-timeline-print-footer {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
    Print stylesheet — order receipt (FE receipts)
 --------------------------------------------------------------------------- */
 
@@ -4565,7 +4798,13 @@ html[data-data-saver="true"] *::after {
   .global-search,
   .notification-bell,
   .install-prompt-card,
-  .announcement-banner {
+  .announcement-banner,
+  /* Hide the demo / domain / offline banners from the receipt */
+  .demo-banner,
+  .domain-warning-banner,
+  .offline-mode-banner,
+  .undo-snackbar,
+  .mobile-bottom-nav {
     display: none !important;
   }
 
@@ -4587,6 +4826,117 @@ html[data-data-saver="true"] *::after {
   .receipt-panel {
     box-shadow: none !important;
     border: none !important;
+  }
+
+  /* Flatten the escrow timeline card for print */
+  .escrow-timeline {
+    border: none !important;
+    padding: 0 !important;
+    page-break-inside: avoid;
+  }
+
+  /* Show the print-only header and footer */
+  .print-only {
+    display: block !important;
+  }
+
+  .escrow-timeline-print-footer {
+    display: block !important;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #ccc;
+    font-size: 0.75rem;
+    color: #666;
+    text-align: center;
+  }
+
+  .escrow-timeline-print-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #000;
+  }
+
+  .escrow-timeline-print-brand {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #666;
+  }
+
+  .escrow-timeline-print-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #000;
+  }
+
+  .escrow-timeline-print-subtitle {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #666;
+  }
+
+  /* Keep escrow hash readable and visually distinct when printed */
+  .escrow-timeline-hash {
+    font-size: 0.75rem;
+    border: 1px solid #999;
+    background: #f5f5f5;
+  }
+
+  /* Connector line stays black on print */
+  .escrow-timeline-step + .escrow-timeline-step::before {
+    background: #ccc !important;
+  }
+
+  .escrow-timeline-step--completed + .escrow-timeline-step::before {
+    background: #000 !important;
+  }
+
+  /* Step icons: keep borders and use solid fill for completed steps */
+  .escrow-timeline-step-icon {
+    border: 2px solid #999 !important;
+    background: #fff !important;
+    color: #666 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .escrow-timeline-step--completed .escrow-timeline-step-icon {
+    border-color: #000 !important;
+    background: #000 !important;
+    color: #fff !important;
+  }
+
+  .escrow-timeline-step--current .escrow-timeline-step-icon {
+    border-color: #000 !important;
+    background: #333 !important;
+    color: #fff !important;
+  }
+
+  .escrow-timeline-step--failed .escrow-timeline-step-icon {
+    border-color: #c00 !important;
+    background: #fff !important;
+    color: #c00 !important;
+  }
+
+  /* Shipment package box */
+  .escrow-timeline-package {
+    border: 1px solid #ccc !important;
+    background: #f9f9f9 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Avoid splitting the package block across pages */
+  .escrow-timeline-shipment {
+    page-break-inside: avoid;
+  }
+
+  .escrow-timeline-package {
+    page-break-inside: avoid;
   }
 
   a {
