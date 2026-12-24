@@ -26,15 +26,20 @@ export interface IdleTimeoutModalProps {
   open: boolean;
   /** Whole seconds until automatic sign-out. */
   secondsRemaining: number;
+  /** Length of the full warning countdown, in seconds. Defaults to 60. */
+  totalSeconds?: number;
   /** "Stay signed in" — restarts the idle clock. */
   onStay: () => void;
   /** "Sign out now" — skips the rest of the countdown. */
   onLogoutNow: () => void;
 }
 
+const STAY_BUTTON_ID = "idle-timeout-stay";
+
 export function IdleTimeoutModal({
   open,
   secondsRemaining,
+  totalSeconds = 60,
   onStay,
   onLogoutNow,
 }: IdleTimeoutModalProps) {
@@ -50,10 +55,19 @@ export function IdleTimeoutModal({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onStay]);
 
+  // Auto-focus the safe default action so Enter/Space keeps the user signed in.
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(STAY_BUTTON_ID)?.focus();
+  }, [open]);
+
   if (!open) return null;
 
   const countdownLabel =
     secondsRemaining === 1 ? "1 second" : `${secondsRemaining} seconds`;
+  const safeTotal = Math.max(1, totalSeconds);
+  const clampedRemaining = Math.min(Math.max(0, secondsRemaining), safeTotal);
+  const progressPercent = (clampedRemaining / safeTotal) * 100;
 
   return (
     <div
@@ -85,15 +99,45 @@ export function IdleTimeoutModal({
           <p
             id="idle-timeout-body"
             style={{
-              margin: "0.75rem 0 1.25rem",
+              margin: "0.75rem 0 1rem",
               fontSize: "0.9375rem",
               color: "var(--color-text-main, #374151)",
             }}
           >
             For your security you&rsquo;ll be signed out in{" "}
-            <strong aria-live="polite">{countdownLabel}</strong>. Session keys
-            and cached wallet data on this device will be cleared.
+            <strong aria-live="polite" aria-atomic="true">
+              {countdownLabel}
+            </strong>
+            . Session keys and cached wallet data on this device will be
+            cleared.
           </p>
+          <div
+            role="progressbar"
+            aria-label="Time remaining before sign-out"
+            aria-valuemin={0}
+            aria-valuemax={safeTotal}
+            aria-valuenow={clampedRemaining}
+            aria-valuetext={countdownLabel}
+            style={{
+              width: "100%",
+              height: "0.5rem",
+              marginBottom: "1.25rem",
+              borderRadius: "9999px",
+              backgroundColor: "var(--color-border, #e5e7eb)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              style={{
+                width: `${progressPercent}%`,
+                height: "100%",
+                borderRadius: "9999px",
+                backgroundColor: "var(--ui-button-primary-bg, #2563eb)",
+                transition: "width 1s linear",
+              }}
+            />
+          </div>
           <div
             className="form-actions"
             style={{
@@ -105,7 +149,11 @@ export function IdleTimeoutModal({
             <Button variant="secondary" onClick={onLogoutNow}>
               Sign out now
             </Button>
-            <Button variant="primary" onClick={onStay}>
+            <Button
+              id={STAY_BUTTON_ID}
+              variant="primary"
+              onClick={onStay}
+            >
               Stay signed in
             </Button>
           </div>
@@ -148,10 +196,16 @@ export function IdleTimeoutGuard({
     enabled,
   });
 
+  const totalSeconds = Math.max(
+    1,
+    Math.round((logoutTimeoutMinutes - warningTimeoutMinutes) * 60)
+  );
+
   return (
     <IdleTimeoutModal
       open={isWarning}
       secondsRemaining={secondsRemaining}
+      totalSeconds={totalSeconds}
       onStay={resetTimer}
       onLogoutNow={() => void logout()}
     />
