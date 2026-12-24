@@ -1,7 +1,6 @@
 import type { NetworkConfig } from "../../lib/networks";
 import type { TokenAllowanceEntry } from "@delegolabs/types";
-import { getSpenderContracts, getTrackedTokens, type SpenderContract, type TrackedToken } from "./allowanceConstants";
-import { revokeTokenAllowance } from "./revokeAllowance";
+import type { SpenderContract, TrackedToken } from "./allowanceConstants";
 
 export interface UseTokenAllowancesOptions {
   network: NetworkConfig;
