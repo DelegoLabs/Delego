@@ -75,6 +75,12 @@ export function saveShippingAddress(
 
   // If this is the only address or explicitly marked default, set isDefault = true
   const shouldBeDefault = addressInput.isDefault || current.length === 0;
+  const shouldBeDefaultBilling =
+    addressInput.isDefaultBilling !== undefined
+      ? addressInput.isDefaultBilling
+      : isEditing
+        ? current.find((a) => a.id === id)?.isDefaultBilling ?? false
+        : current.length === 0;
 
   const targetAddress: SavedShippingAddress = {
     id,
@@ -86,6 +92,7 @@ export function saveShippingAddress(
     postalCode: addressInput.postalCode.trim(),
     country: addressInput.country.trim(),
     isDefault: shouldBeDefault,
+    isDefaultBilling: shouldBeDefaultBilling,
   };
 
   let nextAddresses: SavedShippingAddress[];
@@ -95,12 +102,18 @@ export function saveShippingAddress(
       if (item.id === id) {
         return targetAddress;
       }
-      return shouldBeDefault ? { ...item, isDefault: false } : item;
+      return {
+        ...item,
+        ...(shouldBeDefault ? { isDefault: false } : {}),
+        ...(shouldBeDefaultBilling ? { isDefaultBilling: false } : {}),
+      };
     });
   } else {
-    const adjustedCurrent = shouldBeDefault
-      ? current.map((item) => ({ ...item, isDefault: false }))
-      : current;
+    const adjustedCurrent = current.map((item) => ({
+      ...item,
+      ...(shouldBeDefault ? { isDefault: false } : {}),
+      ...(shouldBeDefaultBilling ? { isDefaultBilling: false } : {}),
+    }));
     nextAddresses = [...adjustedCurrent, targetAddress];
   }
 
@@ -150,4 +163,28 @@ export function getDefaultShippingAddress(
   const list = addresses || getSavedShippingAddresses();
   if (list.length === 0) return null;
   return list.find((a) => a.isDefault) || list[0];
+}
+
+/**
+ * Sets a specific address as the default billing address, unsetting it on all others.
+ * Pass null to clear the default billing address.
+ */
+export function setDefaultBillingAddress(id: string | null): void {
+  const current = getSavedShippingAddresses();
+  const updated = current.map((address) => ({
+    ...address,
+    isDefaultBilling: id !== null && address.id === id,
+  }));
+  writeSavedShippingAddresses(updated);
+}
+
+/**
+ * Returns the default billing address if one exists.
+ */
+export function getDefaultBillingAddress(
+  addresses?: SavedShippingAddress[]
+): SavedShippingAddress | null {
+  const list = addresses || getSavedShippingAddresses();
+  if (list.length === 0) return null;
+  return list.find((a) => a.isDefaultBilling) || null;
 }

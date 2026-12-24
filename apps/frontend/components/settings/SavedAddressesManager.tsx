@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import type { SavedShippingAddress } from "@delegolabs/types";
-import { Badge, Button, Card } from "@delegolabs/ui";
+import { Button, Card } from "@delegolabs/ui";
 import { useSavedShippingAddresses } from "../../hooks/useSavedShippingAddresses";
+import {
+  getPostalFormatHint,
+  normalizeCountryCode,
+  validatePostalCodeForCountry,
+} from "../../lib/postalCodeValidation";
 
 interface AddressFormData {
   label: "Home" | "Work" | "Other";
@@ -14,6 +19,7 @@ interface AddressFormData {
   postalCode: string;
   country: string;
   isDefault: boolean;
+  isDefaultBilling: boolean;
 }
 
 const EMPTY_FORM: AddressFormData = {
@@ -25,6 +31,7 @@ const EMPTY_FORM: AddressFormData = {
   postalCode: "",
   country: "",
   isDefault: false,
+  isDefaultBilling: false,
 };
 
 export function SavedAddressesManager() {
@@ -35,6 +42,7 @@ export function SavedAddressesManager() {
     editAddress,
     deleteAddress,
     setDefault,
+    setDefaultBilling,
   } = useSavedShippingAddresses();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -55,6 +63,7 @@ export function SavedAddressesManager() {
     setFormData({
       ...EMPTY_FORM,
       isDefault: addresses.length === 0,
+      isDefaultBilling: addresses.length === 0,
     });
     setFormErrors({});
     setIsFormOpen(true);
@@ -71,6 +80,7 @@ export function SavedAddressesManager() {
       postalCode: address.postalCode,
       country: address.country,
       isDefault: address.isDefault,
+      isDefaultBilling: Boolean(address.isDefaultBilling),
     });
     setFormErrors({});
     setIsFormOpen(true);
@@ -99,6 +109,14 @@ export function SavedAddressesManager() {
     }
     if (!formData.postalCode.trim()) {
       errors.postalCode = "Postal code is required";
+    } else if (formData.country.trim()) {
+      const postalCheck = validatePostalCodeForCountry(
+        formData.postalCode,
+        formData.country
+      );
+      if (!postalCheck.valid && postalCheck.error) {
+        errors.postalCode = postalCheck.error;
+      }
     }
     if (!formData.country.trim()) {
       errors.country = "Country is required";
@@ -106,6 +124,17 @@ export function SavedAddressesManager() {
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
+
+  const postalCheck = validatePostalCodeForCountry(
+    formData.postalCode,
+    formData.country
+  );
+  const inlinePostalError =
+    formData.postalCode.trim() && formData.country.trim() && !postalCheck.valid
+      ? postalCheck.error
+      : undefined;
+  const postalError = formErrors.postalCode || inlinePostalError;
+  const countryCode = normalizeCountryCode(formData.country);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +162,18 @@ export function SavedAddressesManager() {
   const handleSetDefault = (id: string) => {
     setDefault(id);
     showNotification("Default shipping address updated.");
+  };
+
+  const handleSetDefaultBilling = (id: string) => {
+    const isCurrentlyBillingDefault = Boolean(
+      addresses.find((address) => address.id === id)?.isDefaultBilling
+    );
+    setDefaultBilling(isCurrentlyBillingDefault ? null : id);
+    showNotification(
+      isCurrentlyBillingDefault
+        ? "Default billing address removed."
+        : "Default billing address updated."
+    );
   };
 
   if (!isLoaded) {
@@ -373,21 +414,40 @@ export function SavedAddressesManager() {
                   type="text"
                   data-testid="input-postal"
                   value={formData.postalCode}
-                  onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                  placeholder="e.g. 94105"
+                  onChange={(e) => {
+                    setFormData({ ...formData, postalCode: e.target.value });
+                    setFormErrors((prev) => {
+                      if (!prev.postalCode) return prev;
+                      const next = { ...prev };
+                      delete next.postalCode;
+                      return next;
+                    });
+                  }}
+                  aria-invalid={Boolean(postalError)}
+                  aria-describedby={postalError ? "postal-code-error" : undefined}
+                  placeholder={countryCode ? `e.g. ${getPostalFormatHint(countryCode)}` : "e.g. 94105"}
                   style={{
                     width: "100%",
                     padding: "0.5rem 0.75rem",
-                    border: `1px solid ${formErrors.postalCode ? "#dc2626" : "#d1d5db"}`,
+                    border: `1px solid ${postalError ? "#dc2626" : "#d1d5db"}`,
                     borderRadius: "0.375rem",
                     fontSize: "0.875rem",
                   }}
                 />
-                {formErrors.postalCode && (
-                  <p style={{ color: "#dc2626", fontSize: "0.75rem", margin: "0.25rem 0 0" }}>
-                    {formErrors.postalCode}
+                {postalError ? (
+                  <p
+                    id="postal-code-error"
+                    role="alert"
+                    data-testid="postal-code-error"
+                    style={{ color: "#dc2626", fontSize: "0.75rem", margin: "0.25rem 0 0" }}
+                  >
+                    {postalError}
                   </p>
-                )}
+                ) : countryCode ? (
+                  <p style={{ color: "#6b7280", fontSize: "0.75rem", margin: "0.25rem 0 0" }}>
+                    Format: {getPostalFormatHint(countryCode)}
+                  </p>
+                ) : null}
               </div>
 
               <div>
@@ -435,6 +495,23 @@ export function SavedAddressesManager() {
                 style={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
               >
                 Set as default shipping address
+              </label>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <input
+                id="is-default-billing-checkbox"
+                type="checkbox"
+                data-testid="input-default-billing"
+                checked={formData.isDefaultBilling}
+                onChange={(e) => setFormData({ ...formData, isDefaultBilling: e.target.checked })}
+                style={{ width: "1rem", height: "1rem", cursor: "pointer" }}
+              />
+              <label
+                htmlFor="is-default-billing-checkbox"
+                style={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+              >
+                Set as default billing address
               </label>
             </div>
 
@@ -513,7 +590,22 @@ export function SavedAddressesManager() {
                           fontWeight: 700,
                         }}
                       >
-                        Default
+                        Default Shipping
+                      </span>
+                    )}
+                    {address.isDefaultBilling && (
+                      <span
+                        data-testid={`default-billing-badge-${address.id}`}
+                        style={{
+                          padding: "0.15rem 0.5rem",
+                          borderRadius: "0.25rem",
+                          background: "#ede9fe",
+                          color: "#5b21b6",
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                        }}
+                      >
+                        Default Billing
                       </span>
                     )}
                   </div>
@@ -541,9 +633,23 @@ export function SavedAddressesManager() {
                       onClick={() => handleSetDefault(address.id)}
                       data-testid={`set-default-${address.id}`}
                     >
-                      Set as Default
+                      Set as Default Shipping
                     </Button>
                   )}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleSetDefaultBilling(address.id)}
+                    data-testid={
+                      address.isDefaultBilling
+                        ? `unset-default-billing-${address.id}`
+                        : `set-default-billing-${address.id}`
+                    }
+                  >
+                    {address.isDefaultBilling
+                      ? "Unset Default Billing"
+                      : "Set as Default Billing"}
+                  </Button>
                   <Button
                     type="button"
                     variant="secondary"
