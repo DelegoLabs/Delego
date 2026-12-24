@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 // `base` subpath only: the root barrel would pull the entire Soroban
 // contract/rpc surface into this route's initial bundle.
 import { StrKey } from "@stellar/stellar-sdk/base";
@@ -9,12 +10,17 @@ import { useWallet } from "../../../hooks/useWallet";
 import { useNetwork } from "../../../hooks/useNetwork";
 import { resolveProofHashExplorerUrl, truncateHash } from "../../../lib/proofAttachments";
 import { CopyButton } from "../../../components/wallet/CopyButton";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import {
   MERCHANT_CATEGORIES,
+  clearOnboardingState,
   isValidContactEmail,
+  loadOnboardingState,
   registerMerchant,
   importMerchantCatalog,
+  saveOnboardingState,
   validateStorePayoutAddress,
+  type MerchantOnboardingData,
   type MerchantRegistrationForm,
   type OnboardingStep,
 } from "../../../lib/merchantRegistration";
@@ -69,11 +75,65 @@ const EMPTY_FORM: MerchantRegistrationForm = {
   acceptedCurrencies: [],
 };
 
+function formFromDraft(draft: MerchantOnboardingData): MerchantRegistrationForm {
+  return {
+    ...EMPTY_FORM,
+    storeName: draft.storeName ?? "",
+    storeSlug: draft.storeSlug ?? "",
+    description: draft.description ?? "",
+    contactEmail: draft.contactEmail ?? "",
+    stellarPayoutAddress: draft.stellarPayoutAddress ?? draft.payoutAddress ?? "",
+    payoutAddress: draft.payoutAddress ?? "",
+    category: draft.category ?? "",
+    websiteUrl: draft.websiteUrl ?? "",
+    domainName: draft.domainName ?? "",
+    isDomainVerified: draft.isDomainVerified ?? false,
+    acceptedCurrencies: draft.acceptedCurrencies ?? [],
+  };
+}
+
+function toOnboardingDraft(form: MerchantRegistrationForm): MerchantOnboardingData {
+  return {
+    storeName: form.storeName,
+    storeSlug: form.storeSlug,
+    description: form.description,
+    contactEmail: form.contactEmail,
+    payoutAddress: form.payoutAddress ?? "",
+    domainName: form.domainName ?? "",
+    isDomainVerified: form.isDomainVerified ?? false,
+    acceptedCurrencies: form.acceptedCurrencies ?? [],
+    category: form.category,
+    websiteUrl: form.websiteUrl,
+    stellarPayoutAddress: form.stellarPayoutAddress,
+  };
+}
+
+function hasDraftContent(form: MerchantRegistrationForm): boolean {
+  return Boolean(
+    form.storeName.trim() ||
+      form.storeSlug.trim() ||
+      form.description.trim() ||
+      form.contactEmail.trim() ||
+      form.stellarPayoutAddress.trim() ||
+      form.category.trim() ||
+      form.websiteUrl.trim() ||
+      (form.payoutAddress ?? "").trim() ||
+      (form.domainName ?? "").trim() ||
+      form.isDomainVerified ||
+      (form.acceptedCurrencies?.length ?? 0) > 0
+  );
+}
+
 export default function MerchantRegisterPage() {
+  const t = useTranslations("merchantRegister");
+  const tCommon = useTranslations("common");
   const { address, isConnected, connect } = useWallet();
   const { network } = useNetwork();
   const [stepIndex, setStepIndex] = useState(0);
   const [form, setForm] = useState<MerchantRegistrationForm>(EMPTY_FORM);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof MerchantRegistrationForm, string>>>({});
   const [validatingAddress, setValidatingAddress] = useState(false);
   const [walletProof, setWalletProof] = useState<{ signerAddress: string; signedMessage: string } | null>(null);
@@ -105,6 +165,62 @@ export default function MerchantRegisterPage() {
   const kycPollAbortRef = useRef<AbortController | null>(null);
 
   const step = STEPS[stepIndex].id;
+
+  useEffect(() => {
+    const draft = loadOnboardingState();
+    if (draft) {
+      setForm(formFromDraft(draft));
+      setDraftSaved(true);
+    }
+    setDraftHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftHydrated || step === "complete") return;
+    if (!hasDraftContent(form)) {
+      if (draftSaved) {
+        clearOnboardingState();
+        setDraftSaved(false);
+      }
+      return;
+    }
+    saveOnboardingState(toOnboardingDraft(form));
+    setDraftSaved(true);
+  }, [form, draftHydrated, draftSaved, step]);
+
+  function handleResetForm() {
+    kycPollAbortRef.current?.abort();
+    kycPollAbortRef.current = null;
+    clearOnboardingState();
+    setForm(EMPTY_FORM);
+    setFormErrors({});
+    setStepIndex(0);
+    setValidatingAddress(false);
+    setWalletProof(null);
+    setVerifyError(null);
+    setVerifyNotice(null);
+    setVerifying(false);
+    setRegistering(false);
+    setRegisterError(null);
+    setTransactionHash(null);
+    setCatalogRows(null);
+    setCatalogFileName(null);
+    setCatalogRowErrors([]);
+    setCatalogParseError(null);
+    setCatalogImporting(false);
+    setCatalogImportError(null);
+    setCatalogImportedCount(null);
+    setKycDocumentType("passport");
+    setKycFile(null);
+    setKycError(null);
+    setKycUploading(false);
+    setKycProgress(0);
+    setKycUploadId(null);
+    setKycStatus(null);
+    setKycPollingError(null);
+    setDraftSaved(false);
+    setResetConfirmOpen(false);
+  }
 
   function validateStoreInfoFormat(): boolean {
     const errors: typeof formErrors = {};
@@ -301,6 +417,8 @@ export default function MerchantRegisterPage() {
           setCatalogImporting(false);
         }
       }
+      clearOnboardingState();
+      setDraftSaved(false);
       setStepIndex(4);
     } catch (err) {
       setRegisterError(err instanceof Error ? err.message : "Registration failed.");
@@ -326,7 +444,36 @@ export default function MerchantRegisterPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: 520 }}>
-      <h1>Register your store</h1>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+        <h1 style={{ margin: 0 }}>Register your store</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          {draftSaved && (
+            <span
+              role="status"
+              aria-live="polite"
+              style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}
+            >
+              {t("draftSaved")}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setResetConfirmOpen(true)}
+            style={{
+              padding: "0.375rem 0.75rem",
+              borderRadius: "0.5rem",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-bg-surface)",
+              color: "var(--color-text-secondary)",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            {t("resetForm")}
+          </button>
+        </div>
+      </div>
 
       <Stepper steps={STEPS} currentIndex={stepIndex} />
 
@@ -696,6 +843,17 @@ export default function MerchantRegisterPage() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={resetConfirmOpen}
+        title={t("resetConfirmTitle")}
+        description={t("resetConfirmDescription")}
+        confirmLabel={t("resetConfirmAction")}
+        cancelLabel={tCommon("cancel")}
+        tone="danger"
+        onConfirm={handleResetForm}
+        onCancel={() => setResetConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -85,6 +85,13 @@
     "labelRequiredSuffix": "*",
     "commaSeparatedHint": "Comma-separated, leave blank to allow all"
   },
+  "merchantRegister": {
+    "draftSaved": "Draft saved locally",
+    "resetForm": "Reset form",
+    "resetConfirmTitle": "Reset your registration form?",
+    "resetConfirmDescription": "This clears your locally saved draft and resets all form fields. This cannot be undone.",
+    "resetConfirmAction": "Clear draft"
+  },
   "filters": {
     "copyLink": "Copy link to this view",
     "copied": "Link copied"
