@@ -40,6 +40,16 @@ function FilterControls({
   const sliderStep = Math.max(1, Math.ceil((sliderMax - sliderMin) / 100));
   const effectiveMin = filters.minPrice ?? sliderMin;
   const effectiveMax = filters.maxPrice ?? sliderMax;
+  const renderedMin = Math.min(
+    Math.max(effectiveMin, sliderMin),
+    sliderMax
+  );
+  const renderedMax = Math.min(
+    Math.max(effectiveMax, sliderMin),
+    sliderMax
+  );
+  const sliderValueMin = Math.min(renderedMin, renderedMax);
+  const sliderValueMax = Math.max(renderedMin, renderedMax);
 
   const toggleCategory = (cat: string) => {
     const next = filters.categories.includes(cat)
@@ -61,14 +71,14 @@ function FilterControls({
   const handleMinSlider = (raw: string) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
-    const clamped = Math.min(Math.max(n, sliderMin), effectiveMax);
+    const clamped = Math.min(Math.max(n, sliderMin), renderedMax);
     onChange({ minPrice: clamped <= sliderMin ? undefined : clamped });
   };
 
   const handleMaxSlider = (raw: string) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
-    const clamped = Math.max(Math.min(n, sliderMax), effectiveMin);
+    const clamped = Math.max(Math.min(n, sliderMax), renderedMin);
     onChange({ maxPrice: clamped >= sliderMax ? undefined : clamped });
   };
 
@@ -131,11 +141,13 @@ function FilterControls({
                 className="catalog-filter-price-slider-fill"
                 style={{
                   left: `${
-                    ((effectiveMin - sliderMin) / (sliderMax - sliderMin)) * 100
+                    ((sliderValueMin - sliderMin) / (sliderMax - sliderMin)) *
+                    100
                   }%`,
                   right: `${
                     100 -
-                    ((effectiveMax - sliderMin) / (sliderMax - sliderMin)) * 100
+                    ((sliderValueMax - sliderMin) / (sliderMax - sliderMin)) *
+                      100
                   }%`,
                 }}
               />
@@ -144,25 +156,25 @@ function FilterControls({
               type="range"
               className="catalog-filter-price-slider-input catalog-filter-price-slider-min"
               min={sliderMin}
-              max={effectiveMax}
+              max={sliderMax}
               step={sliderStep}
-              value={Math.min(effectiveMin, effectiveMax)}
+              value={sliderValueMin}
               onChange={(e) => handleMinSlider(e.target.value)}
               aria-label="Min price slider"
             />
             <input
               type="range"
               className="catalog-filter-price-slider-input catalog-filter-price-slider-max"
-              min={effectiveMin}
+              min={sliderMin}
               max={sliderMax}
               step={sliderStep}
-              value={Math.max(effectiveMax, effectiveMin)}
+              value={sliderValueMax}
               onChange={(e) => handleMaxSlider(e.target.value)}
               aria-label="Max price slider"
             />
             <div className="catalog-filter-price-slider-values" aria-hidden="true">
-              <span>{effectiveMin}</span>
-              <span>{effectiveMax}</span>
+              <span>{sliderValueMin}</span>
+              <span>{sliderValueMax}</span>
             </div>
           </div>
         )}

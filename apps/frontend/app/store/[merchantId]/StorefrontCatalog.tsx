@@ -37,6 +37,7 @@ import {
 import {
   hasActiveFilters,
   productMatchesFilters,
+  type CatalogFilterState,
 } from "../../../lib/catalogFilters";
 import { ProductQuickView } from "../../../components/storefront/ProductQuickView";
 import type { ProductVariant } from "../../../lib/variantMatrix";
@@ -108,7 +109,11 @@ export function StorefrontCatalog({
   const [query, setQuery] = useState("");
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const { filters, setFilters, resetFilters } = useCatalogFilters();
-  const filtersActive = hasActiveFilters(filters);
+  const storefrontFilters = useMemo<CatalogFilterState>(
+    () => ({ ...filters, categories: [], minRating: undefined }),
+    [filters]
+  );
+  const filtersActive = hasActiveFilters(storefrontFilters);
   const [displayedCount, setDisplayedCount] = useState(CATALOG_PAGE_SIZE);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [paginationError, setPaginationError] = useState<string | null>(null);
@@ -271,10 +276,10 @@ export function StorefrontCatalog({
             priceStroops: product.priceStroops,
             stockQuantity: stockQuantities.get(product.id) ?? 99,
           },
-          filters
+          storefrontFilters
         )
       ),
-    [uniqueProducts, query, stockQuantities, filters]
+    [uniqueProducts, query, stockQuantities, storefrontFilters]
   );
 
   const displayedProducts = visible.slice(0, displayedCount);
@@ -544,23 +549,25 @@ export function StorefrontCatalog({
   return (
     <div className="catalog-layout">
       <CatalogFilterSidebar
-        filters={filters}
+        filters={storefrontFilters}
         categories={[]}
         onChange={setFilters}
         onReset={resetFilters}
         priceBounds={priceBounds}
         showRating={false}
       />
-      <MobileCatalogFilterDrawer
-        open={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        filters={filters}
-        categories={[]}
-        onChange={setFilters}
-        onReset={resetFilters}
-        priceBounds={priceBounds}
-        showRating={false}
-      />
+      {filterDrawerOpen && (
+        <MobileCatalogFilterDrawer
+          open
+          onClose={() => setFilterDrawerOpen(false)}
+          filters={storefrontFilters}
+          categories={[]}
+          onChange={setFilters}
+          onReset={resetFilters}
+          priceBounds={priceBounds}
+          showRating={false}
+        />
+      )}
       <section
         className="catalog-products"
         style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}

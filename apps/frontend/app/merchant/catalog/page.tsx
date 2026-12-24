@@ -306,7 +306,15 @@ export default function MerchantCatalogPage() {
                     opacity: product.isListed ? 1 : 0.6,
                   }}
                 >
-                  <ProductRowMenu product={product} onDuplicate={setDuplicateSource} />
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(product.id)}
+                      onChange={() => toggleSelected(product.id)}
+                      aria-label={`Select ${product.title}`}
+                    />
+                    <ProductRowMenu product={product} onDuplicate={setDuplicateSource} />
+                  </div>
                   <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>{product.title}</span>
                   <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>SKU {product.sku}</span>
                   {product.category && (
@@ -390,6 +398,13 @@ export default function MerchantCatalogPage() {
         categories={categories}
         onChange={setFilters}
         onReset={resetFilters}
+      />
+
+      <BulkUpdateProductsModal
+        open={bulkOpen}
+        products={selectedProducts}
+        onClose={closeBulkModal}
+        onUpdated={() => void refresh()}
       />
 
       <DuplicateProductModal
