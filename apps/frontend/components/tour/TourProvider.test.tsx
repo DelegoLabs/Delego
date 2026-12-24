@@ -1,9 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TourProvider, useTour } from "./TourProvider";
+import { ConsentBanner } from "../consent/ConsentBanner";
+import {
+  CONSENT_PREFERENCES_STORAGE_KEY,
+  acceptAllConsent,
+  acceptEssentialOnlyConsent,
+  resetConsentForTesting,
+} from "../../lib/consent";
 
 const GLOBALS_CSS = path.join(process.cwd(), "styles/globals.css");
 
@@ -118,6 +125,133 @@ describe("TourProvider welcome step (#1301)", () => {
     expectContrast(tokens, "--color-bg-card", "--color-text-secondary");
     expectContrast(tokens, "--color-bg-card", "--color-text-tertiary");
     expectContrast(tokens, "--color-accent", "--color-accent-contrast");
+  });
+});
+
+describe("TourProvider consent deferral (#1443)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    resetConsentForTesting();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("defers auto-starting the tour while ConsentBanner is visible on initial visit", () => {
+    render(
+      <>
+        <ConsentBanner />
+        <TourProvider>
+          <h1>Delego home</h1>
+        </TourProvider>
+      </>
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Privacy preferences" })
+    ).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("starts the tour after the user dismisses ConsentBanner", () => {
+    render(
+      <>
+        <ConsentBanner />
+        <TourProvider>
+          <h1>Delego home</h1>
+        </TourProvider>
+      </>
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Essential only" }));
+    expect(
+      screen.queryByRole("region", { name: "Privacy preferences" })
+    ).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("starts the tour when consent is recorded in another tab", () => {
+    render(
+      <TourProvider>
+        <h1>Delego home</h1>
+      </TourProvider>
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => {
+      localStorage.setItem(
+        CONSENT_PREFERENCES_STORAGE_KEY,
+        JSON.stringify({
+          essential: true,
+          productAnalytics: true,
+          marketing: true,
+        })
+      );
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: CONSENT_PREFERENCES_STORAGE_KEY,
+        })
+      );
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("auto-starts immediately after the settle delay when consent was already chosen", () => {
+    acceptAllConsent();
+
+    render(
+      <TourProvider>
+        <h1>Delego home</h1>
+      </TourProvider>
+    );
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not re-open the tour after consent if the user manually opened and dismissed it", () => {
+    renderTour();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open tour" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => {
+      acceptEssentialOnlyConsent();
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

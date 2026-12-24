@@ -29,25 +29,25 @@ interface StatusStyle {
 
 const statusStyles: Record<StepStatus, StatusStyle> = {
   completed: {
-    background: "#eff6ff",
-    color: "#1d4ed8",
-    borderColor: "#2563eb",
-    badgeBackground: "#2563eb",
-    badgeColor: "#fff",
+    background: "var(--color-accent-bg, #eff6ff)",
+    color: "var(--color-accent, #1d4ed8)",
+    borderColor: "var(--color-accent, #2563eb)",
+    badgeBackground: "var(--color-accent, #2563eb)",
+    badgeColor: "var(--color-accent-contrast, #fff)",
   },
   current: {
-    background: "#fff",
-    color: "#2563eb",
-    borderColor: "#2563eb",
-    badgeBackground: "#fff",
-    badgeColor: "#2563eb",
+    background: "var(--color-bg-card, #fff)",
+    color: "var(--color-accent, #2563eb)",
+    borderColor: "var(--color-accent, #2563eb)",
+    badgeBackground: "var(--color-bg-card, #fff)",
+    badgeColor: "var(--color-accent, #2563eb)",
   },
   upcoming: {
-    background: "#fff",
-    color: "#9ca3af",
-    borderColor: "#e5e7eb",
-    badgeBackground: "#fff",
-    badgeColor: "#9ca3af",
+    background: "var(--color-bg-card, #fff)",
+    color: "var(--color-text-muted, #9ca3af)",
+    borderColor: "var(--color-border-subtle, #e5e7eb)",
+    badgeBackground: "var(--color-bg-card, #fff)",
+    badgeColor: "var(--color-text-muted, #9ca3af)",
   },
 };
 

@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
+  CONSENT_CHANGED_EVENT,
   DEFAULT_CONSENT_PREFERENCES,
   getConsentPreferences,
   hasConsentChoice,
@@ -56,6 +57,19 @@ describe("lib/consent (#612)", () => {
       "settings"
     );
     expect(result.essential).toBe(true);
+  });
+
+  it("dispatches CONSENT_CHANGED_EVENT when preferences are saved", () => {
+    const listener = vi.fn();
+    window.addEventListener(CONSENT_CHANGED_EVENT, listener);
+    try {
+      const saved = acceptEssentialOnlyConsent();
+      expect(listener).toHaveBeenCalledTimes(1);
+      const event = listener.mock.calls[0][0] as CustomEvent;
+      expect(event.detail).toEqual(saved);
+    } finally {
+      window.removeEventListener(CONSENT_CHANGED_EVENT, listener);
+    }
   });
 
   describe("consent log", () => {

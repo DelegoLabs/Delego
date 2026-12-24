@@ -9,7 +9,7 @@
  *   pnpm --filter @delegolabs/api-generated generate
  *
  * This file was generated from packages/api-generated/openapi.yaml.
- * Spec hash: 81e1277feba133f4
+ * Spec hash: d494ff30f3a7bd2b
  */
 
 // ---------------------------------------------------------------------------
@@ -87,6 +87,8 @@ export interface Order {
   lineItems: LineItem[];
   packages?: PackageTrackingInfo[];
   escrowContractId: string | null;
+  /** Stellar payment or escrow transaction hash. */
+  transactionHash?: string | null;
   rejectionReason?: RejectionReasonCode | null;
   /** Free-text detail accompanying rejectionReason (#567). */
   rejectionNote?: string | null;
@@ -177,6 +179,7 @@ export function adaptOrder(raw: Order): DomainOrder {
       events: pkg.events.map((event) => ({ ...event })),
     })),
     escrowContractId: raw.escrowContractId,
+    transactionHash: raw.transactionHash,
     rejectionReason: raw.rejectionReason,
     rejectionNote: raw.rejectionNote,
     category: raw.category,

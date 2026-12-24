@@ -41,7 +41,11 @@ describe("PolicyAccordion", () => {
     expect(screen.getByText(mockPolicy.escrowProtectionNotice)).toBeInTheDocument();
 
     const escrowItem = screen.getByTestId("accordion-item-escrow");
-    expect(escrowItem.style.border).toContain("rgb(16, 185, 129)"); // #10b981
+    expect(escrowItem.style.border).toContain("--color-highlight-border");
+    expect(escrowItem.style.background).toContain("--color-highlight-bg");
+
+    const escrowPanel = screen.getByTestId("accordion-panel-escrow");
+    expect(escrowPanel.style.color).toContain("--color-text-secondary");
   });
 
   it("populates merchant-specific return window and restocking fee", () => {

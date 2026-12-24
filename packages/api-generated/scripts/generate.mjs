@@ -39,6 +39,7 @@ const generatedPath = join(ROOT, "src", "index.ts");
 let generated = readFileSync(generatedPath, "utf8");
 generated = generated
   .replace(/\{\{SPEC_HASH\}\}/g, specHash)
+  .replace(/(Spec hash:\s*)[0-9a-f]{16}/g, `$1${specHash}`)
   // Remove the GENERATED_AT placeholder line entirely for deterministic output.
   // The spec hash alone is sufficient to identify the generated artifact.
   .replace(/\s*Generated at:.*\n/g, "\n");

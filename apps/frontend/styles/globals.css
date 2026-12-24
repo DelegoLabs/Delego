@@ -37,6 +37,17 @@
   --color-accent: #2563eb;
   --color-accent-contrast: #ffffff;
   --color-accent-bg: #eff6ff;
+  /* Escrow-guarantee highlight treatment used by shared UI components. */
+  --color-highlight-border: #10b981;
+  --color-highlight-bg: #f0fdf4;
+  --color-highlight-text: #065f46;
+  --color-highlight-badge-bg: #d1fae5;
+  --color-highlight-badge-text: #047857;
+  --color-highlight-icon-bg: #047857;
+  --color-highlight-icon-text: #ffffff;
+  --color-highlight-muted: #059669;
+  --color-highlight-panel-border: #d1fae5;
+  --color-highlight-shadow: rgba(16, 185, 129, 0.1);
   --color-overlay: rgba(17, 24, 39, 0.5);
   --color-shadow: rgba(0, 0, 0, 0.1);
 
@@ -213,6 +224,16 @@
   /* Light-blue accents need dark text: white measured 2.5:1 on #60a5fa. */
   --color-accent-contrast: #0b0f19;
   --color-accent-bg: #1e3a5f;
+  --color-highlight-border: #34d399;
+  --color-highlight-bg: #052e16;
+  --color-highlight-text: #d1fae5;
+  --color-highlight-badge-bg: #065f46;
+  --color-highlight-badge-text: #d1fae5;
+  --color-highlight-icon-bg: #34d399;
+  --color-highlight-icon-text: #052e16;
+  --color-highlight-muted: #6ee7b7;
+  --color-highlight-panel-border: #065f46;
+  --color-highlight-shadow: rgba(52, 211, 153, 0.2);
   --color-overlay: rgba(0, 0, 0, 0.6);
   --color-shadow: rgba(0, 0, 0, 0.4);
 
@@ -261,6 +282,16 @@
   --color-border: #000000;
   --color-accent: #0000ee;
   --color-accent-bg: #e6f0ff;
+  --color-highlight-border: #000000;
+  --color-highlight-bg: #ffffff;
+  --color-highlight-text: #000000;
+  --color-highlight-badge-bg: #e6f0ff;
+  --color-highlight-badge-text: #000000;
+  --color-highlight-icon-bg: #000000;
+  --color-highlight-icon-text: #ffffff;
+  --color-highlight-muted: #000000;
+  --color-highlight-panel-border: #000000;
+  --color-highlight-shadow: rgba(0, 0, 0, 0.3);
   --color-overlay: rgba(0, 0, 0, 0.75);
   --color-shadow: rgba(0, 0, 0, 0.3);
 }
@@ -277,6 +308,16 @@
   --color-accent: #ffff00;
   --color-accent-contrast: #000000;
   --color-accent-bg: #333300;
+  --color-highlight-border: #ffff00;
+  --color-highlight-bg: #000000;
+  --color-highlight-text: #ffffff;
+  --color-highlight-badge-bg: #333300;
+  --color-highlight-badge-text: #ffffff;
+  --color-highlight-icon-bg: #ffff00;
+  --color-highlight-icon-text: #000000;
+  --color-highlight-muted: #ffff00;
+  --color-highlight-panel-border: #ffff00;
+  --color-highlight-shadow: rgba(255, 255, 0, 0.2);
   --color-overlay: rgba(0, 0, 0, 0.85);
   --color-shadow: rgba(255, 255, 255, 0.2);
 }
@@ -1343,6 +1384,36 @@ body.font-sans-system {
 .status-pending {
   background: var(--color-status-pending-bg);
   color: var(--color-status-pending-text);
+}
+
+.order-status-draft {
+  background: var(--color-status-expired-bg);
+  color: var(--color-status-expired-text);
+}
+
+.order-status-pending,
+.order-status-pending_approval,
+.order-status-awaiting_countersign {
+  background: var(--color-status-pending-bg);
+  color: var(--color-status-pending-text);
+}
+
+.order-status-approved,
+.order-status-escrowed,
+.order-status-fulfilled,
+.order-status-settled,
+.order-status-completed {
+  background: var(--color-status-active-bg);
+  color: var(--color-status-active-text);
+}
+
+.order-status-rejected,
+.order-status-failed,
+.order-status-disputed,
+.order-status-cancelled,
+.order-status-canceled {
+  background: var(--color-status-revoked-bg);
+  color: var(--color-status-revoked-text);
 }
 
 .approval-age-badge {

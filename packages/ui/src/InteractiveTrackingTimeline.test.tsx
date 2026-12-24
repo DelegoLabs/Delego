@@ -294,4 +294,20 @@ describe("InteractiveTrackingTimeline", () => {
     const details = screen.getByRole("region", { name: "Picked up details" });
     expect(within(details).getByText("not-a-date")).toBeInTheDocument();
   });
+
+  it("styles progress, milestones, and detail panels with theme tokens", async () => {
+    const user = userEvent.setup();
+    render(<InteractiveTrackingTimeline checkpoints={checkpoints} />);
+
+    const button = milestoneButton("Picked up");
+    const title = button.querySelector("span") as HTMLElement;
+    expect(title.style.color).toContain("--color-success-text");
+
+    await user.click(button);
+
+    const details = screen.getByRole("region", { name: "Picked up details" });
+    expect(details.style.border).toContain("--color-border-subtle");
+    expect(details.style.background).toContain("--color-bg-primary");
+    expect(details.style.color).toContain("--color-text-secondary");
+  });
 });

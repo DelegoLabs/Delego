@@ -58,5 +58,18 @@ describe("Stepper", () => {
     const completed = screen.getByRole("button", { name: "Choose agent" });
     expect(completed.textContent).toContain("✓");
   });
+
+  it("styles step states with theme-aware CSS custom properties", () => {
+    render(<Stepper steps={steps} currentIndex={1} />);
+
+    const completed = screen.getByRole("button", { name: "Choose agent" });
+    const current = screen.getByRole("button", { name: "Scope" });
+    const upcoming = screen.getByRole("button", { name: "Limits" });
+
+    expect(completed.style.background).toContain("--color-accent-bg");
+    expect(current.style.border).toContain("--color-accent");
+    expect(upcoming.style.border).toContain("--color-border-subtle");
+    expect(upcoming.style.background).toContain("--color-bg-card");
+  });
 });
 

@@ -79,4 +79,13 @@ describe("PromptChipsBar", () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("option", { name: "Reorder coffee" })).toHaveFocus();
   });
+
+  it("styles chips with theme-aware CSS custom properties", () => {
+    render(<PromptChipsBar chips={chips} onSelect={vi.fn()} />);
+
+    const chip = screen.getByRole("option", { name: "Reorder coffee" });
+    expect(chip.style.border).toContain("--color-border");
+    expect(chip.style.background).toContain("--color-bg-card");
+    expect(chip.style.color).toContain("--color-text-primary");
+  });
 });
