@@ -74,6 +74,7 @@ describe("useApprovalNotifications", () => {
 
     expect(result.current.notifications).toHaveLength(1);
     expect(result.current.notifications[0].id).toBe("approval-b");
+    expect(result.current.notifications[0].category).toBe("approvals");
     expect(notifyMock).toHaveBeenCalledTimes(1);
   });
 

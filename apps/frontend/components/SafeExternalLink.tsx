@@ -13,11 +13,12 @@
  *   referring URL.
  */
 
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 export interface SafeExternalLinkProps {
   href: string;
-  label: string;
+  label?: string;
+  children?: ReactNode;
   validateProtocol?: boolean;
 }
 
@@ -91,9 +92,11 @@ export function ExternalLinkIcon(props: SVGProps<SVGSVGElement>) {
 export function SafeExternalLink({
   href,
   label,
+  children,
   validateProtocol = true,
 }: SafeExternalLinkProps) {
   const safeHref = resolveSafeExternalHref(href, validateProtocol);
+  const content = children ?? label;
 
   if (!safeHref) {
     return (
@@ -108,7 +111,7 @@ export function SafeExternalLink({
           textDecoration: "line-through",
         }}
       >
-        {label}
+        {content}
       </span>
     );
   }
@@ -128,7 +131,7 @@ export function SafeExternalLink({
         textDecoration: "underline",
       }}
     >
-      {label}
+      {content}
       <ExternalLinkIcon />
       <span
         style={{

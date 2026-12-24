@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, beforeEach, vi, afterEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { AgentUserPreferencesList } from "./AgentUserPreferencesList";
 import * as userPreferencesApi from "../../lib/userPreferences";
 

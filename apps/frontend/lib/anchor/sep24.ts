@@ -22,10 +22,30 @@ export const SUPPORTED_ANCHORS: Record<string, AnchorConfig> = {
     transferServerUrl: "https://anchor.ngn.example.com/sep24",
     supportedAssets: ["NGN"],
   },
+  USDC: {
+    domain: "anchor.usdc.example.com",
+    transferServerUrl: "https://anchor.usdc.example.com/sep24",
+    supportedAssets: ["USDC"],
+  },
+  EURC: {
+    domain: "anchor.eurc.example.com",
+    transferServerUrl: "https://anchor.eurc.example.com/sep24",
+    supportedAssets: ["EURC"],
+  },
 };
 
+/** Asset codes that have a configured SEP-0024 anchor and can be transacted. */
+export function isSep24SupportedAsset(assetCode: string): boolean {
+  return Object.prototype.hasOwnProperty.call(SUPPORTED_ANCHORS, assetCode);
+}
+
+/** Supported anchor asset codes, e.g. `["USD", "EUR", "NGN", "USDC", "EURC"]`. */
+export function getSep24SupportedAssets(): string[] {
+  return Object.keys(SUPPORTED_ANCHORS);
+}
+
 export interface InitiateSep24Params {
-  assetCode: "USD" | "EUR" | "NGN";
+  assetCode: keyof typeof SUPPORTED_ANCHORS;
   action: "deposit" | "withdraw";
   account: string;
   amount?: string;

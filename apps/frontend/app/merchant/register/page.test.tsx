@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import enMessages from "../../../messages/en.json";
+import deMessages from "../../../messages/de.json";
 import MerchantRegisterPage from "./page";
 
 const mockUseWallet = vi.fn();
@@ -37,6 +40,20 @@ vi.mock("@delegolabs/ui", () => ({
       ))}
     </nav>
   ),
+  Button: ({
+    children,
+    variant: _variant,
+    loading: _loading,
+    type,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: string;
+    loading?: boolean;
+  }) => (
+    <button type={type ?? "button"} {...props}>
+      {children}
+    </button>
+  ),
 }));
 
 const mockValidateStorePayoutAddress = vi.fn();
@@ -55,6 +72,18 @@ vi.mock("../../../lib/merchantRegistration", async () => {
 });
 
 const VALID_ADDRESS = "GDVEU3DD4KOFECV66VIHWEZOYX4ZKR3WV27L464SIIPOU2IUI3JCZA57";
+const DRAFT_STORAGE_KEY = "delego_merchant_onboarding";
+
+function renderPage(locale: "en" | "de" = "en") {
+  return render(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === "de" ? deMessages : enMessages}
+    >
+      <MerchantRegisterPage />
+    </NextIntlClientProvider>
+  );
+}
 
 function fillStoreInfo() {
   fireEvent.change(screen.getByLabelText("Store name"), { target: { value: "Acme Mugs" } });
@@ -70,6 +99,7 @@ function enterPayoutAddress() {
 
 describe("MerchantRegisterPage catalog import step (#791)", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     mockUseWallet.mockReturnValue({ address: null, isConnected: false, connect: vi.fn() });
     mockUseNetwork.mockReturnValue({
       network: { id: "testnet", label: "Testnet", networkPassphrase: "Test", sorobanRpcUrl: "https://rpc.test" },
@@ -81,7 +111,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
 
   it("validates the payout address before advancing to wallet verification", async () => {
     mockValidateStorePayoutAddress.mockResolvedValue({ valid: true });
-    render(<MerchantRegisterPage />);
+    renderPage();
 
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -102,7 +132,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
       valid: false,
       error: "This address isn't funded on Testnet yet. Fund the account, then try again.",
     });
-    render(<MerchantRegisterPage />);
+    renderPage();
 
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -115,7 +145,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
 
   it("parses a valid CSV and shows the ready-to-import count", async () => {
     mockValidateStorePayoutAddress.mockResolvedValue({ valid: true });
-    render(<MerchantRegisterPage />);
+    renderPage();
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText(/Optionally import your product catalog/);
@@ -131,7 +161,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
 
   it("shows per-row errors for a partially invalid CSV without blocking valid rows", async () => {
     mockValidateStorePayoutAddress.mockResolvedValue({ valid: true });
-    render(<MerchantRegisterPage />);
+    renderPage();
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText(/Optionally import your product catalog/);
@@ -151,7 +181,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
 
   it("Skip for now proceeds without a catalog", async () => {
     mockValidateStorePayoutAddress.mockResolvedValue({ valid: true });
-    render(<MerchantRegisterPage />);
+    renderPage();
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText(/Optionally import your product catalog/);
@@ -171,7 +201,7 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
       signMessage: vi.fn().mockResolvedValue({ signerAddress: VALID_ADDRESS, signedMessage: "sig" }),
     }));
 
-    render(<MerchantRegisterPage />);
+    renderPage();
     fillStoreInfo();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText(/Optionally import your product catalog/);
@@ -196,5 +226,78 @@ describe("MerchantRegisterPage catalog import step (#791)", () => {
       ]);
     });
     expect(await screen.findByText(/Imported 1 product to your catalog\./)).toBeInTheDocument();
+  });
+
+  it("auto-saves the draft locally and shows the saved indicator", async () => {
+    renderPage();
+    fillStoreInfo();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Draft saved locally");
+    await waitFor(() => {
+      const stored = JSON.parse(window.localStorage.getItem(DRAFT_STORAGE_KEY)!);
+      expect(stored.storeName).toBe("Acme Mugs");
+      expect(stored.contactEmail).toBe("a@example.com");
+      expect(stored.description).toBe("We sell mugs.");
+    });
+  });
+
+  it("restores a persisted draft on mount", () => {
+    window.localStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        storeName: "Restored Store",
+        storeSlug: "",
+        description: "Saved earlier",
+        contactEmail: "saved@example.com",
+        payoutAddress: "",
+        domainName: "",
+        isDomainVerified: false,
+        acceptedCurrencies: ["XLM"],
+      })
+    );
+
+    renderPage();
+
+    expect(screen.getByLabelText("Store name")).toHaveValue("Restored Store");
+    expect(screen.getByLabelText("Contact email")).toHaveValue("saved@example.com");
+    expect(screen.getByRole("status")).toHaveTextContent("Draft saved locally");
+  });
+
+  it("clears the persisted draft and resets form state after confirmation", async () => {
+    renderPage();
+    fillStoreInfo();
+    expect(await screen.findByRole("status")).toHaveTextContent("Draft saved locally");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset form" }));
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Reset your registration form?");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear draft" }));
+
+    expect(screen.getByLabelText("Store name")).toHaveValue("");
+    expect(screen.getByLabelText("Contact email")).toHaveValue("");
+    expect(screen.getByLabelText("Description")).toHaveValue("");
+    expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByText("Draft saved locally")).not.toBeInTheDocument();
+  });
+
+  it("keeps the draft when reset confirmation is cancelled", async () => {
+    renderPage();
+    fillStoreInfo();
+    expect(await screen.findByRole("status")).toHaveTextContent("Draft saved locally");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset form" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Store name")).toHaveValue("Acme Mugs");
+    expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("renders the draft controls in the selected locale", async () => {
+    renderPage("de");
+    fillStoreInfo();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Entwurf lokal gespeichert");
+    expect(screen.getByRole("button", { name: "Formular zurücksetzen" })).toBeInTheDocument();
   });
 });

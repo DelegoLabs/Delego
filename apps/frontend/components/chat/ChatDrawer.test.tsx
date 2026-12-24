@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChatDrawer, parseInChatTrackingSnippet, type ChatDrawerProps, type ChatMessage } from "./ChatDrawer";
 
@@ -298,5 +298,119 @@ describe("ChatDrawer — composer", () => {
 
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(onSendMessage).not.toHaveBeenCalled();
+  });
+});
+
+// ── Export & clear chat ───────────────────────────────────────────────────────
+
+describe("ChatDrawer — export and clear chat", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("exports the current transcript from the header toolbar", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:chat-export");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL,
+      revokeObjectURL,
+    });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    renderDrawer({
+      messages: [
+        makeMessage({ id: "u1", role: "user", content: "Find a laptop" }),
+        makeMessage({ id: "a1", role: "assistant", content: "Here are options" }),
+      ],
+    });
+
+    await user.click(screen.getByTestId("chat-export-button"));
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob: Blob = createObjectURL.mock.calls[0][0];
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toContain("text/markdown");
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:chat-export");
+    vi.unstubAllGlobals();
+  });
+
+  it("exports a PDF when selected from the format menu", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:chat-pdf");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    renderDrawer({ messages: [makeMessage()] });
+
+    await user.click(screen.getByTestId("chat-export-format-toggle"));
+    expect(screen.getByRole("menu", { name: "Export format" })).toBeInTheDocument();
+    await user.click(screen.getByTestId("chat-export-pdf"));
+
+    const blob: Blob = createObjectURL.mock.calls[0][0];
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toContain("application/pdf");
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows an accessible confirmation popover before clearing", async () => {
+    const user = userEvent.setup();
+    const onClearChat = vi.fn();
+    renderDrawer({ onClearChat });
+
+    const trigger = screen.getByTestId("chat-clear-button");
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("chat-clear-confirm")).not.toBeInTheDocument();
+
+    await user.click(trigger);
+
+    const popover = screen.getByTestId("chat-clear-confirm");
+    expect(popover).toHaveAttribute("role", "dialog");
+    expect(popover).toHaveAccessibleName("Clear chat?");
+    expect(popover).toHaveAccessibleDescription(/removes all messages/i);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(screen.getByTestId("chat-clear-cancel")).toHaveFocus()
+    );
+    expect(onClearChat).not.toHaveBeenCalled();
+  });
+
+  it("clears the chat only after confirmation", async () => {
+    const user = userEvent.setup();
+    const onClearChat = vi.fn();
+    renderDrawer({ onClearChat });
+
+    await user.click(screen.getByTestId("chat-clear-button"));
+    await user.click(screen.getByTestId("chat-clear-confirm-button"));
+
+    expect(onClearChat).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("chat-clear-confirm")).not.toBeInTheDocument();
+  });
+
+  it("cancels or dismisses with Escape without clearing or closing the drawer", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderDrawer({ onClearChat: vi.fn() });
+
+    await user.click(screen.getByTestId("chat-clear-button"));
+    await user.click(screen.getByTestId("chat-clear-cancel"));
+    expect(screen.queryByTestId("chat-clear-confirm")).not.toBeInTheDocument();
+    expect(screen.getByTestId("chat-clear-button")).toHaveFocus();
+
+    await user.click(screen.getByTestId("chat-clear-button"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("chat-clear-confirm")).not.toBeInTheDocument();
+    expect(screen.getByTestId("chat-clear-button")).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

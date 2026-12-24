@@ -50,6 +50,7 @@ export function useApprovalNotifications({
       add({
         id: `approval-${order.id}`,
         type: "info",
+        category: "approvals",
         title: "New approval waiting",
         message: `Order ${order.id} — ${formatXlm(order.totalStroops)} XLM`,
         href,

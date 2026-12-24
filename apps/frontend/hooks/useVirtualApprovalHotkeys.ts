@@ -139,6 +139,10 @@ export function useVirtualApprovalHotkeys({
           return;
         }
         case "Enter": {
+          // Controls marked this way keep Enter for their own press.
+          if (e.target instanceof Element && e.target.closest("[data-keeps-enter]")) {
+            return;
+          }
           if (current !== null) {
             e.preventDefault();
             onOpenDrawer(current);

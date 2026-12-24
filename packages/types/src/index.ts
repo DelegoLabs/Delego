@@ -82,7 +82,7 @@ export interface UpdateDelegationInput {
     maxTotal?: string;
     allowedMerchants?: string[];
     allowedCategories?: string[];
-    expiresAt?: string;
+    expiresAt?: string | null;
   };
 }
 
@@ -371,4 +371,5 @@ export interface SavedShippingAddress {
   postalCode: string;
   country: string;
   isDefault: boolean;
+  isDefaultBilling?: boolean;
 }

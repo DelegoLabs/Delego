@@ -49,6 +49,7 @@ import {
 import { useVirtualApprovalHotkeys } from "../../hooks/useVirtualApprovalHotkeys";
 import { ApprovalCard } from "./ApprovalCard";
 import { HotkeyCheatSheet } from "./HotkeyCheatSheet";
+import { HotkeyHintBar } from "./HotkeyHintBar";
 import { UndoSnackbar } from "./UndoSnackbar";
 
 // ─── Container height ─────────────────────────────────────────────────────────
@@ -159,6 +160,8 @@ export function VirtualApprovalList({
 
   return (
     <>
+      <HotkeyHintBar onShowAll={() => setShowCheatSheet(true)} />
+
       {/* ── Sticky select-all bar — lives OUTSIDE the scroll container ── */}
       <div
         role="toolbar"

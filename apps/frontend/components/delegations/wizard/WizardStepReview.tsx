@@ -1,9 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Amount } from "@delegolabs/ui";
 import { useCurrency } from "../../../hooks/useCurrency";
 import type { DelegationWizardDraft } from "../../../lib/delegationWizard";
+import { formatDate } from "../../../lib/intl";
 import {
   buildYieldEscrowOption,
   parseStroopsAmount,
@@ -14,9 +15,9 @@ export interface WizardStepReviewProps {
   draft: DelegationWizardDraft;
 }
 
-function formatExpiry(expiresAt: string): string {
+function formatExpiry(expiresAt: string, locale: string): string {
   if (!expiresAt) return "";
-  return new Date(expiresAt).toLocaleDateString(undefined, {
+  return formatDate(new Date(expiresAt), locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -25,6 +26,7 @@ function formatExpiry(expiresAt: string): string {
 
 /** Step 4 — plain-language summary of what's about to be created (#523). */
 export function WizardStepReview({ draft }: WizardStepReviewProps) {
+  const locale = useLocale();
   const t = useTranslations("delegations.wizard.steps.review");
   const { currencyId, rate } = useCurrency();
   const yieldOption = buildYieldEscrowOption(
@@ -42,7 +44,7 @@ export function WizardStepReview({ draft }: WizardStepReviewProps) {
     maxTotal: `${draft.maxTotal ? Number(draft.maxTotal) / 10_000_000 : 0} XLM`,
     merchantScope,
     expiry: draft.expiresAt
-      ? formatExpiry(draft.expiresAt)
+      ? formatExpiry(draft.expiresAt, locale)
       : t("summaryNoExpiry"),
   });
 
@@ -102,7 +104,9 @@ export function WizardStepReview({ draft }: WizardStepReviewProps) {
         </div>
         <div className="wallet-detail-row">
           <dt>Expires</dt>
-          <dd>{draft.expiresAt ? formatExpiry(draft.expiresAt) : "Never"}</dd>
+          <dd>
+            {draft.expiresAt ? formatExpiry(draft.expiresAt, locale) : "Never"}
+          </dd>
         </div>
         <div className="wallet-detail-row">
           <dt>Blend yield</dt>

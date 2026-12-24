@@ -28,7 +28,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -106,6 +105,7 @@ export function useVirtualApprovalList({
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: () => APPROVAL_ROW_HEIGHT_PX,
     overscan: APPROVAL_OVERSCAN,
+    initialRect: { width: 0, height: containerHeightPx },
   });
 
   // ── Logical focus (id-keyed, not DOM-keyed) ────────────────────────────────

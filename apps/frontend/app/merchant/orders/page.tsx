@@ -7,12 +7,20 @@ import { useMerchantEscrowOrders } from "../../../hooks/useMerchantEscrowOrders"
 import { useNow } from "../../../hooks/useNow";
 import { ExpiryCountdown } from "../../../components/delegations/ExpiryCountdown";
 import { ShipmentUploadModal } from "../../../components/orders/ShipmentUploadModal";
+import { MerchantPackingSlipModal } from "../../../components/orders/MerchantPackingSlipModal";
 import { BulkFulfillActionBar } from "../../../components/orders/BulkFulfillActionBar";
 import { BulkFulfillModal } from "../../../components/orders/BulkFulfillModal";
 import { DeliveryEvidenceUploader } from "../../../components/escrows/DeliveryEvidenceUploader";
 import { VirtualTable } from "../../../components/orders/VirtualTable";
 import { ReturnLabelModal } from "../../../components/ReturnLabelModal";
 import { deadlineUrgency, type MerchantEscrowOrder } from "../../../lib/merchantEscrowOrders";
+import { MerchantPackingSlipModal } from "../../../components/orders/MerchantPackingSlipModal";
+import {
+  isFulfillable,
+  runBulkFulfillment,
+  withOptimisticShipments,
+  type BulkFulfillmentItem,
+} from "../../../lib/bulkFulfillment";
 import { exportMerchantOrdersCsv } from "../../../lib/merchantOrdersCsv";
 
 type Tab = "toShip" | "shipped" | "settled";
@@ -46,6 +54,14 @@ export default function MerchantOrdersPage() {
   const [activeTab, setActiveTab] = useState<Tab>("toShip");
   const [shipModalOrderId, setShipModalOrderId] = useState<string | null>(null);
   const [evidenceOrderId, setEvidenceOrderId] = useState<string | null>(null);
+  const [returnLabelOrder, setReturnLabelOrder] = useState<MerchantEscrowOrder | null>(null);
+  const [packingSlipOrder, setPackingSlipOrder] = useState<MerchantEscrowOrder | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [optimisticShipped, setOptimisticShipped] = useState<ReadonlySet<string>>(new Set());
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkResult | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const orders = useMemo(
@@ -67,6 +83,25 @@ export default function MerchantOrdersPage() {
     });
   }
 
+  async function refreshWithOptimistic(ids?: readonly string[]) {
+    try {
+      const refreshed = await refresh();
+      if (refreshed === false) {
+        setRefreshFailed(true);
+        return;
+      }
+      setRefreshFailed(false);
+      setOptimisticShipped((prev) => {
+        if (!ids) return new Set();
+        const clear = new Set(ids);
+        return new Set([...prev].filter((id) => !clear.has(id)));
+      });
+    } catch {
+      // Keep shipped orders optimistic until a later refresh succeeds.
+      setRefreshFailed(true);
+    }
+  }
+
   async function handleBulkSubmit(items: BulkFulfillmentItem[]) {
     const ids = items.map((item) => item.orderId);
     setBulkModalOpen(false);
@@ -83,8 +118,7 @@ export default function MerchantOrdersPage() {
     setBulkSubmitting(false);
 
     if (failedOrderIds.length < results.length) {
-      await refresh();
-      setOptimisticShipped((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+      await refreshWithOptimistic(ids);
     }
   }
 
@@ -94,6 +128,7 @@ export default function MerchantOrdersPage() {
         <h1 style={{ margin: 0 }}>Orders</h1>
         <button
           type="button"
+          className="focus-visible-ring"
           disabled={loading || visibleOrders.length === 0}
           onClick={() => {
             const exported = exportMerchantOrdersCsv(visibleOrders);
@@ -133,6 +168,7 @@ export default function MerchantOrdersPage() {
               key={tab.key}
               role="tab"
               type="button"
+              className="focus-visible-ring"
               aria-selected={activeTab === tab.key}
               onClick={() => {
                 setActiveTab(tab.key);
@@ -157,6 +193,27 @@ export default function MerchantOrdersPage() {
       {error && (
         <div role="alert" style={{ color: "#dc2626", fontSize: "0.8125rem" }}>
           {error}
+        </div>
+      )}
+
+      {refreshFailed && (
+        <div role="alert" style={{ color: "#dc2626", fontSize: "0.8125rem" }}>
+          Could not refresh orders.{" "}
+          <button
+            type="button"
+            onClick={() => void refreshWithOptimistic()}
+            style={{
+              padding: "0.25rem 0.5rem",
+              borderRadius: "0.375rem",
+              border: "1px solid currentColor",
+              background: "transparent",
+              color: "inherit",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -241,6 +298,7 @@ export default function MerchantOrdersPage() {
                   {order.status === "funded" && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setShipModalOrderId(order.orderId)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -259,6 +317,7 @@ export default function MerchantOrdersPage() {
                   {(order.status === "shipped" || order.status === "delivered") && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setEvidenceOrderId(order.orderId)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -277,6 +336,7 @@ export default function MerchantOrdersPage() {
                   {(order.status === "shipped" || order.status === "delivered") && (
                     <button
                       type="button"
+                      className="focus-visible-ring"
                       onClick={() => setReturnLabelOrder(order)}
                       style={{
                         padding: "0.375rem 0.75rem",
@@ -294,6 +354,7 @@ export default function MerchantOrdersPage() {
                   )}
                   <button
                     type="button"
+                    className="focus-visible-ring"
                     onClick={() => setPackingSlipOrder(order)}
                     data-testid={`packing-slip-btn-${order.orderId}`}
                     style={{
@@ -338,7 +399,7 @@ export default function MerchantOrdersPage() {
         open={shipModalOrderId != null}
         orderId={shipModalOrderId ?? ""}
         onClose={() => setShipModalOrderId(null)}
-        onSubmitted={refresh}
+        onSubmitted={() => void refresh()}
       />
 
       <MerchantPackingSlipModal
@@ -354,7 +415,7 @@ export default function MerchantOrdersPage() {
           onClose={() => setEvidenceOrderId(null)}
           onConfirmed={() => {
             setEvidenceOrderId(null);
-            refresh();
+            void refresh();
           }}
         />
       ) : null}

@@ -219,6 +219,114 @@ describe("CatalogFilterSidebar", () => {
     );
     expect(screen.getByRole("complementary", { name: /filter products/i })).toBeInTheDocument();
   });
+
+  it("renders a visual price range slider when price bounds are provided", () => {
+    render(
+      <CatalogFilterSidebar
+        filters={defaultFilters()}
+        categories={[]}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        priceBounds={{ min: 1000000, max: 20000000 }}
+      />
+    );
+
+    expect(screen.getByLabelText("Min price slider")).toHaveValue("1000000");
+    expect(screen.getByLabelText("Max price slider")).toHaveValue("20000000");
+  });
+
+  it("does not render the price slider when bounds are absent or equal", () => {
+    const { rerender } = render(
+      <CatalogFilterSidebar
+        filters={defaultFilters()}
+        categories={[]}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+      />
+    );
+    expect(screen.queryByLabelText("Min price slider")).toBeNull();
+
+    rerender(
+      <CatalogFilterSidebar
+        filters={defaultFilters()}
+        categories={[]}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        priceBounds={{ min: 1000, max: 1000 }}
+      />
+    );
+    expect(screen.queryByLabelText("Min price slider")).toBeNull();
+  });
+
+  it("syncs the price slider with onChange and clamps to the opposite bound", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <CatalogFilterSidebar
+        filters={defaultFilters()}
+        categories={[]}
+        onChange={onChange}
+        onReset={vi.fn()}
+        priceBounds={{ min: 1000000, max: 20000000 }}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Min price slider"), {
+      target: { value: "5000000" },
+    });
+    expect(onChange).toHaveBeenCalledWith({ minPrice: 5000000 });
+
+    rerender(
+      <CatalogFilterSidebar
+        filters={{ ...defaultFilters(), minPrice: 5000000 }}
+        categories={[]}
+        onChange={onChange}
+        onReset={vi.fn()}
+        priceBounds={{ min: 1000000, max: 20000000 }}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("Max price slider"), {
+      target: { value: "3000000" },
+    });
+    expect(onChange).toHaveBeenCalledWith({ maxPrice: 5000000 });
+  });
+
+  it("clears a price bound when its slider reaches the catalog bound", () => {
+    const onChange = vi.fn();
+    render(
+      <CatalogFilterSidebar
+        filters={{ ...defaultFilters(), minPrice: 5000000, maxPrice: 15000000 }}
+        categories={[]}
+        onChange={onChange}
+        onReset={vi.fn()}
+        priceBounds={{ min: 1000000, max: 20000000 }}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Min price slider"), {
+      target: { value: "1000000" },
+    });
+    expect(onChange).toHaveBeenCalledWith({ minPrice: undefined });
+
+    fireEvent.change(screen.getByLabelText("Max price slider"), {
+      target: { value: "20000000" },
+    });
+    expect(onChange).toHaveBeenCalledWith({ maxPrice: undefined });
+  });
+
+  it("hides the rating section when showRating is false", () => {
+    render(
+      <CatalogFilterSidebar
+        filters={defaultFilters()}
+        categories={[]}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        showRating={false}
+      />
+    );
+
+    expect(screen.queryByLabelText(/minimum rating/i)).toBeNull();
+    expect(screen.getByLabelText(/in stock only/i)).toBeInTheDocument();
+  });
 });
 
 // ---------------------------------------------------------------------------

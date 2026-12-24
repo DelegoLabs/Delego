@@ -125,7 +125,7 @@ describe("OnboardingPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        level: 2,
+        level: 1,
         name: deMessages.onboarding.steps.welcome.title,
       })
     ).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("OnboardingPage", () => {
     );
     expect(
       screen.getByRole("heading", {
-        level: 2,
+        level: 1,
         name: deMessages.onboarding.steps.wallet.title,
       })
     ).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe("OnboardingPage", () => {
     );
     expect(
       screen.getByRole("heading", {
-        level: 2,
+        level: 1,
         name: deMessages.onboarding.steps.limits.title,
       })
     ).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe("OnboardingPage", () => {
     );
     expect(
       screen.getByRole("heading", {
-        level: 2,
+        level: 1,
         name: deMessages.onboarding.steps.complete.title,
       })
     ).toBeInTheDocument();

@@ -7,7 +7,7 @@ export interface UseMerchantEscrowOrdersResult {
   orders: MerchantEscrowOrder[];
   loading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
 }
 
 export function useMerchantEscrowOrders(): UseMerchantEscrowOrdersResult {
@@ -21,8 +21,10 @@ export function useMerchantEscrowOrders(): UseMerchantEscrowOrdersResult {
     try {
       const result = await fetchMerchantEscrowOrders();
       setOrders(result);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load orders.");
+      return false;
     } finally {
       setLoading(false);
     }

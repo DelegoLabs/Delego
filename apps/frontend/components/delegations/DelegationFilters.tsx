@@ -38,7 +38,7 @@ export function DelegationFilters({
       <div className="order-filters-row">
         <input
           type="search"
-          className="order-search"
+          className="order-search focus-visible-ring"
           placeholder="Search by agent, wallet ID, or label"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -51,17 +51,17 @@ export function DelegationFilters({
         <div className="order-status-chips">
           {ALL_STATUSES.map((status) => {
             const active = selectedStatuses.includes(status);
-            return (
-              <button
-                key={status}
-                type="button"
-                className={`order-chip${active ? " order-chip--active" : ""}`}
-                aria-pressed={active}
-                onClick={() => onToggleStatus(status)}
-              >
-                {status}
-              </button>
-            );
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  className={`order-chip focus-visible-ring${active ? " order-chip--active" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => onToggleStatus(status)}
+                >
+                  {status}
+                </button>
+              );
           })}
         </div>
       </fieldset>
@@ -74,7 +74,7 @@ export function DelegationFilters({
           <div className="flex flex-wrap gap-1.5 pt-1">
             <button
               type="button"
-              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border transition ${
+              className={`focus-visible-ring px-2.5 py-0.5 rounded-full text-xs font-semibold border transition ${
                 !selectedLabel
                   ? "bg-indigo-600 text-white border-indigo-600"
                   : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300"
@@ -90,7 +90,7 @@ export function DelegationFilters({
                   key={label}
                   type="button"
                   onClick={() => onSelectLabel(active ? undefined : label)}
-                  className={`transition ${active ? "ring-2 ring-indigo-500" : ""}`}
+                  className={`focus-visible-ring transition ${active ? "ring-2 ring-indigo-500" : ""}`}
                 >
                   <DelegationTagBadge label={label} colorTag={colorTag} />
                 </button>

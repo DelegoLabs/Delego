@@ -7,8 +7,8 @@
  *  3. The escalation deep-link carries category + message forward.
  *  4. The chip passes the contrast heuristic (data-issue-status present).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ReportProblemCTA } from "./ReportProblemCTA";
 import {
   ISSUE_STATUSES,
