@@ -300,18 +300,26 @@ export default function WalletPage() {
           ariaLabel="Balance History and Assets"
         >
           <div className="wallet-balance-card">
-            {balanceState.status === "loading" ? (
+            {balanceState.status === "loading" &&
+            balanceState.balances.length === 0 ? (
               <div className="skeleton-form">
                 <div className="skeleton-title" style={{ width: "40%" }} />
                 <div className="skeleton-input" style={{ height: "120px" }} />
                 <div className="skeleton-text" />
               </div>
-            ) : balanceState.status === "error" ? (
+            ) : balanceState.status === "error" &&
+              balanceState.balances.length === 0 ? (
               <p className="settings-status error" role="alert">
                 Could not load account balance and history from Horizon.
               </p>
             ) : (
               <>
+                {balanceState.status === "error" && (
+                  <p className="settings-status error" role="alert">
+                    Could not refresh the balance from Horizon. Showing the last
+                    loaded balances.
+                  </p>
+                )}
                 <BalanceSparkline series={balanceState.series} />
 
                 {balanceState.balances.length > 0 ? (
@@ -323,6 +331,8 @@ export default function WalletPage() {
                       balances={balanceState.balances}
                       horizonUrl={activeNetwork.horizonUrl}
                       isLiveNetwork={activeNetwork.isLive}
+                      account={address}
+                      onRefreshBalance={refetchBalance}
                     />
                   </div>
                 ) : null}
