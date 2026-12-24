@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { OrderStatus } from "@delegolabs/types";
 import { Button } from "@delegolabs/ui";
 import { orderStatusLabel } from "../../lib/orders";
@@ -40,18 +41,79 @@ export function OrderFilters({
 }: OrderFiltersProps) {
   const sortValue = `${sortField}:${sortDirection}`;
   const hasActiveFilters = search.trim() !== "" || selectedStatuses.length > 0;
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Handle "/" keyboard shortcut to focus search
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Don't trigger if already focused in an input or if typing in another element
+      if (
+        event.key === "/" &&
+        document.activeElement !== searchInputRef.current &&
+        !(document.activeElement instanceof HTMLInputElement) &&
+        !(document.activeElement instanceof HTMLTextAreaElement)
+      ) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const handleClearSearch = () => {
+    onSearchChange("");
+    searchInputRef.current?.focus();
+  };
 
   return (
     <div className="order-filters">
       <div className="order-filters-row">
-        <input
-          type="search"
-          className="order-search focus-visible-ring"
-          placeholder="Search by order, merchant, or delegation ID"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          aria-label="Search orders"
-        />
+        <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
+          <input
+            ref={searchInputRef}
+            type="search"
+            className="order-search focus-visible-ring"
+            placeholder="Search by order, merchant, or delegation ID"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label="Search orders"
+          />
+          {search.trim() !== "" && (
+            <button
+              type="button"
+              className="order-search-clear"
+              onClick={handleClearSearch}
+              aria-label="Clear search"
+              title="Clear search (Ctrl+A, Delete)"
+              style={{
+                position: "absolute",
+                right: "0.5rem",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "0.25rem 0.5rem",
+                fontSize: "1.25rem",
+                color: "var(--color-text-secondary, #6b7280)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                lineHeight: 1,
+                borderRadius: "0.25rem",
+                transition: "color 0.2s ease",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.color = "var(--color-text-main, #111827)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.color = "var(--color-text-secondary, #6b7280)";
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
         <label className="order-sort">
           <span className="order-sort-label">Sort</span>
           <select

@@ -40,10 +40,17 @@
     "analytics": "Analytics",
     "wallet": "Wallet",
     "settings": "Settings",
+    "merchantDashboard": "Merchant Dashboard",
+    "merchantCatalog": "Catalog",
+    "merchantOrders": "Orders",
+    "merchantInventory": "Inventory",
+    "merchantPayouts": "Payouts",
+    "merchantSettings": "Settings",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
     "primaryNavigation": "Primary navigation",
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "merchantSection": "Store & Merchant"
   },
   "footer": {
     "copyright": "© {year} Delego",
@@ -686,6 +693,66 @@
         "done": "Done",
         "cancel": "Cancel"
       }
+    }
+  },
+  "merchant": {
+    "dashboard": {
+      "title": "Merchant Dashboard",
+      "description": "Overview of catalog inventory, orders, and settlements.",
+      "manualCatalog": "Manage Catalog",
+      "viewOrders": "View Orders",
+      "payoutsLink": "Payouts",
+      "metrics": {
+        "products": "Catalog Products",
+        "productsHealthy": "All stock levels healthy",
+        "activeOrders": "Active Escrow Orders",
+        "activeOrdersDetail": "Awaiting fulfillment or delivery confirmation.",
+        "earnings": "Settled Net Earnings",
+        "earningsDetail": "Net of platform fees across settled payouts."
+      }
+    },
+    "catalog": {
+      "title": "Catalog",
+      "filterButton": "Filters",
+      "emptyFiltered": "No products match the current filters.",
+      "emptyState": "No products yet.",
+      "selectAll": "Select all on this page",
+      "bulkUpdate": "Bulk Update Stock / Price ({count})",
+      "bulkUpdateDisabled": "Bulk Update Stock / Price (0)",
+      "paginationPrevious": "Previous",
+      "paginationNext": "Next",
+      "paginationLabel": "Page {page} of {total}",
+      "sku": "SKU",
+      "stock": "Stock",
+      "rating": "Rating",
+      "listed": "Listed",
+      "unlisted": "Unlisted",
+      "importCsv": "Import CSV"
+    },
+    "inventory": {
+      "title": "Inventory",
+      "description": "Manage stock levels and product availability."
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "View and fulfill escrow orders.",
+      "emptyState": "No orders yet.",
+      "fulfillSelected": "Fulfill Selected"
+    },
+    "payouts": {
+      "title": "Payouts",
+      "description": "Track settlements and earnings.",
+      "emptyState": "No payouts yet.",
+      "netEarnings": "Net Earnings"
+    },
+    "settings": {
+      "title": "Merchant Settings",
+      "description": "Manage your merchant profile and preferences."
+    },
+    "alerts": {
+      "lowStock": "item {count, plural, one {# item low/out of stock} other {# items low/out of stock}}",
+      "lowStockWarning": "{count} item{count, plural, one { is} other {s are}} low or out of stock.",
+      "quickRestock": "Quick restock"
     }
   }
 }
