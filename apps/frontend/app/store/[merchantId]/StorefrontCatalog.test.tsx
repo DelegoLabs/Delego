@@ -15,6 +15,16 @@ const cartMocks = vi.hoisted(() => ({
   openDrawer: vi.fn(),
 }));
 
+const navigationMocks = vi.hoisted(() => ({
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/store/merchant",
+  useSearchParams: () => navigationMocks.searchParams,
+}));
+
 vi.mock("../../../hooks/useCart", () => ({
   useCart: () => ({
     addItem: cartMocks.addItem,

@@ -12,11 +12,18 @@ import {
 // Sidebar / drawer shared controls
 // ---------------------------------------------------------------------------
 
+export interface CatalogPriceBounds {
+  min: number;
+  max: number;
+}
+
 interface FilterControlsProps {
   filters: CatalogFilterState;
   categories: string[];
   onChange: (patch: Partial<CatalogFilterState>) => void;
   onReset: () => void;
+  priceBounds?: CatalogPriceBounds;
+  showRating?: boolean;
 }
 
 function FilterControls({
@@ -24,8 +31,25 @@ function FilterControls({
   categories,
   onChange,
   onReset,
+  priceBounds,
+  showRating = true,
 }: FilterControlsProps) {
   const active = hasActiveFilters(filters);
+  const sliderMin = priceBounds?.min ?? 0;
+  const sliderMax = priceBounds?.max ?? 0;
+  const sliderStep = Math.max(1, Math.ceil((sliderMax - sliderMin) / 100));
+  const effectiveMin = filters.minPrice ?? sliderMin;
+  const effectiveMax = filters.maxPrice ?? sliderMax;
+  const renderedMin = Math.min(
+    Math.max(effectiveMin, sliderMin),
+    sliderMax
+  );
+  const renderedMax = Math.min(
+    Math.max(effectiveMax, sliderMin),
+    sliderMax
+  );
+  const sliderValueMin = Math.min(renderedMin, renderedMax);
+  const sliderValueMax = Math.max(renderedMin, renderedMax);
 
   const toggleCategory = (cat: string) => {
     const next = filters.categories.includes(cat)
@@ -42,6 +66,20 @@ function FilterControls({
   const handleMaxPrice = (raw: string) => {
     const n = raw === "" ? undefined : Number(raw);
     onChange({ maxPrice: n !== undefined && Number.isFinite(n) && n >= 0 ? n : undefined });
+  };
+
+  const handleMinSlider = (raw: string) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    const clamped = Math.min(Math.max(n, sliderMin), renderedMax);
+    onChange({ minPrice: clamped <= sliderMin ? undefined : clamped });
+  };
+
+  const handleMaxSlider = (raw: string) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    const clamped = Math.max(Math.min(n, sliderMax), renderedMin);
+    onChange({ maxPrice: clamped >= sliderMax ? undefined : clamped });
   };
 
   const handleMinRating = (raw: string) => {
@@ -96,35 +134,81 @@ function FilterControls({
             aria-label="Maximum price in stroops"
           />
         </div>
+        {priceBounds && priceBounds.max > priceBounds.min && (
+          <div className="catalog-filter-price-slider">
+            <div className="catalog-filter-price-slider-track" aria-hidden="true">
+              <div
+                className="catalog-filter-price-slider-fill"
+                style={{
+                  left: `${
+                    ((sliderValueMin - sliderMin) / (sliderMax - sliderMin)) *
+                    100
+                  }%`,
+                  right: `${
+                    100 -
+                    ((sliderValueMax - sliderMin) / (sliderMax - sliderMin)) *
+                      100
+                  }%`,
+                }}
+              />
+            </div>
+            <input
+              type="range"
+              className="catalog-filter-price-slider-input catalog-filter-price-slider-min"
+              min={sliderMin}
+              max={sliderMax}
+              step={sliderStep}
+              value={sliderValueMin}
+              onChange={(e) => handleMinSlider(e.target.value)}
+              aria-label="Min price slider"
+            />
+            <input
+              type="range"
+              className="catalog-filter-price-slider-input catalog-filter-price-slider-max"
+              min={sliderMin}
+              max={sliderMax}
+              step={sliderStep}
+              value={sliderValueMax}
+              onChange={(e) => handleMaxSlider(e.target.value)}
+              aria-label="Max price slider"
+            />
+            <div className="catalog-filter-price-slider-values" aria-hidden="true">
+              <span>{sliderValueMin}</span>
+              <span>{sliderValueMax}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Minimum rating */}
-      <div className="catalog-filter-section">
-        <p className="catalog-filter-section-title">Minimum rating</p>
-        <div className="catalog-filter-rating-row">
-          <label htmlFor="catalog-min-rating" className="catalog-filter-checkbox">
-            <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-              {filters.minRating !== undefined
-                ? `${filters.minRating}★ and above`
-                : "Any rating"}
-            </span>
-          </label>
-          <select
-            id="catalog-min-rating"
-            className="catalog-filter-rating-select"
-            value={filters.minRating ?? ""}
-            onChange={(e) => handleMinRating(e.target.value)}
-            aria-label="Filter by minimum rating"
-          >
-            <option value="">Any rating</option>
-            <option value="1">1★ and above</option>
-            <option value="2">2★ and above</option>
-            <option value="3">3★ and above</option>
-            <option value="4">4★ and above</option>
-            <option value="5">5★ only</option>
-          </select>
+      {showRating && (
+        <div className="catalog-filter-section">
+          <p className="catalog-filter-section-title">Minimum rating</p>
+          <div className="catalog-filter-rating-row">
+            <label htmlFor="catalog-min-rating" className="catalog-filter-checkbox">
+              <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
+                {filters.minRating !== undefined
+                  ? `${filters.minRating}★ and above`
+                  : "Any rating"}
+              </span>
+            </label>
+            <select
+              id="catalog-min-rating"
+              className="catalog-filter-rating-select"
+              value={filters.minRating ?? ""}
+              onChange={(e) => handleMinRating(e.target.value)}
+              aria-label="Filter by minimum rating"
+            >
+              <option value="">Any rating</option>
+              <option value="1">1★ and above</option>
+              <option value="2">2★ and above</option>
+              <option value="3">3★ and above</option>
+              <option value="4">4★ and above</option>
+              <option value="5">5★ only</option>
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Stock Availability */}
       <div className="catalog-filter-section">
@@ -170,6 +254,8 @@ export interface CatalogFilterSidebarProps {
   categories: string[];
   onChange: (patch: Partial<CatalogFilterState>) => void;
   onReset: () => void;
+  priceBounds?: CatalogPriceBounds;
+  showRating?: boolean;
 }
 
 /**
@@ -182,6 +268,8 @@ export function CatalogFilterSidebar({
   categories,
   onChange,
   onReset,
+  priceBounds,
+  showRating,
 }: CatalogFilterSidebarProps) {
   return (
     <aside
@@ -193,6 +281,8 @@ export function CatalogFilterSidebar({
         categories={categories}
         onChange={onChange}
         onReset={onReset}
+        priceBounds={priceBounds}
+        showRating={showRating}
       />
     </aside>
   );
@@ -209,6 +299,8 @@ export interface MobileCatalogFilterDrawerProps {
   categories: string[];
   onChange: (patch: Partial<CatalogFilterState>) => void;
   onReset: () => void;
+  priceBounds?: CatalogPriceBounds;
+  showRating?: boolean;
 }
 
 /**
@@ -222,6 +314,8 @@ export function MobileCatalogFilterDrawer({
   categories,
   onChange,
   onReset,
+  priceBounds,
+  showRating,
 }: MobileCatalogFilterDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -281,6 +375,8 @@ export function MobileCatalogFilterDrawer({
           categories={categories}
           onChange={onChange}
           onReset={onReset}
+          priceBounds={priceBounds}
+          showRating={showRating}
         />
       </div>
     </>

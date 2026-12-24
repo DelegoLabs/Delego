@@ -11,6 +11,8 @@ export interface MerchantEscrowOrder {
   shippingAddress: string;
   fundedAt: string;
   deadline: string;
+  carrier?: string;
+  trackingNumber?: string;
   items?: { name: string; quantity: number; priceStroops?: string }[];
   giftOptions?: import("@delegolabs/types").GiftOptions;
   metadata?: {
