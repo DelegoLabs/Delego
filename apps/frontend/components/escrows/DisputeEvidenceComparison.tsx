@@ -3,10 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Card, Badge } from "@delegolabs/ui";
+import { Card, Badge, Button } from "@delegolabs/ui";
 import type { BadgeTone } from "@delegolabs/ui";
 import type { DisputeEvidenceBundle } from "../../types/dispute-evidence";
 import { apiFetch } from "../../lib/apiFetch";
+import { downloadBlob } from "../../lib/download";
 import { EvidenceLightbox } from "./EvidenceLightbox";
 import { ResolutionCountdown } from "./ResolutionCountdown";
 
@@ -37,6 +38,34 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
   const [requestError, setRequestError] = useState<string | null>(null);
 
   const effectiveDeadline = resolutionDeadline ?? evidence.resolutionDeadline;
+  const buyerPhotoCount = evidence.buyerImages.length;
+  const merchantPhotoCount = evidence.merchantImages?.length ?? 0;
+
+  function exportEvidenceSummary() {
+    const summary = {
+      disputeId: evidence.disputeId,
+      status: evidence.status,
+      resolutionDeadline: effectiveDeadline ?? null,
+      buyer: {
+        statement: evidence.buyerStatement,
+        photoCount: buyerPhotoCount,
+        images: evidence.buyerImages,
+      },
+      merchant: {
+        responded: Boolean(evidence.merchantStatement),
+        statement: evidence.merchantStatement ?? null,
+        photoCount: merchantPhotoCount,
+        images: evidence.merchantImages ?? [],
+      },
+      arbitratorVerdict: evidence.arbitratorVerdict ?? null,
+      exportedAt: new Date().toISOString(),
+    };
+    const safeId = evidence.disputeId.replace(/[^a-zA-Z0-9._-]/g, "_");
+    downloadBlob(
+      `evidence-summary-${safeId}.json`,
+      new Blob([JSON.stringify(summary, null, 2)], { type: "application/json;charset=utf-8" })
+    );
+  }
 
   const openLightbox = (imageUrl: string, title: string) => {
     setLightboxImage(imageUrl);
@@ -78,9 +107,14 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
             {t(`status.${evidence.status}`)}
           </Badge>
         </div>
-        {effectiveDeadline && evidence.status !== "settled" && (
-          <ResolutionCountdown deadline={effectiveDeadline} />
-        )}
+        <div className="dispute-evidence-header-actions">
+          {effectiveDeadline && evidence.status !== "settled" && (
+            <ResolutionCountdown deadline={effectiveDeadline} />
+          )}
+          <Button variant="secondary" size="sm" onClick={exportEvidenceSummary}>
+            {t("exportButton")}
+          </Button>
+        </div>
       </div>
 
       <div className="dispute-evidence-grid">
@@ -90,6 +124,11 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
           ariaLabel={t("buyerClaim.cardAriaLabel", { disputeId: evidence.disputeId })}
         >
           <div className="dispute-evidence-section">
+            <div className="dispute-evidence-column-header">
+              <Badge tone="info">
+                {t("buyerClaim.photoCount", { count: buyerPhotoCount })}
+              </Badge>
+            </div>
             <div className="dispute-evidence-statement">
               <h3 className="dispute-evidence-label">{t("buyerClaim.statementLabel")}</h3>
               <p className="dispute-statement-text">{evidence.buyerStatement}</p>
@@ -140,6 +179,11 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
           ariaLabel={t("merchantResponse.cardAriaLabel", { disputeId: evidence.disputeId })}
         >
           <div className="dispute-evidence-section">
+            <div className="dispute-evidence-column-header">
+              <Badge tone="info">
+                {t("merchantResponse.photoCount", { count: merchantPhotoCount })}
+              </Badge>
+            </div>
             {evidence.merchantStatement ? (
               <>
                 <div className="dispute-evidence-statement">
@@ -263,6 +307,19 @@ export function DisputeEvidenceComparison({ evidence, resolutionDeadline, onRequ
           margin: 0;
           font-size: 1.5rem;
           font-weight: 600;
+        }
+
+        .dispute-evidence-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          flex-wrap: wrap;
+        }
+
+        .dispute-evidence-column-header {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
         }
 
         .dispute-evidence-grid {
