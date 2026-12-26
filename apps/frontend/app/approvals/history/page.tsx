@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@delegolabs/ui";
 import { useOrders } from "../../../hooks/useOrders";
 import { useDelegations } from "../../../hooks/useDelegations";
@@ -57,6 +58,7 @@ function endOfDay(value: string): Date | null {
  * downloads the decisions dataset (schema documented in lib/approvals.ts).
  */
 export default function ApprovalHistoryPage() {
+  const t = useTranslations("approvals");
   const { orders, loading, error } = useOrders({
     pollIntervalMs: POLL_INTERVAL_MS,
   });
@@ -174,10 +176,9 @@ export default function ApprovalHistoryPage() {
       <header className="header">
         <div className="header-row">
           <div>
-            <h1>Approval history</h1>
+            <h1>{t("historyPageTitle")}</h1>
             <p>
-              Every order you&rsquo;ve approved or rejected, kept for your own
-              audit and expense reconciliation.
+              {t("historyPageDescription")}
             </p>
           </div>
           <div className="form-actions">
@@ -185,9 +186,9 @@ export default function ApprovalHistoryPage() {
               variant="ghost"
               onClick={exportCsv}
               disabled={filtered.length === 0}
-              ariaLabel="Export decisions as CSV"
+              ariaLabel={t("exportCsvAriaLabel")}
             >
-              Export CSV
+              {t("exportCsv")}
             </Button>
             <CopyViewLinkButton />
           </div>
@@ -217,19 +218,18 @@ export default function ApprovalHistoryPage() {
       ) : allRecords.length === 0 ? (
         <div className="card">
           <p>
-            No decided approvals yet. Once you approve or reject an order it
-            shows up here.
+            {t("empty.noDecidedApprovals")}
           </p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="card">
           <p>
-            No decisions match these filters.
+            {t("empty.noDecisionsMatch")}
             {hasAnyHistoryFilter(values) && (
               <>
                 {" "}
                 <Button variant="ghost" onClick={resetFilters}>
-                  Clear filters
+                  {t("empty.clearFilters")}
                 </Button>
               </>
             )}
@@ -239,8 +239,8 @@ export default function ApprovalHistoryPage() {
         <>
           <p className="stat-label">
             {filtered.length === allRecords.length
-              ? `${filtered.length} decision${filtered.length === 1 ? "" : "s"}`
-              : `${filtered.length} of ${allRecords.length} decisions`}
+              ? t("stats.decisionsLabel", { count: filtered.length })
+              : t("stats.filteredStats", { filtered: filtered.length, total: allRecords.length })}
           </p>
           <ApprovalHistorySummary records={filtered} />
           <ApprovalHistoryTable records={filtered} />

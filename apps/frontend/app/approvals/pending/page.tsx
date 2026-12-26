@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Amount, Button, Card } from "@delegolabs/ui";
 import { usePendingApprovals } from "../../../hooks/usePendingApprovals";
 import { useWallet } from "../../../hooks/useWallet";
@@ -27,6 +28,7 @@ const POLL_INTERVAL_MS = 30_000;
  * badge without a refetch.
  */
 export default function PendingApprovalsPage() {
+  const t = useTranslations("approvals");
   const { items, loading, error, signingIds, sign, refresh } = usePendingApprovals({
     pollIntervalMs: POLL_INTERVAL_MS,
   });
@@ -43,13 +45,13 @@ export default function PendingApprovalsPage() {
     if (!options.silent) {
       announce(
         ok
-          ? `Signed ${orderId}. Your signature was added.`
-          : `Failed to sign ${orderId}.`
+          ? t("decisions.signSuccess", { orderId })
+          : t("decisions.signFailed", { orderId })
       );
     }
     if (!ok) {
       // Surface the failure inline on the row that produced it.
-      throw new Error("Signing failed. Please try again.");
+      throw new Error(t("decisions.signingFailed"));
     }
   };
 
@@ -58,26 +60,26 @@ export default function PendingApprovalsPage() {
       <header className="header">
         <div className="header-row">
           <div>
-            <h1>Signatures</h1>
+            <h1>{t("pendingPageTitle")}</h1>
             <p>
-              Team transactions that need a second signature before they can execute
+              {t("pendingPageDescription")}
               <HelpLink concept="approval" />
             </p>
           </div>
           <div className="form-actions">
-            <Button variant="ghost" onClick={() => void refresh()} ariaLabel="Refresh pending approvals">
-              Refresh
+            <Button variant="ghost" onClick={() => void refresh()} ariaLabel={t("refreshAriaLabel")}>
+              {t("refresh")}
             </Button>
           </div>
         </div>
       </header>
 
       <div className="grid">
-        <Card title="Awaiting your signature">
+        <Card title={t("pendingStats.title")}>
           <p className="stat-value stat-neutral">{pending.length}</p>
-          <p className="stat-label">Transactions on hold</p>
+          <p className="stat-label">{t("pendingStats.label")}</p>
         </Card>
-        <Card title="Value awaiting signature">
+        <Card title={t("valueStats.pending")}>
           <p className="stat-value">
             <Amount
               stroops={pendingValue}
@@ -85,7 +87,7 @@ export default function PendingApprovalsPage() {
               xlmUsdRate={rate?.xlmUsdRate}
             />
           </p>
-          <p className="stat-label">Across the queue</p>
+          <p className="stat-label">{t("valueStats.label")}</p>
         </Card>
       </div>
 
@@ -101,9 +103,14 @@ export default function PendingApprovalsPage() {
       />
 
       <p className="stat-label">
-        Already decided?{" "}
-        <Link href="/approvals">Review your open approvals</Link> or{" "}
-        <Link href="/approvals/history">see your decision history</Link>.
+        {t("relatedLinks", {
+          reviewLink: (
+            <Link href="/approvals">{t("reviewLink")}</Link>
+          ),
+          historyLink: (
+            <Link href="/approvals/history">{t("historyLink")}</Link>
+          ),
+        })}
       </p>
     </div>
   );

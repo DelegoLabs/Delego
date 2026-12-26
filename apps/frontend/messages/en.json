@@ -104,6 +104,45 @@
     "copied": "Link copied"
   },
   "delegations": {
+    "pageTitle": "Delegations",
+    "pageDescription": "Grant AI agents scoped spending authority and revoke it at any time.",
+    "closeWizard": "Close wizard",
+    "newDelegation": "New delegation",
+    "detailPageTitle": "Delegation detail",
+    "backToDelegations": "← Back to Delegations",
+    "delegationNotFound": "Delegation Not Found",
+    "delegationNotFoundMessage": "No delegation could be found with ID",
+    "noDelegationsYet": "No active delegations yet",
+    "confirmRevokeAll": "Revoke this delegation?",
+    "confirmRevokeAllMessage": "Revoking delegation \"{delegationId}\" stops the agent immediately. This cannot be undone.",
+    "revokeDelegation": "Revoke delegation",
+    "keepDelegation": "Keep delegation",
+    "detailsCard": {
+      "title": "Delegation Details",
+      "maxPerTransaction": "Max per Transaction",
+      "totalCapLimit": "Total Cap Limit",
+      "allowedMerchants": "Allowed Merchants",
+      "allMerchants": "All Merchants"
+    },
+    "drilldownCard": "Delegation Drilldown",
+    "tabs": {
+      "activity": "Activity",
+      "orders": "Orders",
+      "escrows": "Escrows",
+      "noActivityRecorded": "No recent activity recorded for this delegation.",
+      "noOrdersPlaced": "No orders placed under this delegation yet.",
+      "noEscrowsFound": "No active or historical escrows found for this delegation."
+    },
+    "actions": {
+      "editLimits": "Edit Limits",
+      "pauseDelegation": "Pause Delegation",
+      "resumeDelegation": "Resume Delegation",
+      "revoke": "Revoke"
+    },
+    "modal": {
+      "confirmPause": "Pause this delegation?",
+      "confirmResume": "Resume this delegation?"
+    },
     "wizard": {
       "title": "Grant a new delegation",
       "ariaLabel": "Create delegation",
@@ -183,6 +222,136 @@
         "resumeDraftAction": "Resume",
         "discardDraft": "Discard"
       }
+    }
+  },
+  "approvals": {
+    "pageTitle": "Approvals",
+    "pageDescription": "Review high-value orders (over {threshold}) that require your sign-off before they proceed",
+    "pendingPageTitle": "Signatures",
+    "pendingPageDescription": "Team transactions that need a second signature before they can execute",
+    "historyPageTitle": "Approval history",
+    "historyPageDescription": "Every order you've approved or rejected, kept for your own audit and expense reconciliation.",
+    "refresh": "Refresh",
+    "refreshAriaLabel": "Refresh pending approvals",
+    "exportCsv": "Export CSV",
+    "exportCsvAriaLabel": "Export decisions as CSV",
+    "copyViewLink": "Copy link",
+    "pendingStats": {
+      "title": "Awaiting your signature",
+      "label": "Transactions on hold"
+    },
+    "valueStats": {
+      "pending": "Value awaiting signature",
+      "approvals": "Value pending approval",
+      "label": "Across the queue"
+    },
+    "sort": {
+      "button": "Sort: {order}",
+      "ariaLabel": "Toggle sort order",
+      "oldestFirst": "Oldest first",
+      "newestFirst": "Newest first"
+    },
+    "empty": {
+      "noDecidedApprovals": "No decided approvals yet. Once you approve or reject an order it shows up here.",
+      "noDecisionsMatch": "No decisions match these filters.",
+      "clearFilters": "Clear filters"
+    },
+    "stats": {
+      "decisionsLabel": "{count, plural, one {# decision} other {# decisions}}",
+      "filteredStats": "{filtered} of {total} decisions"
+    },
+    "decisions": {
+      "signSuccess": "Signed {orderId}. Your signature was added.",
+      "signFailed": "Failed to sign {orderId}.",
+      "approveSuccess": "Order {orderId} approved.",
+      "approveFailed": "Failed to approve order {orderId}.",
+      "rejectSuccess": "Order {orderId} rejected.",
+      "rejectFailed": "Failed to reject order {orderId}.",
+      "signingFailed": "Signing failed. Please try again."
+    },
+    "relatedLinks": "Already decided? {reviewLink} or {historyLink}.",
+    "reviewLink": "Review your open approvals",
+    "historyLink": "see your decision history",
+    "staleDraftWarning": "{count, plural, one {# approval} other {# approvals}} waiting > {hours}h"
+  },
+  "wallet": {
+    "pageTitle": "Wallet",
+    "pageDescription": "Connect your Stellar wallet via the Freighter browser extension",
+    "connectionStatus": {
+      "title": "Connection",
+      "ariaLabel": "Wallet connection status",
+      "checking": "Checking for Freighter…",
+      "unavailable": "Freighter extension not detected",
+      "disconnected": "Not connected",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "error": "Connection error"
+    },
+    "details": {
+      "address": "Address",
+      "network": "Network",
+      "currentBalance": "Current XLM Balance",
+      "passphrase": "Passphrase"
+    },
+    "actions": {
+      "receive": "Receive / Show QR",
+      "registerPasskey": "Register passkey"
+    },
+    "passkeySuccess": "Passkey registered",
+    "passkeyMessage": "This device can approve agent transactions without a browser-extension prompt.",
+    "freighterHint": "Install the {link} to connect your Stellar account to Delego.",
+    "freighterLink": "Freighter wallet extension",
+    "zeroState": {
+      "title": "Fund your testnet account",
+      "description": "This connected account does not have an active XLM balance yet. Use the Friendbot testnet faucet to fund it with free testnet tokens.",
+      "cooldown": "Next request in {seconds}s",
+      "fund": "Fund your account"
+    },
+    "friendbot": {
+      "success": "Testnet account funded",
+      "message": "Friendbot sent 10,000 XLM to your connected wallet."
+    },
+    "payment": {
+      "received": "Payment received: {amount} {asset}",
+      "sentFrom": "Sent from {sender}."
+    },
+    "balanceCard": {
+      "title": "Balance History & Asset Breakdown",
+      "ariaLabel": "Balance History and Assets",
+      "holdingsTitle": "Holdings",
+      "errorLoadBalance": "Could not load account balance and history from Horizon.",
+      "errorRefreshBalance": "Could not refresh the balance from Horizon. Showing the last loaded balances."
+    },
+    "about": "About Soroban Permissions",
+    "aboutDescription": "Once connected, your wallet address is used to grant scoped spending permissions to AI agents. Delego never has access to your private key — every transaction is signed locally in the Freighter extension before it is submitted to Stellar."
+  },
+  "settings": {
+    "pageTitle": "Settings",
+    "language": {
+      "label": "Language",
+      "hint": "Choose the language used throughout the app"
+    },
+    "addresses": {
+      "pageTitle": "Addresses",
+      "pageDescription": "Manage your saved addresses for faster checkout"
+    },
+    "webhooks": {
+      "logs": {
+        "pageTitle": "Webhook Logs",
+        "pageDescription": "Track webhook deliveries and errors"
+      }
+    },
+    "chatAudio": {
+      "title": "Chat sound",
+      "ariaLabel": "Chat sound preferences",
+      "toggleLabel": "Play a chime for new agent messages",
+      "toggleHint": "A short, soft tone when your buyer agent finishes a reply or a proposal. Off by default.",
+      "volumeLabel": "Volume",
+      "volumeHint": "How loud the chime plays. Keep it low enough to stay unobtrusive.",
+      "testSound": "Play test chime",
+      "mutedHint": "Turn the chime on to hear it when messages arrive.",
+      "reducedMotionHint": "Chimes are off because your device is set to reduce motion.",
+      "unsupportedHint": "This browser can't play synthesised audio."
     }
   },
   "settings": {

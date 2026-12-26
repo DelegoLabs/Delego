@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CreateDelegationInput } from '@delegolabs/types';
 import { Button } from '@delegolabs/ui';
 import { KillSwitchModal } from '../../components/KillSwitchModal';
@@ -11,6 +12,7 @@ import {
 import { useDelegations } from '../../hooks/useDelegations';
 
 export default function DelegationsPage() {
+  const t = useTranslations('delegations');
   const {
     delegations,
     loading,
@@ -56,10 +58,9 @@ export default function DelegationsPage() {
           }}
         >
           <div>
-            <h1>Delegations</h1>
+            <h1>{t('pageTitle')}</h1>
             <p>
-              Grant AI agents scoped spending authority and revoke it at any
-              time.
+              {t('pageDescription')}
             </p>
           </div>
           <Button
@@ -67,7 +68,7 @@ export default function DelegationsPage() {
             onClick={() => setIsWizardOpen((open) => !open)}
             aria-expanded={isWizardOpen}
           >
-            {isWizardOpen ? 'Close wizard' : 'New delegation'}
+            {isWizardOpen ? t('closeWizard') : t('newDelegation')}
           </Button>
         </div>
       </header>
