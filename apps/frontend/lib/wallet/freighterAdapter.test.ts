@@ -255,6 +255,21 @@ describe("freighterAdapter", () => {
       expect(unsubWatch).toHaveBeenCalledTimes(1);
     });
 
+    it("starts a WatchWalletChanges watcher returned as an object", async () => {
+      const watch = vi.fn();
+      const stop = vi.fn();
+      mockOnAccountChange.mockReturnValue(undefined);
+      mockOnNetworkChange.mockReturnValue(undefined);
+      mockWatchWalletChanges.mockReturnValue({ watch, stop });
+      const onChange = vi.fn();
+
+      const cleanup = await freighterAdapter.subscribe!(onChange);
+
+      expect(watch).toHaveBeenCalledWith(onChange);
+      (cleanup as () => void)();
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+
     it("resolves with nothing when the extension exposes no listeners", async () => {
       mockOnAccountChange.mockReturnValue(undefined);
       mockOnNetworkChange.mockReturnValue(undefined);
