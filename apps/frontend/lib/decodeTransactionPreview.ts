@@ -13,7 +13,6 @@
  */
 import {
   Address,
-  Operation,
   Transaction,
   TransactionBuilder,
   scValToNative,

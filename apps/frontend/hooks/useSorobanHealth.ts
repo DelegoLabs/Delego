@@ -40,13 +40,6 @@ async function fetchHealth(rpcUrl: string, networkId: "mainnet" | "testnet"): Pr
     }
     
     const latestLedger = json.result.sequence;
-    let status: "optimal" | "degraded" | "down" = "optimal";
-    
-    if (rpcLatencyMs >= DEGRADED_LATENCY_MS_UPPER) {
-      status = "down"; // Wait, "Red > 800ms" should mean degraded/down? The issue says: Green < 200ms, Amber 200-800ms, Red > 800ms. And status: "optimal" | "degraded" | "down".
-    } else if (rpcLatencyMs >= DEGRADED_LATENCY_MS_LOWER) {
-      status = "degraded";
-    }
     
     return {
       network: networkId,

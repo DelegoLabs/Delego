@@ -1,6 +1,11 @@
 import type { ApiResponse } from "@delegolabs/types";
 import { env } from "./env";
 import { isDemoMode } from "./demoMode";
+import {
+  isNetworkFetchError,
+  reportApiReachable,
+  reportApiUnreachable,
+} from "./apiReachability";
 
 /** Thrown when a mutating apiFetch call is attempted while demo mode is active. */
 export class DemoModeWriteBlockedError extends Error {
@@ -23,10 +28,19 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     throw new DemoModeWriteBlockedError(method, path);
   }
 
-  const res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init.headers },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init.headers },
+    });
+    reportApiReachable();
+  } catch (err) {
+    if (isNetworkFetchError(err)) {
+      reportApiUnreachable();
+    }
+    throw err;
+  }
 
   const body = (await res.json()) as ApiResponse<T>;
   if (!res.ok && !body.error) {
