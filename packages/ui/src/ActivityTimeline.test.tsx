@@ -148,5 +148,24 @@ describe("ActivityTimeline", () => {
     );
     expect(screen.getByText("3h ago")).toBeDefined();
   });
+
+  it("styles dots, titles, descriptions, and timestamps with theme tokens", () => {
+    render(
+      <ActivityTimeline
+        events={[{ ...baseEvents[0], description: "via ApprovalCard" }]}
+      />
+    );
+
+    const item = screen.getByRole("listitem");
+    const dot = item.querySelector('span[aria-hidden="true"]') as HTMLElement;
+    const title = screen.getByText("Order placed");
+    const description = screen.getByText("via ApprovalCard");
+    const timestamp = item.querySelector("time") as HTMLElement;
+
+    expect(dot.style.backgroundColor).toContain("--color-stat-positive");
+    expect(title.style.color).toContain("--color-success-text");
+    expect(description.style.color).toContain("--color-text-muted");
+    expect(timestamp.style.color).toContain("--color-text-tertiary");
+  });
 });
 

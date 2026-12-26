@@ -203,12 +203,18 @@ export function PolicyAccordion({
             key={section.id}
             data-testid={`accordion-item-${section.id}`}
             style={{
-              border: isHighlight ? "1px solid #10b981" : "1px solid #e5e7eb",
+              border: isHighlight
+                ? "1px solid var(--color-highlight-border, #10b981)"
+                : "1px solid var(--color-border-subtle, #e5e7eb)",
               borderRadius: "0.5rem",
-              background: isHighlight ? "#f0fdf4" : "#ffffff",
+              background: isHighlight
+                ? "var(--color-highlight-bg, #f0fdf4)"
+                : "var(--color-bg-card, #ffffff)",
               overflow: "hidden",
               transition: "border-color 0.2s ease, box-shadow 0.2s ease",
-              boxShadow: isHighlight ? "0 1px 2px rgba(16, 185, 129, 0.1)" : "0 1px 2px rgba(0, 0, 0, 0.05)",
+              boxShadow: isHighlight
+                ? "0 1px 2px var(--color-highlight-shadow, rgba(16, 185, 129, 0.1))"
+                : "0 1px 2px var(--color-shadow, rgba(0, 0, 0, 0.05))",
             }}
           >
             {renderHeading(
@@ -230,13 +236,17 @@ export function PolicyAccordion({
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "0.75rem 1rem",
-                  background: isHighlight ? "#f0fdf4" : "#ffffff",
+                  background: isHighlight
+                    ? "var(--color-highlight-bg, #f0fdf4)"
+                    : "var(--color-bg-card, #ffffff)",
                   border: "none",
                   cursor: "pointer",
                   textAlign: "left",
                   fontSize: "0.9375rem",
                   fontWeight: 600,
-                  color: isHighlight ? "#065f46" : "#1f2937",
+                  color: isHighlight
+                    ? "var(--color-highlight-text, #065f46)"
+                    : "var(--color-text-primary, #1f2937)",
                   outline: "none",
                   gap: "0.5rem",
                 }}
@@ -252,8 +262,8 @@ export function PolicyAccordion({
                         width: "1.25rem",
                         height: "1.25rem",
                         borderRadius: "50%",
-                        background: "#10b981",
-                        color: "#ffffff",
+                        background: "var(--color-highlight-icon-bg, #047857)",
+                        color: "var(--color-highlight-icon-text, #ffffff)",
                         fontSize: "0.75rem",
                         fontWeight: 700,
                       }}
@@ -269,8 +279,12 @@ export function PolicyAccordion({
                         fontWeight: 500,
                         padding: "0.125rem 0.5rem",
                         borderRadius: "9999px",
-                        background: isHighlight ? "#d1fae5" : "#f3f4f6",
-                        color: isHighlight ? "#047857" : "#4b5563",
+                        background: isHighlight
+                          ? "var(--color-highlight-badge-bg, #d1fae5)"
+                          : "var(--color-bg-subtle, #f3f4f6)",
+                        color: isHighlight
+                          ? "var(--color-highlight-badge-text, #047857)"
+                          : "var(--color-text-tertiary, #4b5563)",
                       }}
                     >
                       {section.badge}
@@ -285,7 +299,9 @@ export function PolicyAccordion({
                     transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                     transition: "transform 0.2s ease",
                     fontSize: "0.75rem",
-                    color: isHighlight ? "#059669" : "#9ca3af",
+                    color: isHighlight
+                      ? "var(--color-highlight-muted, #059669)"
+                      : "var(--color-text-muted, #9ca3af)",
                   }}
                 >
                   ▼
@@ -302,11 +318,15 @@ export function PolicyAccordion({
               style={{
                 display: isOpen ? "block" : "none",
                 padding: "0.875rem 1rem 1rem 1rem",
-                borderTop: isHighlight ? "1px solid #d1fae5" : "1px solid #f3f4f6",
+                borderTop: isHighlight
+                  ? "1px solid var(--color-highlight-panel-border, #d1fae5)"
+                  : "1px solid var(--color-border-subtle, #f3f4f6)",
                 fontSize: "0.875rem",
                 lineHeight: "1.4",
-                color: "#374151",
-                background: isHighlight ? "#f0fdf4" : "#ffffff",
+                color: "var(--color-text-secondary, #374151)",
+                background: isHighlight
+                  ? "var(--color-highlight-bg, #f0fdf4)"
+                  : "var(--color-bg-card, #ffffff)",
               }}
             >
               {section.id === "escrow" && (
@@ -315,9 +335,9 @@ export function PolicyAccordion({
                     style={{
                       padding: "0.5rem 0.75rem",
                       borderRadius: "0.375rem",
-                      background: "#ecfdf5",
-                      border: "1px solid #a7f3d0",
-                      color: "#065f46",
+                      background: "var(--color-success-bg, #ecfdf5)",
+                      border: "1px solid var(--color-success-border, #a7f3d0)",
+                      color: "var(--color-success-text, #065f46)",
                       fontWeight: 500,
                       fontSize: "0.8125rem",
                     }}
@@ -329,7 +349,7 @@ export function PolicyAccordion({
                     {policy.escrowProtectionNotice}
                   </p>
 
-                  <ul style={{ margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.8125rem", color: "#4b5563" }}>
+                  <ul style={{ margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.8125rem", color: "var(--color-text-tertiary, #4b5563)" }}>
                     <li>Smart contract custody ensures merchant cannot access funds prematurely.</li>
                     <li>Automatic release timers with configurable grace periods.</li>
                     <li>Full dispute support with cryptographic evidence submission.</li>
@@ -353,7 +373,7 @@ export function PolicyAccordion({
                         : "0% — No restocking fee on eligible returns."}
                     </span>
                   </div>
-                  <p style={{ margin: 0, color: "#6b7280", fontSize: "0.8125rem" }}>
+                  <p style={{ margin: 0, color: "var(--color-text-muted, #6b7280)", fontSize: "0.8125rem" }}>
                     Returned items must be unused, in original condition and original packaging. Return shipping instructions will be issued upon dispute or return request initiation.
                   </p>
                 </div>
@@ -368,7 +388,7 @@ export function PolicyAccordion({
                     {warrantyInfo ||
                       `${merchantName ? `${merchantName}` : "Merchant"} provides warranty against manufacturer defects and item discrepancies during the inspection and return window.`}
                   </p>
-                  <p style={{ margin: 0, color: "#6b7280", fontSize: "0.8125rem" }}>
+                  <p style={{ margin: 0, color: "var(--color-text-muted, #6b7280)", fontSize: "0.8125rem" }}>
                     Should you receive an item with defects or missing components, you are protected by Delego smart contract escrow to request replacement or refund before funds release.
                   </p>
                 </div>
@@ -384,9 +404,9 @@ export function PolicyAccordion({
                       style={{
                         padding: "0.375rem 0.625rem",
                         borderRadius: "0.375rem",
-                        background: "#eff6ff",
-                        border: "1px solid #bfdbfe",
-                        color: "#1e40af",
+                        background: "var(--color-info-bg, #eff6ff)",
+                        border: "1px solid var(--color-info-border, #bfdbfe)",
+                        color: "var(--color-info-text, #1e40af)",
                         fontWeight: 500,
                         fontSize: "0.8125rem",
                       }}
@@ -394,7 +414,7 @@ export function PolicyAccordion({
                       🚚 <strong>Free Shipping:</strong> Available on orders meeting or exceeding {formattedFreeShipping}.
                     </div>
                   ) : (
-                    <p style={{ margin: 0, color: "#4b5563" }}>
+                    <p style={{ margin: 0, color: "var(--color-text-tertiary, #4b5563)" }}>
                       Standard carrier shipping calculated at checkout.
                     </p>
                   )}

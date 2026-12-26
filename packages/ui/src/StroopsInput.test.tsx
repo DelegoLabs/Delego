@@ -572,3 +572,28 @@ describe("StroopsInput stroops-unit clearing", () => {
     expect(onChange).toHaveBeenLastCalledWith(0n);
   });
 });
+
+describe("StroopsInput theme-aware colors", () => {
+  it("styles unit toggles, quick amounts, and errors with CSS custom properties", () => {
+    render(
+      <StroopsInput
+        error="Amount exceeds limit"
+        presets={[10]}
+        maxBalanceStroops={10_000_000n}
+        showUnitToggle
+      />,
+    );
+
+    const assetToggle = screen.getByRole("button", { name: "XLM" });
+    expect(assetToggle.style.background).toContain("--color-accent");
+    expect(assetToggle.style.color).toContain("--color-accent-contrast");
+
+    const preset = screen.getByRole("button", { name: "10" });
+    expect(preset.style.border).toContain("--color-border");
+    expect(preset.style.background).toContain("--color-bg-card");
+    expect(preset.style.color).toContain("--color-text-secondary");
+
+    const alert = screen.getByRole("alert");
+    expect(alert.style.color).toContain("--color-error-text");
+  });
+});

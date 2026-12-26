@@ -35,6 +35,7 @@ export interface ConsentLogEntry {
 }
 
 export const CONSENT_PREFERENCES_STORAGE_KEY = "delego_consent_preferences";
+export const CONSENT_CHANGED_EVENT = "delego:consent-changed";
 const LOG_KEY = "delego_consent_log";
 const MAX_LOG_ENTRIES = 200;
 
@@ -122,6 +123,9 @@ export function setConsentPreferences(
 
   writeJson(CONSENT_PREFERENCES_STORAGE_KEY, resolved);
   if (changedEntries.length > 0) appendLogEntries(changedEntries);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CONSENT_CHANGED_EVENT, { detail: resolved }));
+  }
 
   return resolved;
 }

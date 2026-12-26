@@ -169,6 +169,7 @@ export interface Order {
   items?: OrderItem[];
   packages?: PackageTrackingInfo[];
   escrowContractId?: string | null;
+  transactionHash?: string | null;
   rejectionReason?: RejectionReasonCode | null;
   rejectionNote?: string | null;
   dualControl?: DualControlState;

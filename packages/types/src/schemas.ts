@@ -119,6 +119,7 @@ export const OrderSchema = z.object({
   lineItems: z.array(OrderItemSchema).optional(),
   packages: z.array(PackageTrackingInfoSchema).optional(),
   escrowContractId: z.string().nullable().optional(),
+  transactionHash: z.string().nullable().optional(),
   giftOptions: z.lazy(() => GiftOptionsSchema).optional(),
   category: z.string().nullable().optional(),
   metadata: z.record(z.unknown()).optional(),

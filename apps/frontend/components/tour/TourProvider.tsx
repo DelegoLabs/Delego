@@ -10,6 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import { TOUR_STEPS, type TourStep } from "../../lib/tourSteps";
+import {
+  CONSENT_CHANGED_EVENT,
+  CONSENT_PREFERENCES_STORAGE_KEY,
+  hasConsentChoice,
+} from "../../lib/consent";
 
 // ---------------------------------------------------------------------------
 // Persistence keys
@@ -81,11 +86,63 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
 
-  // Auto-start for first-session users once the DOM has settled.
+  // Auto-start for first-session users once the DOM has settled, deferring
+  // until cookie/privacy consent has been decided so ConsentBanner and
+  // TourOverlay never overlap on initial visit (#1443).
   useEffect(() => {
     if (hasSeen) return;
-    const timer = setTimeout(() => setActive(true), 600);
-    return () => clearTimeout(timer);
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const scheduleAutoStart = () => {
+      if (timer !== null) return;
+      if (readFlag(TOUR_DISMISSED_KEY) || readFlag(TOUR_COMPLETED_KEY)) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (readFlag(TOUR_DISMISSED_KEY) || readFlag(TOUR_COMPLETED_KEY)) return;
+        setActive(true);
+      }, 600);
+    };
+
+    if (hasConsentChoice()) {
+      scheduleAutoStart();
+      return clearTimer;
+    }
+
+    const cleanupListeners = () => {
+      window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentResolved);
+      window.removeEventListener("storage", handleStorage);
+    };
+
+    function handleConsentResolved() {
+      if (!hasConsentChoice()) return;
+      cleanupListeners();
+      scheduleAutoStart();
+    }
+
+    function handleStorage(event: StorageEvent) {
+      if (
+        event.key === CONSENT_PREFERENCES_STORAGE_KEY ||
+        event.key === null
+      ) {
+        handleConsentResolved();
+      }
+    }
+
+    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentResolved);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      cleanupListeners();
+      clearTimer();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

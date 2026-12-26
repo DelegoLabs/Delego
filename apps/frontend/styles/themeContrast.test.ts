@@ -108,3 +108,28 @@ describe("theme tokens for #1321 surfaces", () => {
     }
   });
 });
+
+describe("theme tokens for shared UI highlights (#1438, #1439)", () => {
+  it.each([
+    ["light", ":root"],
+    ["dark", '[data-theme="dark"]'],
+    ["high contrast", '[data-high-contrast="true"]'],
+    [
+      "dark high contrast",
+      '[data-theme="dark"][data-high-contrast="true"]',
+    ],
+  ])("keeps AA highlight contrast in %s mode", (_mode, selector) => {
+    const block = ruleBody(selector);
+    const pairs: Array<[string, string]> = [
+      ["--color-highlight-text", "--color-highlight-bg"],
+      ["--color-highlight-badge-text", "--color-highlight-badge-bg"],
+      ["--color-highlight-icon-text", "--color-highlight-icon-bg"],
+    ];
+
+    for (const [foreground, background] of pairs) {
+      expect(
+        contrast(token(block, foreground), token(block, background))
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

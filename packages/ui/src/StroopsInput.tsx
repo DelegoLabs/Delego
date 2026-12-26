@@ -221,7 +221,7 @@ export function StroopsInput({
             top: "50%",
             transform: "translateY(-50%)",
             pointerEvents: "none",
-            color: "#666",
+            color: "var(--color-text-muted, #666)",
             fontSize: "0.875rem",
             fontWeight: 500,
           }}
@@ -234,7 +234,7 @@ export function StroopsInput({
           role="alert"
           style={{
             fontSize: "0.875rem",
-            color: "#dc2626",
+            color: "var(--color-error-text, #dc2626)",
             marginTop: "0.25rem",
           }}
         >
@@ -264,9 +264,17 @@ export function StroopsInput({
                 style={{
                   padding: "0.125rem 0.5rem",
                   borderRadius: "9999px",
-                  border: `1px solid ${active ? "#2563eb" : "#d1d5db"}`,
-                  background: active ? "#2563eb" : "#fff",
-                  color: active ? "#fff" : "#374151",
+                  border: `1px solid ${
+                    active
+                      ? "var(--color-accent, #2563eb)"
+                      : "var(--color-border, #d1d5db)"
+                  }`,
+                  background: active
+                    ? "var(--color-accent, #2563eb)"
+                    : "var(--color-bg-card, #fff)",
+                  color: active
+                    ? "var(--color-accent-contrast, #fff)"
+                    : "var(--color-text-secondary, #374151)",
                   fontSize: "0.6875rem",
                   fontWeight: 600,
                   cursor: disabled ? "not-allowed" : "pointer",
@@ -294,9 +302,9 @@ export function StroopsInput({
               style={{
                 padding: "0.125rem 0.5rem",
                 borderRadius: "9999px",
-                border: "1px solid #d1d5db",
-                background: "#fff",
-                color: "#374151",
+                border: "1px solid var(--color-border, #d1d5db)",
+                background: "var(--color-bg-card, #fff)",
+                color: "var(--color-text-secondary, #374151)",
                 fontSize: "0.6875rem",
                 fontWeight: 600,
                 cursor: disabled ? "not-allowed" : "pointer",
@@ -318,9 +326,12 @@ export function StroopsInput({
               style={{
                 padding: "0.125rem 0.5rem",
                 borderRadius: "9999px",
-                border: "1px solid #d1d5db",
-                background: "#fff",
-                color: maxStroops === null ? "#9ca3af" : "#374151",
+                border: "1px solid var(--color-border, #d1d5db)",
+                background: "var(--color-bg-card, #fff)",
+                color:
+                  maxStroops === null
+                    ? "var(--color-text-muted, #9ca3af)"
+                    : "var(--color-text-secondary, #374151)",
                 fontSize: "0.6875rem",
                 fontWeight: 600,
                 cursor: disabled || maxStroops === null ? "not-allowed" : "pointer",

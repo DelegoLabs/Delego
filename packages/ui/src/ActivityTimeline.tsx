@@ -29,12 +29,27 @@ export interface ActivityTimelineProps {
 }
 
 const toneStyles: Record<ActivityTone, { dot: string; text: string }> = {
-  success: { dot: "#059669", text: "#065f46" },
-  pending: { dot: "#2563eb", text: "#1e40af" },
-  failed: { dot: "#dc2626", text: "#991b1b" },
-  refunded: { dot: "#d97706", text: "#92400e" },
+  success: {
+    dot: "var(--color-stat-positive, #059669)",
+    text: "var(--color-success-text, #065f46)",
+  },
+  pending: {
+    dot: "var(--color-accent, #2563eb)",
+    text: "var(--color-info-text, #1e40af)",
+  },
+  failed: {
+    dot: "var(--color-error-text, #dc2626)",
+    text: "var(--color-status-revoked-text, #991b1b)",
+  },
+  refunded: {
+    dot: "var(--color-stat-neutral, #d97706)",
+    text: "var(--color-warning-text, #92400e)",
+  },
   /** Approve-with-note (#573): distinct treatment for a note attached to a decision. */
-  note: { dot: "#6b7280", text: "#374151" },
+  note: {
+    dot: "var(--color-text-muted, #6b7280)",
+    text: "var(--color-text-secondary, #374151)",
+  },
 };
 
 function formatRelativeTime(timestamp: Date, now: Date = new Date()): string {
@@ -66,7 +81,7 @@ export function ActivityTimeline({
   ariaLabel = "Activity timeline",
 }: ActivityTimelineProps) {
   if (events.length === 0) {
-    return <p style={{ color: "#6b7280", fontSize: "0.875rem" }}>{emptyMessage}</p>;
+    return <p style={{ color: "var(--color-text-muted, #6b7280)", fontSize: "0.875rem" }}>{emptyMessage}</p>;
   }
 
   return (
@@ -98,7 +113,7 @@ export function ActivityTimeline({
                 height: "1.5rem",
                 borderRadius: "9999px",
                 backgroundColor: style.dot,
-                color: "#fff",
+                color: "var(--color-accent-contrast, #fff)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -112,7 +127,7 @@ export function ActivityTimeline({
                 {event.title}
               </span>
               {event.description && (
-                <span style={{ fontSize: "0.8125rem", color: "#6b7280" }}>
+                <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted, #6b7280)" }}>
                   {event.description}
                 </span>
               )}
@@ -121,7 +136,7 @@ export function ActivityTimeline({
                 title={formatAbsoluteTime(event.timestamp)}
                 // #9ca3af measured 2.5:1 on white; #4b5563 is 7.6:1 and keeps
                 // the timestamp as a quiet-but-legible line.
-                style={{ fontSize: "0.75rem", color: "#4b5563" }}
+                style={{ fontSize: "0.75rem", color: "var(--color-text-tertiary, #4b5563)" }}
               >
                 {formatRelativeTime(event.timestamp)}
               </time>
